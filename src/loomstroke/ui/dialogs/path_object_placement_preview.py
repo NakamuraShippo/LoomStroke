@@ -7,6 +7,7 @@ from PySide6.QtGui import QPainter, QTransform
 
 from loomstroke.core.canvas_layer_model import _Layer
 from loomstroke.core.snapshot_vector_rasterizer import SnapshotVectorRasterizer
+from loomstroke.plugins.vector_tools.path_object_placement_service import place_raster_source
 
 
 class PathObjectPlacementPreview:
@@ -17,6 +18,7 @@ class PathObjectPlacementPreview:
         self.image = None
         self.local = QTransform()
         self.frames = []
+        self._raster_preview = None
 
     def refresh(self):
         self.render_now()
@@ -25,6 +27,7 @@ class PathObjectPlacementPreview:
         self.source = None
         self.image = None
         self.frames = []
+        self._raster_preview = None
 
     def render_now(self):
         source = self.dialog._source
@@ -32,9 +35,13 @@ class PathObjectPlacementPreview:
             self.source = source
             self.image = None
             self.local = QTransform()
+            self._raster_preview = None
             if source is not None:
                 self._prepare_source(source)
-        self.frames = self.dialog.frames() if self.image is not None else []
+        frames = self.dialog.frames() if self.image is not None else []
+        if frames != self.frames:
+            self.frames = frames
+            self._raster_preview = None
         self.canvas.update()
 
     def _prepare_source(self, source):
@@ -62,13 +69,26 @@ class PathObjectPlacementPreview:
     def paint(self, painter: QPainter):
         if self.image is None or not self.frames:
             return
-        base = painter.worldTransform()
+        opacity = painter.opacity() * self.dialog.source_opacity()
+        if opacity <= 0.0:
+            return
+        size = self.dialog.host.canvas.get_canvas_size()
         painter.save()
-        width, height = self.dialog.host.canvas.get_canvas_size()
-        painter.setClipRect(QRectF(0, 0, width, height), Qt.ClipOperation.IntersectClip)
-        painter.setOpacity(painter.opacity() * self.dialog.source_opacity())
+        painter.setClipRect(QRectF(0, 0, *size), Qt.ClipOperation.IntersectClip)
+        painter.setOpacity(opacity)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        for frame in self.frames:
-            painter.setWorldTransform(self.local * frame * base)
-            painter.drawImage(QPointF(), self.image)
+        if self.source.image is not None and opacity < 1.0:
+            if self._raster_preview is None or self._raster_preview[0] != size:
+                image, origin = place_raster_source(
+                    self.source, self.frames, size, crop_to_placements=True
+                )
+                self._raster_preview = (size, image, origin)
+            _, image, origin = self._raster_preview
+            if not image.isNull():
+                painter.drawImage(origin, image)
+        else:
+            base = painter.worldTransform()
+            for frame in self.frames:
+                painter.setWorldTransform(self.local * frame * base)
+                painter.drawImage(QPointF(), self.image)
         painter.restore()

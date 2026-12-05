@@ -8,6 +8,7 @@ with aiohttp, replacing all synchronous I/O operations.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
@@ -19,6 +20,7 @@ from aiohttp import ClientSession, ClientTimeout, TCPConnector
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QApplication
 
+from loomstroke.platform.http_response_limits import read_response_bytes
 from loomstroke.platform.settings_manager import get_settings_manager
 from loomstroke.plugins.common.outbound_policy import ensure_network_services_consent
 
@@ -32,6 +34,7 @@ logger = logging.getLogger(__name__)
 
 _HTTP_ERROR_STATUS = 400
 _HTTP_SERVER_ERROR_STATUS = 500
+_JSON_BODY_MAX_BYTES = 64 * 1024 * 1024
 # Enough to keep e.g. ComfyUI /prompt node_errors readable without flooding logs.
 _ERROR_BODY_MAX_CHARS = 2000
 
@@ -196,7 +199,19 @@ class AsyncManager(QObject):
         async with self.session.get(url, **kwargs) as resp:
             resp.raise_for_status()
             self.request_completed.emit(url, resp.status)
-            return await resp.json()
+            content_type = resp.content_type
+            if content_type != "application/json" and not (
+                content_type.startswith("application/") and content_type.endswith("+json")
+            ):
+                raise aiohttp.ContentTypeError(
+                    resp.request_info,
+                    resp.history,
+                    status=resp.status,
+                    message=f"Unexpected JSON response content type: {content_type}",
+                    headers=resp.headers,
+                )
+            body = await read_response_bytes(resp, _JSON_BODY_MAX_BYTES)
+            return json.loads(body.decode(resp.charset or "utf-8")) if body.strip() else None
 
     async def head_ok(self, url: str, **kwargs: Any) -> bool:
         """
@@ -247,6 +262,7 @@ class AsyncManager(QObject):
                     await asyncio.sleep(delay + jitter)
                     logger.debug(f"Retry {attempt + 1}/{self.max_retries} for {url}")
 
+                self._ensure_external_services_allowed()
                 response = await self.session.request(method, url, **kwargs)
                 if response.status < _HTTP_ERROR_STATUS:
                     self.request_completed.emit(url, response.status)
@@ -262,7 +278,9 @@ class AsyncManager(QObject):
                     break
                 logger.warning(f"Request failed (attempt {attempt + 1}): {error_msg}")
 
-            except ExternalServiceDeniedError:
+            except (ExternalServiceDeniedError, asyncio.CancelledError):
+                if response is not None and not response.closed:
+                    response.close()
                 raise
 
             except aiohttp.ClientError as e:
@@ -286,7 +304,10 @@ class AsyncManager(QObject):
         """Format an HTTP error like aiohttp does, plus the response body."""
         message = f"{response.status}, message={response.reason!r}, url={response.url!r}"
         try:
-            body = (await response.text()).strip()
+            prefix = await read_response_bytes(
+                response, _ERROR_BODY_MAX_CHARS * 4, prefix_only=True
+            )
+            body = prefix.decode(response.charset or "utf-8", errors="replace").strip()
         except Exception:
             body = ""
         if body:

@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
 
+from loomstroke.core.abr_native_blend import try_blend_abr_dab
 from loomstroke.core.brush_dab_compositor import BrushDabCompositor
 from loomstroke.core.commands import (
     StampBrushCommand,
@@ -19,6 +20,16 @@ from loomstroke.core.commands import (
 )
 from loomstroke.core.dab_mask_transform import DabMaskTransform
 from loomstroke.core.dab_variation import DabVariation
+from loomstroke.core.depth_surface import (
+    DepthSurfaceField,
+    resolve_linked_depth_field,
+    resolve_stroke_depth_ref,
+)
+from loomstroke.core.depth_surface_paint import (
+    clip_dab_alpha_to_depth,
+    expand_bounds_for_depth_brush,
+    warp_stamp_mask_for_depth,
+)
 from loomstroke.core.paper_texture_mask import PaperTextureMask
 from loomstroke.core.pen_taper_model import point_width_scale
 from loomstroke.core.pressure_stroke_point import point_opacity_scale, point_tone_pressure
@@ -30,7 +41,7 @@ class CanvasStrokeStampBrushService:
     def __init__(self, owner: Any) -> None:
         self._owner = owner
 
-    def apply_stamp_brush(  # noqa: PLR0911 - reject distinct empty/invalid edits before painting
+    def apply_stamp_brush(  # noqa: PLR0911, PLR0912, PLR0915 - linear stamp commit flow
         self, cmd: StampBrushCommand
     ) -> QRect | None:
         """Apply stamp brush command to its target layer. Returns dirty rect or None."""
@@ -44,6 +55,7 @@ class CanvasStrokeStampBrushService:
             return None
 
         bounds, selection_alpha = owner._stamp_bounds_and_selection_alpha(points, cmd.brush)
+        depth_field, bounds = self._resolve_depth_stamp_bounds(layer, bounds, cmd.brush)
         if bounds is None:
             return None
 
@@ -52,6 +64,9 @@ class CanvasStrokeStampBrushService:
 
         if layer.transform != LayerTransform.identity() and not owner._mask_edit_flag:
             return apply_placed_stroke(owner, layer, cmd, bounds)
+        depth_ref = self._resolve_depth_ref(depth_field, cmd, points)
+        if depth_field is not None and depth_ref is None:
+            return QRect(bounds)
         owner._ensure_layer_image_bounds(layer, bounds)
         offset_x, offset_y = owner._layer_offset(layer)
         local_bounds = QRect(bounds)
@@ -105,6 +120,8 @@ class CanvasStrokeStampBrushService:
                 layer_offset_x=offset_x,
                 layer_offset_y=offset_y,
                 hardness_mode=cmd.hardness_mode,
+                depth_field=depth_field,
+                depth_ref=depth_ref,
             )
 
         owner._restore_alpha(layer, local_bounds, saved_alpha)
@@ -133,7 +150,48 @@ class CanvasStrokeStampBrushService:
         owner._emit_layer_content_changed(layer, bounds, {"command": "stamp_brush"})
         return QRect(bounds)
 
-    def apply_stamp_point(
+    def _resolve_depth_stamp_bounds(
+        self, layer: Any, bounds: QRect | None, brush: Any
+    ) -> tuple[DepthSurfaceField | None, QRect | None]:
+        owner = self._owner
+        if bounds is None or owner._mask_edit_flag:
+            return None, bounds
+        depth_field = resolve_linked_depth_field(owner, layer, (owner._width, owner._height))
+        if depth_field is None:
+            return None, bounds
+        expanded = expand_bounds_for_depth_brush(bounds, brush, (owner._width, owner._height))
+        _, selection_bounds = owner._selection_clip_state()
+        if selection_bounds is not None:
+            expanded = expanded.intersected(selection_bounds)
+        return depth_field, (None if expanded.isEmpty() else expanded)
+
+    def _resolve_depth_ref(
+        self,
+        depth_field: DepthSurfaceField | None,
+        cmd: StampBrushCommand,
+        points: list[Any],
+    ) -> float | None:
+        if depth_field is None:
+            return None
+        coords = [xy for pt in points if (xy := self._owner._point_coordinates(pt)) is not None]
+        return resolve_stroke_depth_ref(
+            self._owner, getattr(cmd, "merge_key", None), depth_field, coords
+        )
+
+    def _prepare_depth_dab(
+        self,
+        alpha_base: NDArray[Any],
+        coords: tuple[float, float],
+        depth_field: DepthSurfaceField | None,
+    ) -> NDArray[Any] | None:
+        if depth_field is None:
+            return alpha_base
+        sample = depth_field.sample_brush(coords[0], coords[1])
+        if sample is None:
+            return None
+        return warp_stamp_mask_for_depth(alpha_base, sample)
+
+    def apply_stamp_point(  # noqa: PLR0912, PLR0915
         self,
         *,
         view: NDArray[Any],
@@ -148,6 +206,8 @@ class CanvasStrokeStampBrushService:
         layer_offset_x: int = 0,
         layer_offset_y: int = 0,
         hardness_mode: str | None = None,
+        depth_field: DepthSurfaceField | None = None,
+        depth_ref: float | None = None,
     ) -> None:
         coords = self._owner._point_coordinates(point)
         if coords is None:
@@ -179,6 +239,10 @@ class CanvasStrokeStampBrushService:
             alpha_cache[stamp_size] = alpha_base
 
         alpha_base = DabMaskTransform.rotate(alpha_base, getattr(point, "tip_angle", 0.0))
+        warped = self._prepare_depth_dab(alpha_base, coords, depth_field)
+        if warped is None:
+            return
+        alpha_base = warped
         origin_x = round(coords[0] - alpha_base.shape[1] / 2.0)
         origin_y = round(coords[1] - alpha_base.shape[0] / 2.0)
         x0 = max(origin_x, bounds.left())
@@ -195,6 +259,10 @@ class CanvasStrokeStampBrushService:
 
         mask_patch = alpha_base[my0:my1, mx0:mx1]
         alpha = mask_patch * point_opacity_scale(point)
+        if depth_field is not None:
+            alpha = clip_dab_alpha_to_depth(
+                alpha, depth_field, x0, y0, x1, y1, ref_height=depth_ref
+            )
         if selection_alpha is not None:
             sel_patch = selection_alpha[y0:y1, x0:x1]
             alpha = alpha * sel_patch
@@ -239,6 +307,8 @@ class CanvasStrokeStampBrushService:
     def _composite_dab(region_view, alpha, tone_bgr, brush) -> None:
         if hasattr(brush, "color_mixing"):
             BrushDabCompositor.apply(region_view, alpha, tone_bgr, brush.color_mixing)
+            return
+        if try_blend_abr_dab(region_view, alpha, tone_bgr):
             return
         region = region_view[:, :, :3].astype(np.float32, copy=False)
         alpha3 = alpha[..., None]

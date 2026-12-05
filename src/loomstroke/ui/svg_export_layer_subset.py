@@ -51,6 +51,8 @@ def _count_grouped_vectors(layers: Sequence[Any]) -> int:
 
 
 def _has_unsupported_layout(layer: Any) -> bool:
+    if getattr(layer, "clipping", False):
+        return True
     if getattr(layer, "layer_mask", None) is not None and getattr(layer, "mask_enabled", True):
         return True
     if getattr(layer, "offset_x", 0) or getattr(layer, "offset_y", 0):

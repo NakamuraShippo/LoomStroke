@@ -176,15 +176,9 @@ def _export_item(
 
 def _write_page_output(metadata, page, converter, render_page, destination, dpi):
     from .canvas.native_cmyk_scene_renderer import NativeCmykSceneRenderer  # noqa: PLC0415
-    from .canvas.page_scene_snapshot import scene_from_page  # noqa: PLC0415
+    from .canvas.page_scene_snapshot import has_native_cmyk_layers, scene_from_page  # noqa: PLC0415
 
-    pending = list(getattr(page, "layers", ()))
-    native = False
-    while pending:
-        layer = pending.pop()
-        native = native or getattr(layer, "native_cmyk", None) is not None
-        pending.extend(getattr(layer, "children", ()))
-    if getattr(converter, "output", None) == "cmyk_tiff" and native:
+    if getattr(converter, "output", None) == "cmyk_tiff" and has_native_cmyk_layers(page):
         scene = scene_from_page(metadata, page)
         renderer = NativeCmykSceneRenderer()
         try:

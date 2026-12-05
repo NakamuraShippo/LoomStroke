@@ -13,6 +13,10 @@ from typing import Any
 from loomstroke.config.secret_provider import SecretNotConfigured, SecretProvider
 from loomstroke.platform import get_settings_manager
 from loomstroke.platform.user_dirs import plugin_data_dir
+from loomstroke.plugins.common.image_generation_auth import (
+    AUTH_ERROR_CLASS,
+    ImageGenerationAuthenticationError,
+)
 from loomstroke.plugins.common.outbound_policy import ensure_network_services_consent
 from loomstroke.plugins.sdk.base import (
     JobResult,
@@ -296,7 +300,7 @@ class GPTImage2Service:
                         **input_kwargs,
                     )
             except SecretNotConfigured as exc:
-                raise RuntimeError(
+                raise ImageGenerationAuthenticationError(
                     f"{self._api_key_display_name()} API key is not configured. Set it in "
                     "Preferences -> AI Effect -> API Keys before generating."
                 ) from exc
@@ -343,6 +347,15 @@ class GPTImage2Service:
         except asyncio.CancelledError:
             state.result = JobResult(job_id=job_id, success=False, error="cancelled")
             await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message="cancelled"))
+        except ImageGenerationAuthenticationError as exc:
+            logger.warning("GPT Image 2 job %s failed authentication", job_id)
+            state.result = JobResult(
+                job_id=job_id,
+                success=False,
+                error=str(exc),
+                metadata={"errorClass": AUTH_ERROR_CLASS},
+            )
+            await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message=f"error: {exc}"))
         except Exception as exc:
             logger.exception("GPT Image 2 job %s failed", job_id)
             state.result = JobResult(job_id=job_id, success=False, error=str(exc))

@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtGui import QColor, QImage
 
@@ -21,6 +21,9 @@ from loomstroke.core.canvas_models import (
 )
 
 from .projection_state import compute_active_flat_idx
+
+if TYPE_CHECKING:
+    from loomstroke.core.assets_3d.scene import Scene3DDocument
 
 _TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 
@@ -179,6 +182,7 @@ class RenderLayerSnapshot:
     initial_upload_key: tuple[int, int] | None = None
     style_stack: LayerStyleStack = field(default_factory=LayerStyleStack)
     native_display: Any | None = None
+    selection_preview_image_key: int | None = None
 
     @classmethod
     def from_layer(
@@ -377,6 +381,7 @@ class RenderSceneSnapshot:
     channel_view: tuple[str, str] | None = None
     frame_preview_source_layers: tuple[RenderLayerSnapshot, ...] | None = None
     native_selection_preview: Any | None = None
+    cascadeur_pose_preview_scene: Scene3DDocument | None = None
 
     @property
     def width(self) -> int:
@@ -400,11 +405,17 @@ def build_render_scene_snapshot(
     vector_raster_scale: int = 1,
     include_frame_preview: bool = False,
     include_paint_preview: bool = False,
+    held_selection: tuple | None = None,
+    selection_snapshot: SelectionStateSnapshot | None = None,
 ) -> RenderSceneSnapshot:
     diagnostics_enabled = render_diagnostics_enabled()
     build_start = time.perf_counter() if diagnostics_enabled else 0.0
     canvas_state = canvas.get_canvas_state_snapshot()
-    selection = canvas.get_selection_state_snapshot()
+    selection = (
+        selection_snapshot
+        if selection_snapshot is not None
+        else canvas.get_selection_state_snapshot()
+    )
     vector = canvas.get_vector_state_snapshot()
     native_buffer = next(
         (
@@ -470,13 +481,14 @@ def build_render_scene_snapshot(
 
     layers = append_path_text_preview(canvas, layers, rasterize_vector, raster_scale)
     layers = _apply_transient_overrides(canvas, layers)
-    layers, frame_preview_source_layers = viewport_preview_layers(
+    layers, frame_preview_source_layers, cascadeur_pose_preview_scene = viewport_preview_layers(
         canvas,
         layers,
         raster_scale,
         paint_enabled=include_paint_preview,
         frame_enabled=include_frame_preview,
         selection_enabled=include_selection_preview,
+        held_selection=held_selection,
     )
     flatten_start = time.perf_counter() if diagnostics_enabled else 0.0
     flat_layers, parent_ids = _flatten_layers_with_parents(list(layers))
@@ -508,6 +520,7 @@ def build_render_scene_snapshot(
         channel_view=getattr(getattr(canvas, "_channels_service", None), "view", None),
         frame_preview_source_layers=frame_preview_source_layers,
         native_selection_preview=getattr(canvas, "_native_selection_preview", None),
+        cascadeur_pose_preview_scene=cascadeur_pose_preview_scene,
     )
 
 
@@ -654,6 +667,17 @@ def compute_render_scene_signature(scene: RenderSceneSnapshot) -> tuple[Any, ...
             and str(getattr(layer, "layer_type", "raster")) == "raster"
             else 0
         )
+        mask = getattr(layer, "layer_mask", None)
+        mask_version = int(
+            getattr(
+                layer,
+                "filter_mask_texture_version",
+                getattr(layer, "effect_mask_texture_version", 0),
+            )
+        )
+        mask_key = (
+            mask.cacheKey() if mask_version <= 0 and mask is not None and not mask.isNull() else 0
+        )
         layer_parts.append(
             (
                 getattr(layer, "id", ""),
@@ -669,23 +693,29 @@ def compute_render_scene_signature(scene: RenderSceneSnapshot) -> tuple[Any, ...
                 str(blend_name),
                 bool(getattr(layer, "clipping", False)),
                 bool(getattr(layer, "mask_enabled", True)),
-                int(
-                    getattr(
-                        layer,
-                        "filter_mask_texture_version",
-                        getattr(layer, "effect_mask_texture_version", 0),
-                    )
+                bool(getattr(layer, "mask_nearest", False)),
+                bool(getattr(layer, "mask_region_eligible", False)),
+                mask_version,
+                mask_key,
+                getattr(layer, "filter_type", getattr(layer, "effect_type", None)),
+                _stable_signature(
+                    getattr(layer, "filter_params", getattr(layer, "effect_params", None))
                 ),
                 image_key,
+                bool(getattr(layer, "vector_direct_ready", False)),
+                int(getattr(layer, "vector_raster_scale", 1)),
+                tuple(getattr(layer, "vector_raster_origin", (0, 0))),
                 style_signature(layer),
                 _scene_3d_signature(getattr(layer, "scene_3d", None)),
                 _stable_signature(getattr(layer, "camera_3d", None)),
+                _stable_signature(getattr(layer, "lighting_3d", None)),
                 str(getattr(layer, "display_mode_3d", "solid") or "solid"),
             )
         )
     return (
         scene.width,
         scene.height,
+        scene.canvas_state.dpi,
         scene.canvas_state.background_rgba,
         scene.canvas_state.layer_cache_version,
         scene.active_layer_id,
@@ -765,7 +795,7 @@ def _scene_3d_signature(scene: Any) -> tuple[Any, ...] | None:
 
 def _stable_signature(value: Any) -> Any:
     if isinstance(value, dict):
-        return tuple((str(key), _stable_signature(val)) for key, val in sorted(value.items()))
+        return tuple((str(key), _stable_signature(value[key])) for key in sorted(value, key=str))
     if isinstance(value, (list, tuple)):
         return tuple(_stable_signature(item) for item in value)
     if isinstance(value, (str, int, float, bool)) or value is None:

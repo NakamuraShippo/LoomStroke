@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from typing import Any
 
@@ -170,13 +172,18 @@ class WgpuTextureManager:
             self._textures[layer_id] = handle
             return handle, report, ()
 
-        rgba = qimage_to_straight_rgba(image)
         reason = (
             "dirty rect partial upload was unsafe; used full upload fallback"
             if dirty_rect is not None
             else None
         )
-        report = self._upload_full(handle, rgba, version, fallback_reason=reason)
+        pixels = (
+            _straight_rgba_view(image)
+            if getattr(layer, "selection_preview_image_key", None) == image.cacheKey()
+            else nullcontext(qimage_to_straight_rgba(image))
+        )
+        with pixels as rgba:
+            report = self._upload_full(handle, rgba, version, fallback_reason=reason)
         self._textures[layer_id] = handle
         warnings = (f"layer {layer_id}: {reason}",) if reason else ()
         return handle, report, warnings
@@ -354,12 +361,20 @@ class WgpuTextureManager:
         return clipped
 
 
-def qimage_to_straight_rgba(image: QImage) -> np.ndarray:
-    """Copy a QImage into straight-alpha RGBA8 numpy storage."""
+@contextmanager
+def _straight_rgba_view(image: QImage) -> Iterator[np.ndarray]:
+    """Keep Qt storage alive until the GPU queue has taken its snapshot."""
 
     converted = image.convertToFormat(QImage.Format.Format_RGBA8888)
     width = converted.width()
     height = converted.height()
     row_bytes = converted.bytesPerLine()
     raw = np.frombuffer(converted.constBits(), dtype=np.uint8).reshape(height, row_bytes)
-    return raw[:, : width * 4].reshape(height, width, 4).copy()
+    yield raw[:, : width * 4].reshape(height, width, 4)
+
+
+def qimage_to_straight_rgba(image: QImage) -> np.ndarray:
+    """Copy a QImage into straight-alpha RGBA8 numpy storage."""
+
+    with _straight_rgba_view(image) as rgba:
+        return rgba.copy()

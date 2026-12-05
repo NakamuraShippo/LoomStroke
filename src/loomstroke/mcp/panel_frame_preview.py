@@ -1,6 +1,6 @@
 """Proposed frame geometry for the existing non-mutating MCP preview artifact."""
 
-from PySide6.QtCore import QPointF
+from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 
 from loomstroke.core.comic_panels.membership import PANEL_KEY, PART_KEY
@@ -14,6 +14,8 @@ from loomstroke.plugins.comic_tools.panel_convex_geometry import (
 from loomstroke.plugins.comic_tools.panel_frame_layout_adapter import layout_snapshot
 from loomstroke.plugins.comic_tools.service import ComicPageController
 
+from .panel_compose_page import preview_panel_map
+from .panel_edit_plans import load_operation_images
 from .panel_frame_changeset import OPERATION, prepare_frame_operation
 
 
@@ -36,12 +38,7 @@ def prepare_frame_preview(canvas, changeset, validation, *, asset_loader=None):
     try:
         if len(operations) != 1 or len(changeset["operations"]) != 1:
             raise PanelFrameError("preview each panel frame edit in a separate changeset")
-        images = {}
-        if operations[0].get("action") == "place_image":
-            if not callable(asset_loader):
-                raise PanelFrameError("panel image asset loader is unavailable")
-            asset_id = operations[0].get("assetId")
-            images[asset_id] = asset_loader(asset_id)
+        images = load_operation_images(operations[0], asset_loader)
         command = prepare_frame_operation(canvas, operations[0], asset_images=images)
         state = ComicPageController().read_state(canvas, page_size=canvas.get_canvas_size())
         records, layout = dict(state.panel_records), state.layout
@@ -99,8 +96,11 @@ def prepare_frame_preview(canvas, changeset, validation, *, asset_loader=None):
         return {
             "action": operations[0]["action"],
             "panelId": operations[0].get("panelId"),
+            # Outlines of the planned panels and balloons, not rendered artwork.
+            "previewKind": "layout_diagram",
             "proposedPanels": panels,
             "canvasSize": list(size),
+            **_planned_details(command),
             "sourceUnchanged": True,
             "historyUnchanged": True,
         }
@@ -108,6 +108,31 @@ def prepare_frame_preview(canvas, changeset, validation, *, asset_loader=None):
         validation["status"] = "blocked"
         validation["errors"].append({"code": "invalid_panel_frame_preview", "message": str(exc)})
         return None
+
+
+def _planned_details(command):
+    """Planned positions only. Ids are assigned when the edit is applied, not at preview."""
+    details = getattr(command, "mcp_details", None) or {}
+    result = {}
+    if "balloons" in details:
+        result["proposedBalloons"] = [
+            {key: value for key, value in item.items() if key not in {"balloonId", "textObjectId"}}
+            for item in details["balloons"]
+        ]
+    if "placements" in details:
+        result["proposedPlacements"] = [
+            {key: value for key, value in item.items() if key != "layerId"}
+            for item in details["placements"]
+        ]
+    if "updatedBalloons" in details:
+        result["proposedBalloons"] = [dict(item) for item in details["updatedBalloons"]]
+    if "deletedBalloonIds" in details:
+        result["deletedBalloonIds"] = list(details["deletedBalloonIds"])
+    if "replacedLayerIds" in details:
+        result["replacedLayerIds"] = list(details["replacedLayerIds"])
+    if "panelMap" in details:
+        result["panelMap"] = preview_panel_map(details["panelMap"])
+    return result
 
 
 def draw_frame_preview(image, preview):
@@ -122,5 +147,16 @@ def draw_frame_preview(image, preview):
         painter.setPen(QPen(QColor(30, 100, 220, 230), 1.5))
         for panel in proposal["proposedPanels"]:
             painter.drawPolygon(QPolygonF([QPointF(x * sx, y * sy) for x, y in panel["points"]]))
+        painter.setPen(QPen(QColor(220, 90, 30, 230), 1.5))
+        for balloon in proposal.get("proposedBalloons", ()):
+            if "bodyRect" not in balloon:
+                continue
+            x, y, w, h = balloon["bodyRect"]
+            painter.drawEllipse(QRectF(x * sx, y * sy, w * sx, h * sy))
+            if balloon.get("tailTarget"):
+                tx, ty = balloon["tailTarget"]
+                painter.drawLine(
+                    QPointF((x + w / 2) * sx, (y + h / 2) * sy), QPointF(tx * sx, ty * sy)
+                )
     finally:
         painter.end()

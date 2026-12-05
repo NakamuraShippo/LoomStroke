@@ -118,6 +118,23 @@ class CanvasStrokePixelCommitService:
     ) -> bool:
         owner = self._owner
         selection_mask, selection_bounds = owner._selection_clip_state()
+        depth_field = None
+        ref_height = None
+        if not getattr(owner, "_mask_edit_flag", False):
+            from .depth_surface import (  # noqa: PLC0415
+                resolve_linked_depth_field,
+                resolve_stroke_depth_ref,
+            )
+
+            depth_field = resolve_linked_depth_field(owner, layer, (owner._width, owner._height))
+            if depth_field is not None:
+                coords = [
+                    (float(getattr(pt, "x", 0.0)), float(getattr(pt, "y", 0.0))) for pt in points
+                ]
+                merge_key = getattr(owner, "_active_depth_merge_key", None)
+                ref_height = resolve_stroke_depth_ref(owner, merge_key, depth_field, coords)
+                if ref_height is None:
+                    return True
         deferred = owner._txn_try_defer_paint(layer, bounds, offset_x, offset_y)
 
         local_bounds = QRect(bounds)
@@ -137,7 +154,22 @@ class CanvasStrokePixelCommitService:
         channels = owner.channels() if hasattr(owner, "channels") else None
         channel_before = channels.capture(layer, local_bounds) if channels else None
 
-        if selection_mask is not None and selection_bounds is not None:
+        if depth_field is not None:
+            from .depth_surface_paint import paint_depth_surface_stroke  # noqa: PLC0415
+
+            paint_depth_surface_stroke(
+                owner=owner,
+                layer=layer,
+                field=depth_field,
+                points=points,
+                brush=brush,
+                color=color,
+                bounds=bounds,
+                local_bounds=local_bounds,
+                selection_mask=selection_mask if selection_bounds is not None else None,
+                ref_height=ref_height,
+            )
+        elif selection_mask is not None and selection_bounds is not None:
             owner._paint_into_selection(
                 layer=layer,
                 points=points,

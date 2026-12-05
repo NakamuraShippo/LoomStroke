@@ -8,6 +8,8 @@ drag, auto-size) regenerates the outline from the parameters.
 
 from __future__ import annotations
 
+import math
+from dataclasses import replace
 from typing import Any
 
 from loomstroke.plugins.vector_tools.common import (
@@ -24,6 +26,7 @@ from loomstroke.plugins.vector_tools.parametric_shapes import (
 from .model import (
     BALLOON_META_KEY,
     BODY_GEOMETRY_HAND_DRAWN,
+    BODY_GEOMETRY_PARAMETRIC,
     BODY_GEOMETRY_RASTER,
     PANEL_META_KEY,
     TAIL_GEOMETRY_HAND_DRAWN,
@@ -52,6 +55,7 @@ BALLOON_STYLE = VectorStyle(
     join="round",
     cap="round",
 )
+CLIP_STROKE_WIDTH_KEY = "clip_stroke_width"
 
 
 def build_panel_object(
@@ -106,17 +110,39 @@ def build_balloon_object(
         return _build_raster_marker_object(record)
     if record.body_geometry_mode == BODY_GEOMETRY_HAND_DRAWN:
         return _build_hand_drawn_balloon_object(record, style=style)
+    use_tail = record.tail.enabled
+    width = record.metadata.get(CLIP_STROKE_WIDTH_KEY)
+    if type(width) in (int, float) and 0 < width <= 1_000_000 and math.isfinite(width):
+        style = replace(style, stroke_color=(0, 0, 0), stroke_width=float(width))
+        if record.kind == "speech_round" and record.tail.enabled:
+            from .clip_balloon_outline import attached_ellipse_outline  # noqa: PLC0415
+
+            path = attached_ellipse_outline(record)
+            if path is not None:
+                return VectorObject(
+                    id=f"comic-balloon-{record.balloon_id}",
+                    paths=[path],
+                    style=style,
+                    meta={BALLOON_META_KEY: record.to_meta()},
+                )
+            use_tail = False
     x, y, w, h = record.body_rect
     bbox = (x, y, x + w, y + h)
+    shape_id = record.kind
     params: dict[str, float | int] = {}
-    if record.tail.enabled:
+    if use_tail:
         params.update(tail_params_for_tip(bbox, record.tail.target))
         params["tail_width"] = float(record.tail.width_ratio)
+    elif record.kind == "speech_round":
+        shape_id = "ellipse"
+    elif record.kind == "speech_rect":
+        shape_id = "rounded_rect"
+        params["radius"] = 0.12
     else:
         # a tail tip inside the body renders no visible tail
         params.update({"tail_x": 0.0, "tail_y": 0.0})
     obj = build_parametric_shape_object(
-        record.kind,
+        shape_id,
         bbox,
         params,
         style=style,
@@ -124,6 +150,24 @@ def build_balloon_object(
         extra_meta={BALLOON_META_KEY: record.to_meta()},
     )
     return obj
+
+
+def decorative_body_outline(record: BalloonRecord):
+    """The cloud/spike painter path and its round pen radius, without the tail."""
+
+    if record.body_geometry_mode != BODY_GEOMETRY_PARAMETRIC or record.kind not in {
+        "speech_cloud",
+        "spiky_balloon",
+    }:
+        return None
+    from loomstroke.core.vector_text_render_service import VectorTextRenderService  # noqa: PLC0415
+
+    # The first path is the body. A cloud's separate bubble-tail paths are not
+    # part of its fit. Both shapes render with a round stroke join.
+    obj = build_balloon_object(replace(record, tail=replace(record.tail, enabled=False)))
+    if obj is None:
+        return None
+    return VectorTextRenderService.build_vector_qpaths(obj)[0], obj.style.stroke_width / 2
 
 
 def _build_raster_marker_object(record: BalloonRecord) -> VectorObject:
@@ -192,5 +236,6 @@ __all__ = [
     "PANEL_STYLE",
     "build_balloon_object",
     "build_panel_object",
+    "decorative_body_outline",
     "panel_rect_from_object",
 ]

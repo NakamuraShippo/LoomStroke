@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import io
@@ -17,9 +18,28 @@ from loomstroke.config.secret_provider import SecretProvider
 from loomstroke.plugins.common.layer_bridge import LayerTransferBridge
 from loomstroke.plugins.common.outbound_policy import ensure_network_services_consent
 
+from .model_features import (
+    MEDIUM_SAMPLER,
+    MEDIUM_STEPS,
+    V5_CURATED,
+    V5_FULL,
+    V5_MEDIUM,
+    V5_MODELS,
+    base_model,
+    supports_reference,
+    supports_transparency,
+    v5_reference_caption,
+)
+from .precise_reference_images import v5_reference_png
+
 _API_ROOT = "https://image.novelai.net"
 _MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 _MAX_CACHED_VIBE_BYTES = 4 * 1024 * 1024
+_V5_HEAVY_UNDESIRED_CONTENT = (
+    "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, "
+    "jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, "
+    "screentone, multiple views, logo, too many watermarks, negative space, blank page"
+)
 _ADVANCED_PARAMETERS = frozenset(
     {
         "cfg_rescale",
@@ -168,6 +188,12 @@ def _precise_reference_png(image_bytes: bytes) -> bytes:
         return output.getvalue()
 
 
+def _with_transparent_background(prompt: str) -> str:
+    if "transparent background" in prompt.casefold():
+        return prompt
+    return ", ".join(filter(None, (prompt.rstrip(", "), "transparent background")))
+
+
 class NovelAIService:
     """Capture inputs before reading the token, then apply results via commands."""
 
@@ -198,6 +224,55 @@ class NovelAIService:
 
     async def capture_layer(self, layer_id: str) -> bytes:
         return (await self._bridge.capture_async(self._layer(layer_id))).data
+
+    async def _v5_precise_parameters(
+        self, request: Mapping[str, Any], model: str, kind: str, reference_type: str
+    ) -> dict[str, Any]:
+        extra = request.get("additional_precise_references", [])
+        if not isinstance(extra, list):
+            raise ValueError("Invalid NovelAI precise references")
+        entries = []
+        primary_layer = request.get("reference_layer_id")
+        if primary_layer or not extra:
+            entries.append(
+                {
+                    "layer_id": primary_layer,
+                    "type": reference_type,
+                    "strength": request.get("reference_strength", 1.0),
+                    "same_outfit": request.get("prefer_same_outfit", False),
+                }
+            )
+        entries.extend(extra)
+        images = []
+        descriptions = []
+        strengths = []
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                raise ValueError("Invalid NovelAI precise reference")
+            layer_id = entry.get("layer_id")
+            if not isinstance(layer_id, str) or not layer_id:
+                raise ValueError("Select a reference layer")
+            ref_type = str(entry.get("type", ""))
+            if not supports_reference(model, kind, ref_type):
+                raise ValueError("This NovelAI model or mode does not support the reference type")
+            strength = float(entry.get("strength", 1.0))
+            if not 0 <= strength <= 5:
+                raise ValueError("NovelAI V5 reference strength must be between 0 and 5")
+            image = await self.capture_layer(layer_id)
+            prepared = await asyncio.to_thread(v5_reference_png, image)
+            images.append(base64.b64encode(prepared).decode("ascii"))
+            caption = v5_reference_caption(ref_type, bool(entry.get("same_outfit")))
+            descriptions.append(
+                {"caption": {"base_caption": caption, "char_captions": []}, "legacy_uc": False}
+            )
+            strengths.append(strength)
+        return {
+            "director_reference_images": images,
+            "director_reference_descriptions": descriptions,
+            "director_reference_strength_values": strengths,
+            "director_reference_information_extracted": [1.0] * len(images),
+            "director_reference_secondary_strength_values": [0.0] * len(images),
+        }
 
     async def suggest_tags(self, query: str, model: str) -> list[str]:
         if not ensure_network_services_consent(self._host, service_name="NovelAI"):
@@ -232,6 +307,9 @@ class NovelAIService:
         if not ensure_network_services_consent(self._host, service_name="NovelAI"):
             raise RuntimeError("External AI services are disabled")
         kind = str(request.get("kind", "generate"))
+        model = str(request.get("model", V5_FULL))
+        family = base_model(model)
+        medium = family == V5_MEDIUM
         count = (
             int(request.get("n_samples", 1)) if kind in {"generate", "img2img", "inpaint"} else 1
         )
@@ -244,10 +322,19 @@ class NovelAIService:
         prompt = str(request.get("prompt", "")).strip()
         if kind in {"generate", "img2img", "inpaint"} and not prompt:
             raise ValueError("Prompt is required")
+        transparent = bool(request.get("transparent_background")) and supports_transparency(
+            model, kind
+        )
+        if transparent:
+            prompt = _with_transparent_background(prompt)
+        negative_prompt = (
+            _V5_HEAVY_UNDESIRED_CONTENT if medium else str(request.get("negative_prompt", ""))
+        )
         source: bytes | None = None
         mask: bytes | None = None
         reference: bytes | None = None
         vibes: list[tuple[bytes, float, float]] = []
+        precise_parameters: dict[str, Any] = {}
         reference_mode = str(request.get("reference_mode", "none"))
         document = self._host.canvas.current_document()
         document_id = getattr(document, "id", None)
@@ -273,10 +360,14 @@ class NovelAIService:
         if target_id is not None:
             self._layer(str(target_id))
         if reference_mode != "none" and kind in {"generate", "img2img", "inpaint"}:
-            if not str(request.get("model", "")).startswith("nai-diffusion-4-5"):
-                raise ValueError("References require a NovelAI V4.5 model")
+            if not supports_reference(model, kind, reference_mode):
+                raise ValueError("This NovelAI model or mode does not support the reference type")
             raw_vibes = request.get("vibes") or []
-            if reference_mode == "vibe" and raw_vibes:
+            if family in V5_MODELS:
+                precise_parameters = await self._v5_precise_parameters(
+                    request, model, kind, reference_mode
+                )
+            elif reference_mode == "vibe" and raw_vibes:
                 if not isinstance(raw_vibes, list) or len(raw_vibes) > 16:
                     raise ValueError("Select at most 16 potions")
                 for item in raw_vibes:
@@ -302,7 +393,7 @@ class NovelAIService:
                 "sampler": str(request.get("sampler", "k_euler_ancestral")),
                 "n_samples": count,
                 "prompt": prompt,
-                "negative_prompt": str(request.get("negative_prompt", "")),
+                "negative_prompt": negative_prompt,
                 "v4_prompt": {
                     "caption": {"base_caption": prompt, "char_captions": []},
                     "use_coords": False,
@@ -310,13 +401,14 @@ class NovelAIService:
                 },
                 "v4_negative_prompt": {
                     "caption": {
-                        "base_caption": str(request.get("negative_prompt", "")),
+                        "base_caption": negative_prompt,
                         "char_captions": [],
                     },
                     "use_coords": False,
                     "use_order": True,
                 },
             }
+            params.update(precise_parameters)
             if request.get("seed") is not None:
                 params["seed"] = int(request["seed"])
             if request.get("cfg_rescale") is not None:
@@ -324,9 +416,7 @@ class NovelAIService:
             if request.get("noise_schedule") is not None:
                 params["noise_schedule"] = str(request["noise_schedule"])
             if request.get("variety"):
-                if not str(request.get("model", "nai-diffusion-5-full")).startswith(
-                    "nai-diffusion-4-5"
-                ):
+                if not model.startswith("nai-diffusion-4-5"):
                     raise ValueError("Variety requires a NovelAI V4.5 model")
                 params["skip_cfg_above_sigma"] = 58
             if source is not None:
@@ -355,14 +445,33 @@ class NovelAIService:
             if not isinstance(override, dict) or set(override) - _ADVANCED_PARAMETERS:
                 raise ValueError("Advanced parameters contain unsupported fields")
             params.update(override)
+            if family in V5_MODELS:
+                params["noise_schedule"] = "karras"
+                params.pop("skip_cfg_above_sigma", None)
+            if medium:
+                params.update(
+                    steps=MEDIUM_STEPS,
+                    sampler=MEDIUM_SAMPLER,
+                    ucPreset=2,
+                    tag_hint_uc_preset=2,
+                    v4_negative_prompt={
+                        "caption": {"base_caption": negative_prompt, "char_captions": []},
+                        "legacy_uc": False,
+                    },
+                )
+                params.pop("cfg_rescale", None)
+            if transparent:
+                params["tag_hint_transparent_background"] = True
+                params.setdefault("straight_alpha", True)
+                caption = params["v4_prompt"]["caption"]
+                caption["base_caption"] = _with_transparent_background(caption["base_caption"])
             action = "generate"
             if mask is not None:
                 action = "infill"
             elif source is not None:
                 action = "img2img"
-            model = str(request.get("model", "nai-diffusion-5-full"))
             if mask is not None:
-                if model == "nai-diffusion-5-curated":
+                if model == V5_CURATED:
                     model = "nai-diffusion-4-5-curated-inpainting"
                 elif not model.endswith("-inpainting"):
                     model += "-inpainting"
@@ -395,6 +504,8 @@ class NovelAIService:
         else:
             raise ValueError("Unsupported NovelAI operation")
 
+        if not ensure_network_services_consent(self._host, service_name="NovelAI"):
+            raise RuntimeError("External AI services are disabled")
         with self._secrets.use("novelai", username="api") as token:
             headers = {
                 "Authorization": f"Bearer {token}",
@@ -418,6 +529,10 @@ class NovelAIService:
                                 "model": payload["model"],
                                 "information_extracted": extracted,
                             }
+                            if not ensure_network_services_consent(
+                                self._host, service_name="NovelAI"
+                            ):
+                                raise RuntimeError("External AI services are disabled")
                             async with session.post(
                                 _API_ROOT + "/ai/encode-vibe",
                                 json=vibe_payload,
@@ -442,6 +557,8 @@ class NovelAIService:
                     params["reference_information_extracted_multiple"] = [
                         extracted for _, _, extracted in vibes
                     ]
+                if not ensure_network_services_consent(self._host, service_name="NovelAI"):
+                    raise RuntimeError("External AI services are disabled")
                 async with session.post(
                     _API_ROOT + path, json=payload, headers=headers
                 ) as response:
@@ -451,11 +568,10 @@ class NovelAIService:
                         raise RuntimeError(f"NovelAI request failed (HTTP {response.status})")
                     data = await _read_limited_response(response, "NovelAI response is too large")
                     content_type = response.headers.get("Content-Type", "")
-                    image_bytes_list = (
-                        _images(data, content_type)
-                        if kind in {"generate", "img2img", "inpaint"}
-                        else [_first_image(data, content_type)]
-                    )
+        if kind in {"generate", "img2img", "inpaint"}:
+            image_bytes_list = await asyncio.to_thread(_images, data, content_type)
+        else:
+            image_bytes_list = [await asyncio.to_thread(_first_image, data, content_type)]
         if len(image_bytes_list) != count:
             raise ValueError("NovelAI returned an unexpected number of images")
         image_arrays = [await self._bridge.decode_async(data) for data in image_bytes_list]

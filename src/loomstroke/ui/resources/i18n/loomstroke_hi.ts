@@ -4,6 +4,42 @@
     <context>
     <name>MainWindow</name>
     <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>मौजूदा SVG एक्सपोर्ट में ग्रुप, लेयर की स्थिति, चालू मास्क, क्लिपिंग मास्क, असमर्थित ब्लेंड मोड और लाइव फ़िल्टर शामिल नहीं होते।</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke प्रोजेक्ट (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>इस नाम से सहेजें...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>चयन उलटें</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>मूल AI प्रभाव लेयर वर्तमान पेज पर नहीं है।</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>मूल AI प्रभाव प्रीसेट अब इतिहास की इस प्रविष्टि से मेल नहीं खाता।</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>सेटिंग बहाल करने से पहले AI प्रभाव लेयर का जनरेशन पूरा होने तक इंतज़ार करें।</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>AI प्रभाव की सेटिंग बहाल नहीं की जा सकीं।</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>AI प्रभाव की एक इनपुट लेयर वर्तमान पेज पर उपलब्ध नहीं है।</translation>
+    </message>
+    <message>
         <source>New Document Failed</source>
         <translation>नया दस्तावेज बनाने में विफल</translation>
     </message>
@@ -1105,6 +1141,10 @@
     <message>
         <source>ガイド表示/非表示</source>
         <translation>गाइड दिखाएँ/छिपाएँ</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री बदलें</translation>
     </message>
 </context>
     <context>
@@ -3186,6 +3226,126 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
     <context>
         <name>BasicSelectionRectTool</name>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>डेप्थ रैप</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>डेप्थ क्षेत्र तक क्लिप करें</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>पैटर्न दोहराएँ</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>गहराई की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>गहराई परिप्रेक्ष्य</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>डेप्थ रैप के लिए पूर्णांक निर्देशांकों पर बिना घूर्णन या स्केलिंग वाली RGB रास्टर लेयर आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>डेप्थ रैप का उपयोग करने से पहले एक ऊँचाई लेयर चुनें।</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>डेप्थ सतह</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>डेप्थ पेंट लेयर बनाएँ</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>डेप्थ सतह पर पेंट करें</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>डेप्थ स्रोत से जुड़ी पेंट लेयर बनाई गई।</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>पेंटिंग के लिए लेयर डेप्थ सतह से जुड़ गई।</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>लेयर को डेप्थ सतह से अनलिंक किया गया।</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>गहराई का स्रोत सेट करें</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>सक्रिय परत को गहराई के स्रोत के रूप में सेट किया गया।</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>गहराई के स्रोत के रूप में उपयोग करने के लिए एक परत चुनें।</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>ऊँचाई की परत इस पृष्ठ पर नहीं है।</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>ऊँचाई की परत रास्टर परत होनी चाहिए।</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>ऊँचाई की परत पूर्णांक पिक्सेल निर्देशांकों पर रखी होनी चाहिए और उसका घुमाव या स्केल बदला नहीं होना चाहिए।</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>ऊँचाई के स्रोत के लिए कोई दूसरी परत चुनें।</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>केज विकृति</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>केज विकृति के लिए पूर्णांक निर्देशांकों पर स्थित RGB रास्टर परत चाहिए, जिसका घुमाव या स्केल बदला न गया हो।</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>केज के किनारे एक-दूसरे को काटने या सिकुड़कर शून्य लंबाई के होने नहीं चाहिए।</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>केज मूल आयत के बाहर से नमूने ले रहा है, या चयन के किसी हिस्से को मोड़ या दबा रहा है।</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>रिबन विकृति</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>रिबन का अक्ष 90° घुमाएँ</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>पट्टी को छल्ले में लपेटें</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>छल्ले को पट्टी में खोलें</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>रिबन और ध्रुवीय विकृति के लिए पूर्णांक निर्देशांकों पर रखी ऐसी RGB रास्टर परत चाहिए जिसे घुमाया न गया हो और जिसका पैमाना न बदला गया हो।</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>रिबन मुड़कर तह बना रहा है या अपने ऊपर चढ़ रहा है।</translation>
+    </message>
         <message>
             <source>Unable to apply selection.</source>
             <translation>चयन को लागू नहीं कर सका</translation>
@@ -3325,6 +3485,110 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Transform Y</source>
         <translation>रूपांतरण Y</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>मोड बदलने से पहले मौजूदा रूपांतरण लागू करें।</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>पूरी परत का रूपांतरण करने से पहले चयन हटाएँ।</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>विकृत करें</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>मुक्त रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>परत विकृत करें</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>परत का मुक्त रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>तरलीकरण ब्रश से परत बदलें</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>जाली से परत का रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>परत का परिप्रेक्ष्य बदलें</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>परत को तिरछा करें</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>तरलीकरण ब्रश</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>फैलाएँ</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>सिकोड़ें</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>धकेलें</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>बाईं ओर धकेलें</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>तरलीकरण ब्रश का आकार</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>तरलीकरण की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>बाईं ओर भँवर बनाएँ</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>दाईं ओर भँवर बनाएँ</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>जाली विभाजनों की संख्या</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>जाली से रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>परिप्रेक्ष्य</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>तिरछा करें</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>इस रूपांतरण के लिए RGB रास्टर परत चाहिए।</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>इस रूपांतरण के लिए RGB रास्टर चयन चाहिए।</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>परत का रूपांतरण</translation>
     </message>
 </context>
     <context>
@@ -3994,6 +4258,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Threshold</source>
         <translation>सीमा</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>अनुकूली गहरापन</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>अनुकूली चमक</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>मिलावट प्रकार</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>उच्च आवृत्ति फ़िल्टर</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>स्थानीय त्रिज्या</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>स्थानीय सुधार की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>गुणा</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>स्क्रीन</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>मुलायम प्रकाश</translation>
     </message>
 </context>
 
@@ -5909,6 +6209,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Threshold</source>
         <translation>सीमा</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>अनुकूली गहरापन</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>अनुकूली चमक</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>मिलावट प्रकार</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>उच्च आवृत्ति फ़िल्टर</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>स्थानीय त्रिज्या</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>स्थानीय सुधार की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>गुणा</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>स्क्रीन</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>मुलायम प्रकाश</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -6167,9 +6503,49 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Vivid Light</source>
         <translation>जीवंत प्रकाश</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>ऐसा फ़ाइल नाम चुनें जो {extension} पर खत्म हो।</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री निर्यात नहीं हो सकी। ऐसी जगह चुनें जहाँ लिखने की अनुमति हो और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री नहीं बदली जा सकी। मूल कैनवस के बराबर आकार वाला कोई समर्थित PSD या PSB चुनें और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop स्मार्ट ऑब्जेक्ट का पूर्वावलोकन अपडेट नहीं कर सका। जाँचें कि Photoshop उपलब्ध है और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री निर्यात करें…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop दस्तावेज़ (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री बदलें…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>डायलॉग खुला रहने के दौरान स्मार्ट ऑब्जेक्ट बदल गया। उसे फिर से चुनें और दोबारा कोशिश करें।</translation>
+    </message>
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>भराव लेयर नहीं बनाई जा सकी।</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>भराव लेयर अपडेट नहीं की जा सकी।</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>गॉसियन ब्लर</translation>
@@ -6638,6 +7014,18 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>disabled</source>
         <translation>निषेधित</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>अनुकूली गहरापन</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>अनुकूली चमक</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>उच्च आवृत्ति फ़िल्टर</translation>
+    </message>
 </context>
 <context>
     <name>EffectPanelPlugin</name>
@@ -7025,6 +7413,38 @@ Drag onto the canvas to place</source>
 </context>
 <context>
     <name>RecoveryDialog</name>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>सहेजने की प्रक्रिया रुकी</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>एक फ़ाइल मिली जो इस दस्तावेज़ को सहेजने की प्रक्रिया रुकने पर बची हो सकती है।
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>बाद में</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>क्या रुकी हुई सहेज प्रक्रिया की फ़ाइल “{file_name}” हटाएँ? इसे वापस नहीं लिया जा सकता।</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>रुकी हुई सहेज प्रक्रिया की फ़ाइल “{file_name}” की जाँच नहीं हो सकी। फ़ाइल रखी गई है।</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>“{file_name}” की कॉपी नहीं सहेजी जा सकी। रुकी हुई सहेज प्रक्रिया की फ़ाइल रखी गई है।</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>रुकी हुई सहेज प्रक्रिया की फ़ाइल “{file_name}” नहीं हटाई जा सकी।</translation>
+    </message>
     <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — पुनर्प्राप्ति</translation>
@@ -7604,6 +8024,14 @@ Select a file to recover.</source>
     <message>
         <source>Tip</source>
         <translation>टिप</translation>
+    </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>पेन टूल</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>दबाव-संवेदनशील पेन टूल</translation>
     </message>
 </context>
 <context>
@@ -8440,8 +8868,8 @@ GPU कंपोज़िटर शुरू नहीं हो सका। �
         <translation>एक ऑपरेशन चल रहा है। नोड्स रीलोड करने से पहले इंतजार करें।</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>स्तर बनाने या बदलने से पहले मान लागू करें। केवल प्रकाशित पैरामीटर लागू होते हैं।</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>जनरेशन के समय प्रकाशित पैरामीटर अपने आप लागू होते हैं। नोड के बदलाव इस परत में सहेजने के लिए ‘मान लागू करें’ का उपयोग करें।</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -12328,6 +12756,26 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB PDF/X पृष्ठ के लिए RGB ICC प्रोफ़ाइल आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>चुनी गई ICC प्रोफ़ाइलें इस पृष्ठ को रूपांतरित नहीं कर सकीं।</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16-बिट CMYK आउटपुट के लिए दस्तावेज़ की ICC प्रोफ़ाइल आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>कुछ भराव लेयर में कोई दृश्यमान CMYK पिक्सेल नहीं हैं। क्या निर्यात जारी रखें?
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>PDF/X-1a प्रत्याशी (मैनुअल सत्यापन आवश्यक)</translation>
     </message>
@@ -14790,6 +15238,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} पहले से मौजूद है और बदल दिया जाएगा। जारी रखें?</translation>
+    </message>
+    <message>
         <source>Canvas composite is not available.</source>
         <translation>कैनवास कंपोजिट उपलब्ध नहीं है।</translation>
     </message>
@@ -14960,8 +15412,12 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>एक्सपोर्ट करने के लिए SVG-संगत वेक्टर ऑब्जेक्ट नहीं हैं।</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>मौजूदा SVG एक्सपोर्ट में ग्रुप, लेयर की स्थिति, चालू मास्क, असमर्थित ब्लेंड मोड और लाइव फ़िल्टर शामिल नहीं होते।</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>मौजूदा SVG एक्सपोर्ट में ग्रुप, लेयर की स्थिति, चालू मास्क, क्लिपिंग मास्क, असमर्थित ब्लेंड मोड और लाइव फ़िल्टर शामिल नहीं होते।</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT फ़ाइलें (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15636,8 +16092,8 @@ Operation: {operation}
         <translation>मान लागू करें</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>स्तर बनाने या बदलने से पहले मान लागू करें। केवल प्रकाशित पैरामीटर लागू होते हैं।</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>जनरेशन के समय प्रकाशित पैरामीटर अपने आप लागू होते हैं। नोड के बदलाव इस परत में सहेजने के लिए ‘मान लागू करें’ का उपयोग करें।</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -21432,7 +21888,290 @@ Do you want to save them?</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>{path} पर लिखने में विफलता</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>{name} को ऑटोसेव से पुनर्प्राप्त किया गया है। बचाव करें ताकि पुनर्प्राप्त बदलाव बने रहें।</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>बदलें</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>अपनाएँ</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>बचाव विफल</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>प्रोजेक्ट सेव करें</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>इस स्वचालित सहेजने के बाद मूल फ़ाइल में बदलाव हुआ हो सकता है।</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} पहले से मौजूद है और बदल दिया जाएगा। जारी रखें?</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16-बिट CMYK आउटपुट के लिए दस्तावेज़ की ICC प्रोफ़ाइल आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB PDF/X पृष्ठ के लिए RGB ICC प्रोफ़ाइल आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>चुनी गई ICC प्रोफ़ाइलें इस पृष्ठ को रूपांतरित नहीं कर सकीं।</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>कुछ भराव लेयर में कोई दृश्यमान CMYK पिक्सेल नहीं हैं। क्या निर्यात जारी रखें?
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>भराव लेयर नहीं बनाई जा सकी।</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>भराव लेयर अपडेट नहीं की जा सकी।</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>सहेजने की प्रक्रिया रुकी</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>एक फ़ाइल मिली जो इस दस्तावेज़ को सहेजने की प्रक्रिया रुकने पर बची हो सकती है।
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>बाद में</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>क्या रुकी हुई सहेज प्रक्रिया की फ़ाइल “{file_name}” हटाएँ? इसे वापस नहीं लिया जा सकता।</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>रुकी हुई सहेज प्रक्रिया की फ़ाइल “{file_name}” की जाँच नहीं हो सकी। फ़ाइल रखी गई है।</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>“{file_name}” की कॉपी नहीं सहेजी जा सकी। रुकी हुई सहेज प्रक्रिया की फ़ाइल रखी गई है।</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>रुकी हुई सहेज प्रक्रिया की फ़ाइल “{file_name}” नहीं हटाई जा सकी।</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke प्रोजेक्ट (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>इस स्वचालित सहेजने के बाद मूल फ़ाइल में बदलाव हुआ हो सकता है।</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (मध्यम प्रयास)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>पोशाक संदर्भ</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>उसी पोशाक को प्राथमिकता दें</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>सटीक संदर्भ जोड़ें</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>पारदर्शी पृष्ठभूमि</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>डेप्थ रैप</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>डेप्थ क्षेत्र तक क्लिप करें</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>पैटर्न दोहराएँ</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>गहराई की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>गहराई परिप्रेक्ष्य</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>डेप्थ रैप के लिए पूर्णांक निर्देशांकों पर बिना घूर्णन या स्केलिंग वाली RGB रास्टर लेयर आवश्यक है।</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>डेप्थ रैप का उपयोग करने से पहले एक ऊँचाई लेयर चुनें।</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>डेप्थ सतह</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>डेप्थ पेंट लेयर बनाएँ</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>डेप्थ सतह पर पेंट करें</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>डेप्थ स्रोत से जुड़ी पेंट लेयर बनाई गई।</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>पेंटिंग के लिए लेयर डेप्थ सतह से जुड़ गई।</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>लेयर को डेप्थ सतह से अनलिंक किया गया।</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>चयन उलटें</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>गहराई का स्रोत सेट करें</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>सक्रिय परत को गहराई के स्रोत के रूप में सेट किया गया।</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>गहराई के स्रोत के रूप में उपयोग करने के लिए एक परत चुनें।</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>ऊँचाई की परत इस पृष्ठ पर नहीं है।</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>ऊँचाई की परत रास्टर परत होनी चाहिए।</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>ऊँचाई की परत पूर्णांक पिक्सेल निर्देशांकों पर रखी होनी चाहिए और उसका घुमाव या स्केल बदला नहीं होना चाहिए।</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>ऊँचाई के स्रोत के लिए कोई दूसरी परत चुनें।</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>केज विकृति</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>केज विकृति के लिए पूर्णांक निर्देशांकों पर स्थित RGB रास्टर परत चाहिए, जिसका घुमाव या स्केल बदला न गया हो।</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>केज के किनारे एक-दूसरे को काटने या सिकुड़कर शून्य लंबाई के होने नहीं चाहिए।</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>केज मूल आयत के बाहर से नमूने ले रहा है, या चयन के किसी हिस्से को मोड़ या दबा रहा है।</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>रिबन विकृति</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>रिबन का अक्ष 90° घुमाएँ</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>पट्टी को छल्ले में लपेटें</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>छल्ले को पट्टी में खोलें</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>रिबन और ध्रुवीय विकृति के लिए पूर्णांक निर्देशांकों पर रखी ऐसी RGB रास्टर परत चाहिए जिसे घुमाया न गया हो और जिसका पैमाना न बदला गया हो।</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>रिबन मुड़कर तह बना रहा है या अपने ऊपर चढ़ रहा है।</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeur की लाइव मुद्रा</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Cascadeur का इंतज़ार है…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Cascadeur की मुद्रा मिल रही है</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeur से कनेक्शन रुका हुआ है</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Cascadeur की मुद्राएँ पाने वाला रिसीवर शुरू नहीं हो सका।</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>चित्रांकन की आकृति बदल गई है। Cascadeur का पूर्वावलोकन फिर से खोलें।</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>Cascadeur में पात्र को T-मुद्रा में रखें, फिर LoomStroke Live Pose कमांड चलाएँ।</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Cascadeur की मुद्रा रेंडर नहीं हो सकी।</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Cascadeur की मुद्रा लागू नहीं हो सकी।</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>कागज़ का प्रकार</translation>
@@ -23134,8 +23873,8 @@ Operation: {operation}
         <translation>मान लागू करें</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>स्तर बनाने या बदलने से पहले मान लागू करें। केवल प्रकाशित पैरामीटर लागू होते हैं।</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>जनरेशन के समय प्रकाशित पैरामीटर अपने आप लागू होते हैं। नोड के बदलाव इस परत में सहेजने के लिए ‘मान लागू करें’ का उपयोग करें।</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -37148,8 +37887,8 @@ Click to show as panel</source>
         <translation>सुझाव पाने के लिए टैग का अंश लिखें</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>मौजूदा SVG एक्सपोर्ट में ग्रुप, लेयर की स्थिति, चालू मास्क, असमर्थित ब्लेंड मोड और लाइव फ़िल्टर शामिल नहीं होते।</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>मौजूदा SVG एक्सपोर्ट में ग्रुप, लेयर की स्थिति, चालू मास्क, क्लिपिंग मास्क, असमर्थित ब्लेंड मोड और लाइव फ़िल्टर शामिल नहीं होते।</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -37274,6 +38013,338 @@ Click to show as panel</source>
     <message>
         <source>{count} items</source>
         <translation>{count} items</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>इस पुतले से गहराई मैप नहीं बनाया जा सका।</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>इस पुतले से गहराई मैप की परत बनाएँ</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>यह विंडो बंद करने पर आखिरी प्राप्त मुद्रा बनी रहती है।</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>अनुकूली गहरापन</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>अनुकूली चमक</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>AI प्रभाव की एक इनपुट लेयर वर्तमान पेज पर उपलब्ध नहीं है।</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>चित्र की मरम्मत की तैयारी अभी चल रही है।</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>मोड बदलने से पहले मौजूदा रूपांतरण लागू करें।</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT फ़ाइलें (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>सामग्री वाली कोई रास्टर या वेक्टर परत चुनें।</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>आसपास की रूपरेखाओं और रंगों को स्ट्रोक के आर-पार बढ़ाएँ</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>स्थान-निर्धारण परत नहीं बनाई जा सकी।</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>AI प्रभाव की सेटिंग बहाल नहीं की जा सकीं।</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>पूरी परत का रूपांतरण करने से पहले चयन हटाएँ।</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>विकृत करें</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>किनारों का मिश्रण</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>इरेज़र का प्रकार</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>मुक्त रूपांतरण</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>उच्च आवृत्ति फ़िल्टर</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>चित्र-मरम्मत पेन</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>मरम्मत ब्रश का आकार या नमूना त्रिज्या सीमा से बाहर है।</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>चित्र की मरम्मत अभी केवल RGB रास्टर परतों पर उपलब्ध है।</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>मरम्मत के लिए एक मान्य ब्रश स्ट्रोक बनाएँ।</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>मरम्मत के लिए कोई दिख रही और अनलॉक रास्टर परत चाहिए।</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>मरम्मत के लिए ऐसी रास्टर परत चाहिए जिसका रूपांतरण न किया गया हो।</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>नीडेड इरेज़र</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>परत विकृत करें</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>परत का मुक्त रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>तरलीकरण ब्रश से परत बदलें</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>जाली से परत का रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>परत का परिप्रेक्ष्य बदलें</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>परत को तिरछा करें</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>तरलीकरण ब्रश</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>फैलाएँ</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>सिकोड़ें</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>धकेलें</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>बाईं ओर धकेलें</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>तरलीकरण ब्रश का आकार</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>तरलीकरण की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>बाईं ओर भँवर बनाएँ</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>दाईं ओर भँवर बनाएँ</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>स्थानीय त्रिज्या</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>स्थानीय सुधार की तीव्रता</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>जाली विभाजनों की संख्या</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>जाली से रूपांतरण</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>इस परत पर कोई उपयोग योग्य वेक्टर रूपरेखा नहीं है।</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>ऑब्जेक्ट की संख्या</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>ऑब्जेक्ट के बीच की दूरी (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>पथ के साथ ऑब्जेक्ट रखें</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>पथ के साथ ऑब्जेक्ट: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>चुने गए खंड में सभी ऑब्जेक्ट नहीं समाते। संख्या या दूरी कम करें।</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>परिप्रेक्ष्य</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>ऑब्जेक्ट रखें</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>बाहरी रेखा की चिकनाई</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>पथ की दिशा के अनुसार ऑब्जेक्ट घुमाएँ</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>नमूना त्रिज्या</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>पहले कोई वेक्टर पथ चुनें।</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>तिरछा करें</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>स्रोत परत</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>साफ़ रहता है</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>दस्तावेज़ बदल गया है। मरम्मत का नतीजा हटा दिया गया।</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>इरेज़र का स्ट्रोक पूरा नहीं हो सका।</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>मरम्मत पेन नतीजा लागू नहीं कर सका। मूल पिक्सेल सुरक्षित हैं।</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>मरम्मत पेन इस क्षेत्र को ठीक नहीं कर सका।</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>मरम्मत स्ट्रोक किसी संपादन योग्य क्षेत्र पर नहीं आता।</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>मरम्मत स्ट्रोक रास्टर परत के बाहर है।</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>मूल AI प्रभाव लेयर वर्तमान पेज पर नहीं है।</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>मूल AI प्रभाव प्रीसेट अब इतिहास की इस प्रविष्टि से मेल नहीं खाता।</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>इस रूपांतरण के लिए RGB रास्टर परत चाहिए।</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>इस रूपांतरण के लिए RGB रास्टर चयन चाहिए।</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>परत का रूपांतरण</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>नीडेड इरेज़र के लिए सममिति प्रतियाँ बंद करें।</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>नीडेड इरेज़र के लिए संपादन योग्य RGB रास्टर लेयर का उपयोग करें।</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>सेटिंग बहाल करने से पहले AI प्रभाव लेयर का जनरेशन पूरा होने तक इंतज़ार करें।</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>ऐसा फ़ाइल नाम चुनें जो {extension} पर खत्म हो।</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री निर्यात नहीं हो सकी। ऐसी जगह चुनें जहाँ लिखने की अनुमति हो और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री नहीं बदली जा सकी। मूल कैनवस के बराबर आकार वाला कोई समर्थित PSD या PSB चुनें और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop स्मार्ट ऑब्जेक्ट का पूर्वावलोकन अपडेट नहीं कर सका। जाँचें कि Photoshop उपलब्ध है और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री निर्यात करें…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop दस्तावेज़ (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री बदलें…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>डायलॉग खुला रहने के दौरान स्मार्ट ऑब्जेक्ट बदल गया। उसे फिर से चुनें और दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>स्मार्ट ऑब्जेक्ट की सामग्री बदलें</translation>
     </message>
 </context>
 <context>
@@ -38009,6 +39080,42 @@ Click to show as panel</source>
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeur की लाइव मुद्रा</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Cascadeur का इंतज़ार है…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Cascadeur की मुद्रा मिल रही है</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeur से कनेक्शन रुका हुआ है</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Cascadeur की मुद्राएँ पाने वाला रिसीवर शुरू नहीं हो सका।</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>चित्रांकन की आकृति बदल गई है। Cascadeur का पूर्वावलोकन फिर से खोलें।</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>Cascadeur में पात्र को T-मुद्रा में रखें, फिर LoomStroke Live Pose कमांड चलाएँ।</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Cascadeur की मुद्रा रेंडर नहीं हो सकी।</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Cascadeur की मुद्रा लागू नहीं हो सकी।</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>इस मॉडल के लिए कोई दूसरा नाम चुनें।</translation>
     </message>
@@ -38500,6 +39607,18 @@ Click to show as panel</source>
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>इस पुतले से गहराई मैप नहीं बनाया जा सका।</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>इस पुतले से गहराई मैप की परत बनाएँ</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>यह विंडो बंद करने पर आखिरी प्राप्त मुद्रा बनी रहती है।</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -38510,6 +39629,14 @@ Click to show as panel</source>
     <message>
         <source>Export OpenPose</source>
         <translation>OpenPose निर्यात करें</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>इस पुतले से गहराई मैप नहीं बनाया जा सका।</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>गहराई</translation>
     </message>
 </context>
 <context>
@@ -38588,6 +39715,10 @@ Click to show as panel</source>
     <message>
         <source>Delete selected pose preset?</source>
         <translation>चयनित मुद्रा प्रीसेट हटाएँ?</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>मुद्रा लागू करें</translation>
     </message>
 </context>
 <context>
@@ -38701,6 +39832,26 @@ Click to show as panel</source>
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (मध्यम प्रयास)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>पोशाक संदर्भ</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>उसी पोशाक को प्राथमिकता दें</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>सटीक संदर्भ जोड़ें</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>पारदर्शी पृष्ठभूमि</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;नई लेयर&gt;</translation>
@@ -39236,6 +40387,190 @@ Click to show as panel</source>
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>चित्रकारी उपकरण का उपयोग करने के लिए सममित प्रतिलिपियाँ बंद करें।</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>चित्र की मरम्मत की तैयारी अभी चल रही है।</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>ब्रश</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>आसपास की रूपरेखाओं और रंगों को स्ट्रोक के आर-पार बढ़ाएँ</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>किनारों का मिश्रण</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>चित्र-मरम्मत पेन</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>मरम्मत ब्रश का आकार या नमूना त्रिज्या सीमा से बाहर है।</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>चित्र की मरम्मत अभी केवल RGB रास्टर परतों पर उपलब्ध है।</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>मरम्मत के लिए एक मान्य ब्रश स्ट्रोक बनाएँ।</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>मरम्मत के लिए कोई दिख रही और अनलॉक रास्टर परत चाहिए।</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>मरम्मत के लिए ऐसी रास्टर परत चाहिए जिसका रूपांतरण न किया गया हो।</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>नमूना त्रिज्या</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>आकार</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>दस्तावेज़ बदल गया है। मरम्मत का नतीजा हटा दिया गया।</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>मरम्मत पेन नतीजा लागू नहीं कर सका। मूल पिक्सेल सुरक्षित हैं।</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>मरम्मत पेन इस क्षेत्र को ठीक नहीं कर सका।</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>मरम्मत स्ट्रोक किसी संपादन योग्य क्षेत्र पर नहीं आता।</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>मरम्मत स्ट्रोक रास्टर परत के बाहर है।</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>रद्द करें</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>सामग्री वाली कोई रास्टर या वेक्टर परत चुनें।</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>प्रतिरूप</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>स्थान-निर्धारण परत नहीं बनाई जा सकी।</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>पथ से दूरी (पिक्सेल)</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>परिसीमा के अनुसार शुरुआत और अंत नियंत्रण बिंदु खींचें।</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>अंत (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>इस परत पर कोई उपयोग योग्य वेक्टर रूपरेखा नहीं है।</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>ऑब्जेक्ट की संख्या</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>ऑब्जेक्ट के बीच की दूरी (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>पथ के साथ ऑब्जेक्ट रखें</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>पथ के साथ ऑब्जेक्ट: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>चुने गए खंड में सभी ऑब्जेक्ट नहीं समाते। संख्या या दूरी कम करें।</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>ऑब्जेक्ट रखें</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>दिशा को उलटें</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>पथ की दिशा के अनुसार ऑब्जेक्ट घुमाएँ</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>पहले कोई वेक्टर पथ चुनें।</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>स्रोत परत</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>आरंभ (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>आरंभ और अंत बदलें</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>AI इफेक्ट लेयर अपडेट करने में विफलता</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>उसी पोशाक को प्राथमिकता दें</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>सटीक संदर्भ जोड़ें</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>कुछ नहीं</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>रेफ़रेंस का प्रभाव</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>हटाएँ</translation>
     </message>
 </context>
 </TS>

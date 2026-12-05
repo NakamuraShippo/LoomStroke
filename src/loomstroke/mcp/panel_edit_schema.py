@@ -1,5 +1,8 @@
 """Strict, discoverable inputs for current-format comic panel edits."""
 
+from .panel_balloon_edit import BALLOON_PROPERTIES, BALLOONS_SCHEMA
+from .panel_compose_page import PANELS_SCHEMA, READING_DIRECTIONS
+from .panel_image_focal import FOCAL_SCHEMA
 from .vector_editing import ID, schema
 
 ACTIONS = (
@@ -15,7 +18,29 @@ ACTIONS = (
     "fit_content",
     "rasterize_edge",
     "restore_edge",
+    "place_images",
+    "add_balloons",
+    "update_balloon",
+    "delete_balloon",
+    "compose_page",
 )
+MAX_PLACEMENTS = 32
+PLACEMENTS_SCHEMA = {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": MAX_PLACEMENTS,
+    "items": {
+        "type": "object",
+        "required": ["panelId", "assetId"],
+        "properties": {
+            "panelId": ID,
+            "assetId": ID,
+            "name": {"type": "string", "minLength": 1, "maxLength": 256},
+            "focal": FOCAL_SCHEMA,
+        },
+        "additionalProperties": False,
+    },
+}
 OBJECT = {"type": "object", "additionalProperties": True}
 PROPERTIES = {
     "action": {"enum": list(ACTIONS)},
@@ -40,6 +65,26 @@ PROPERTIES = {
     "assetId": ID,
     "name": {"type": "string", "minLength": 1, "maxLength": 256},
     "fitPolicy": {"enum": ["cover", "contain"]},
+    "focal": FOCAL_SCHEMA,
+    "replaceExisting": {
+        "type": "boolean",
+        "default": False,
+        "description": "Replace inserted artwork directly in each target panel once, preserving "
+        "drawings, groups and dialogue. AI Effect inputs follow a one-to-one replacement; "
+        "ambiguous bindings block the edit. The preview lists replacedLayerIds.",
+    },
+    "belowBalloons": {
+        "type": "boolean",
+        "default": True,
+        "description": "place_image / place_images: put the image behind the panel's "
+        "existing balloons so dialogue stays visible. false puts it in front of everything.",
+    },
+    "placements": PLACEMENTS_SCHEMA,
+    "balloons": BALLOONS_SCHEMA,
+    "balloonId": ID,
+    **BALLOON_PROPERTIES,
+    "readingDirection": {"enum": list(READING_DIRECTIONS), "default": "rtl"},
+    "panels": PANELS_SCHEMA,
 }
 FIELDS = {
     "create": {"templateId", "layout", "gutterPx", "marginPx"},
@@ -50,10 +95,30 @@ FIELDS = {
     "resize": {"panelId", "layout", "ratio", "gutterPx", "marginPx"},
     "incline": {"panelId", "edgeId", "skew"},
     "assign_content": {"panelId", "layerId", "fitPolicy"},
-    "place_image": {"panelId", "assetId", "fitPolicy", "name"},
-    "fit_content": {"panelId", "layerId", "fitPolicy"},
+    "place_image": {
+        "panelId",
+        "assetId",
+        "fitPolicy",
+        "name",
+        "belowBalloons",
+        "focal",
+        "replaceExisting",
+    },
+    "fit_content": {"panelId", "layerId", "fitPolicy", "focal"},
     "rasterize_edge": {"panelId", "edgeId"},
     "restore_edge": {"panelId", "edgeId"},
+    "place_images": {"placements", "fitPolicy", "belowBalloons", "focal", "replaceExisting"},
+    "add_balloons": {"balloons"},
+    "update_balloon": {"panelId", "balloonId", *BALLOON_PROPERTIES},
+    "delete_balloon": {"panelId", "balloonId"},
+    "compose_page": {
+        "templateId",
+        "layout",
+        "gutterPx",
+        "marginPx",
+        "readingDirection",
+        "panels",
+    },
 }
 REQUIRED = {
     "create": (),
@@ -68,6 +133,11 @@ REQUIRED = {
     "fit_content": ("panelId", "layerId", "fitPolicy"),
     "rasterize_edge": ("panelId", "edgeId"),
     "restore_edge": ("panelId", "edgeId"),
+    "place_images": ("placements",),
+    "add_balloons": ("balloons",),
+    "update_balloon": ("panelId", "balloonId"),
+    "delete_balloon": ("panelId", "balloonId"),
+    "compose_page": ("panels",),
 }
 PREVIEW_SCHEMA = schema(PROPERTIES, ["action"])
 
@@ -82,8 +152,8 @@ def input_error(arguments):  # noqa: PLR0911 - one actionable rejection per inpu
         return "required panel action argument is missing"
     if "layout" in arguments and {"templateId", "ratio"} & arguments.keys():
         return "choose a layout payload or a template/ratio, not both"
-    if action == "template" and not {"templateId", "layout"} & arguments.keys():
-        return "template requires templateId or layout"
+    if action in {"template", "compose_page"} and not {"templateId", "layout"} & arguments.keys():
+        return f"{action} requires templateId or layout"
     if action == "resize" and not {"layout", "ratio", "gutterPx", "marginPx"} & arguments.keys():
         return "resize requires a layout, ratio, gutter, or margin"
     return ""

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from PySide6.QtGui import QImage
+
 from loomstroke.core.channels.channel_pixel_policy import ChannelPixelPolicy
 from loomstroke.core.command_types import Command
 from loomstroke.io.file_io import ColorProfile
@@ -19,7 +21,7 @@ class ConvertNativeCmykCommand(Command):
         super().__init__()
         self.profile = CmykColorTransform.validate_profile(bytes(profile))
         self.source_profile = source_profile
-        self._states: list[tuple[Any, Any, Any, NativeCmykBuffer, Any]] = []
+        self._states: list[tuple[str, QImage, NativeCmykPixels, QImage]] = []
         self._original_profile = None
 
     def apply(self, canvas: Any) -> bool:
@@ -44,23 +46,17 @@ class ConvertNativeCmykCommand(Command):
                 preview = ChannelPixelPolicy.image(native.preview(), straight=True).convertToFormat(
                     layer.image.format()
                 )
-                states.append(
-                    (
-                        layer.id,
-                        layer.image.copy(),
-                        layer.native_cmyk,
-                        NativeCmykBuffer(native),
-                        preview,
-                    )
-                )
+                states.append((layer.id, QImage(layer.image), native, preview))
             self._states = states
         current = {layer.id: layer for layer in layers}
         if not self._states or any(identifier not in current for identifier, *_ in self._states):
             return False
-        for identifier, _image, _native, buffer, preview in self._states:
-            layer = current[identifier]
-            layer.native_cmyk = buffer
-            layer.image = preview.copy()
+        prepared = [
+            (current[identifier], NativeCmykBuffer(native), QImage(preview))
+            for identifier, _image, native, preview in self._states
+        ]
+        for layer, buffer, preview in prepared:
+            layer.native_cmyk, layer.image = buffer, preview
             layer.texture_version += 1
         self._executed = True
         canvas.set_color_profile(ColorProfile.srgb())
@@ -73,10 +69,9 @@ class ConvertNativeCmykCommand(Command):
         current = {layer.id: layer for layer in canvas._layer_tree().flatten_layers()}
         if any(identifier not in current for identifier, *_ in self._states):
             return False
-        for identifier, image, native, _buffer, _preview in self._states:
+        for identifier, image, _native, _preview in self._states:
             layer = current[identifier]
-            layer.native_cmyk = native
-            layer.image = image.copy()
+            layer.native_cmyk, layer.image = None, QImage(image)
             layer.texture_version += 1
         self._executed = False
         canvas.set_color_profile(self._original_profile)

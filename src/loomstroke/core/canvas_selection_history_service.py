@@ -16,6 +16,7 @@ HistoryPatchFactory = Callable[
     [str, QRect, QImage, QImage, dict[str, Any] | None],
     Any,
 ]
+SelectionContentDamage = tuple[Any, QRect, dict[str, Any] | None]
 
 
 class _SelectionExtent(NamedTuple):
@@ -71,10 +72,14 @@ class CanvasSelectionHistoryService:
     def record_selection_history(self, cmd: Any) -> None:
         before = getattr(cmd, "_before", None)
         after = getattr(cmd, "_after", None)
-        self.record_snapshot_history(before, after)
+        self.record_snapshot_history(before, after, command=cmd)
 
     def record_snapshot_history(
-        self, before: Any | None, after: Any | None, *, expanded_command: Any = None
+        self,
+        before: Any | None,
+        after: Any | None,
+        *,
+        command: Any | None = None,
     ) -> None:
         if before is None or after is None:
             return
@@ -83,19 +88,19 @@ class CanvasSelectionHistoryService:
         after_img = self.selection_snapshot_image(getattr(after, "mask", None))
         rect = QRect(0, 0, self._owner._width, self._owner._height)
         metadata: dict[str, Any] = {"command": "selection"}
-        if expanded_command is not None:
+        if command is not None:
             metadata["before_extent"] = _SelectionExtent.capture(
                 self._owner,
                 before.bounds,
-                expanded_command._before_full_bounds,
-                expanded_command._before_full_mask,
+                getattr(command, "_before_full_bounds", None),
+                getattr(command, "_before_full_mask", None),
                 before_img,
             )
             metadata["after_extent"] = _SelectionExtent.capture(
                 self._owner,
                 after.bounds,
-                self._owner._selection_bounds_full,
-                self._owner._selection_mask_full,
+                getattr(self._owner, "_selection_bounds_full", None),
+                getattr(self._owner, "_selection_mask_full", None),
                 after_img,
             )
         patch = self._patch_factory(
@@ -103,17 +108,16 @@ class CanvasSelectionHistoryService:
         )
         self._owner._record_history_patch("Selection", patch)
 
-    def record_content_command_history(self, cmd: Any, *, label: str) -> None:
+    def record_content_command_history(
+        self, cmd: Any, *, label: str
+    ) -> SelectionContentDamage | None:
         prepared_patch = getattr(cmd, "_prepared_history_patch", None)
         if prepared_patch is not None:
             self._owner._record_history_patch(label, prepared_patch)
-            layer = getattr(cmd, "_layer_ref", None)
-            if self._content_layer_type is not None and isinstance(layer, self._content_layer_type):
-                layer.texture_version += 1
-                self._owner._emit_layer_content_changed(
-                    layer, prepared_patch.rect, prepared_patch.metadata
-                )
-            return
+            return self._content_changed(
+                getattr(cmd, "_layer_ref", None), prepared_patch.rect, prepared_patch.metadata
+            )
+        damage = None
         bounds = getattr(cmd, "_bounds", None)
         before_layer = getattr(cmd, "_before_layer", None)
         after_layer = getattr(cmd, "_after_layer", None)
@@ -140,12 +144,7 @@ class CanvasSelectionHistoryService:
             if expansion is not None:
                 patch.backing_expansion = expansion
             self._owner._record_history_patch(label, patch)
-            if self._content_layer_type is not None and isinstance(
-                layer,
-                self._content_layer_type,
-            ):
-                layer.texture_version += 1
-                self._owner._emit_layer_content_changed(layer, rect, metadata)
+            damage = self._content_changed(layer, rect, metadata)
         before_selection = getattr(cmd, "_before_selection", None)
         after_selection = getattr(cmd, "_after_selection", None)
         if (
@@ -153,12 +152,24 @@ class CanvasSelectionHistoryService:
             and getattr(before_selection, "mask", None) is None
             and getattr(after_selection, "mask", None) is None
         ):
-            return
+            return damage
         self.record_snapshot_history(
             before_selection,
             after_selection,
-            expanded_command=cmd if getattr(cmd, "_backing_expansion", None) is not None else None,
+            command=cmd,
         )
+        return damage
+
+    def _content_changed(
+        self, layer: Any, rect: QRect, metadata: dict[str, Any] | None
+    ) -> SelectionContentDamage | None:
+        if self._content_layer_type is None or not isinstance(layer, self._content_layer_type):
+            return None
+        layer.texture_version += 1
+        if self._owner._in_transaction:
+            return layer, rect, metadata
+        self._owner._emit_layer_content_changed(layer, rect, metadata)
+        return None
 
     def selection_snapshot_image(self, mask: Any | None) -> QImage:
         return cast(QImage, self._owner._selection_state().selection_snapshot_image(mask))

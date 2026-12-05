@@ -1,5 +1,6 @@
 """Keep bitmap display responsive while its device prepares style programs."""
 
+from concurrent.futures import Future
 from typing import Any
 
 from .render_scene import RenderSceneSnapshot, compute_render_scene_signature
@@ -25,5 +26,5 @@ class BitmapStylePreparation:
         self._last_base = signature
         return scene if ready else base
 
-    def release(self) -> None:
-        self._preparation.close()
+    def release(self) -> Future[None] | None:
+        return self._preparation.close()

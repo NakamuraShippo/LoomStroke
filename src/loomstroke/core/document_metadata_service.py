@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -29,6 +30,7 @@ from .comic_metadata_codec import merge_masters_metadata as _codec_merge_masters
 from .comic_metadata_codec import read_book_metadata as _codec_read_book_metadata
 from .comic_metadata_codec import read_masters_metadata as _codec_read_masters_metadata
 from .document_save_canvas import has_save_canvas_owner, select_save_metadata
+from .document_snapshot_builder import copy_save_page
 from .events import DocumentChangeEvent, Events
 
 if TYPE_CHECKING:
@@ -156,14 +158,8 @@ class DocumentMetadataService:
         pages: list[PageSnapshot],
         active_page_id: str | None,
     ) -> None:
+        """Confirm metadata and clean pages while retaining the live edit history."""
         owner = self._owner
-        token = owner._capture_document_revision()  # noqa: SLF001
-        owner._reset_history_state(reason="save")  # noqa: SLF001
-        if not owner._classify_document_revision(token).covers_latest:  # noqa: SLF001
-            # History-reset listeners may edit or replace the document.
-            # Never confirm their new state with the previous save's metadata.
-            return
-
         if owner._page_service is not None:  # noqa: SLF001
             self._loaded_metadata = metadata
             owner._page_service.mark_all_clean()  # noqa: SLF001
@@ -572,14 +568,16 @@ class DocumentMetadataService:
                         layers=list(layers),
                         canvas=canvas,
                         page_thumbnail=page.page_thumbnail,
-                        metadata=dict(page.metadata) if isinstance(page.metadata, dict) else None,
+                        metadata=(
+                            deepcopy(page.metadata) if isinstance(page.metadata, dict) else None
+                        ),
                         view_state=(
-                            dict(page.view_state) if isinstance(page.view_state, dict) else None
+                            deepcopy(page.view_state) if isinstance(page.view_state, dict) else None
                         ),
                     )
                 )
             else:
-                pages.append(page)
+                pages.append(copy_save_page(page))
 
         if not pages:
             page = PageSnapshot(id="p_0001", name="Page 1", index=0, layers=list(layers))
@@ -587,15 +585,11 @@ class DocumentMetadataService:
 
         if not active_found:
             first = pages[0]
-            pages[0] = PageSnapshot(
-                id=first.id,
-                name=first.name,
-                index=first.index,
+            pages[0] = replace(
+                first,
                 layers=list(layers),
-                canvas=first.canvas,
-                page_thumbnail=first.page_thumbnail,
-                metadata=dict(first.metadata) if isinstance(first.metadata, dict) else None,
-                view_state=dict(first.view_state) if isinstance(first.view_state, dict) else None,
+                metadata=first.metadata if isinstance(first.metadata, dict) else None,
+                view_state=first.view_state if isinstance(first.view_state, dict) else None,
             )
             active_id = pages[0].id
 

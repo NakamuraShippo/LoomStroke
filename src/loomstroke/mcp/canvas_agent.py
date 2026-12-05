@@ -316,6 +316,8 @@ class CanvasAgentRuntime:
             "safety": _safety_context(self._service),
             "contextDigest": _digest(
                 {
+                    "documentId": document.get("documentId") or document.get("document_id"),
+                    "pageId": document.get("activePageId") or document.get("active_page_id"),
                     "canvas": canvas,
                     "layers": [
                         {
@@ -1070,14 +1072,14 @@ class CanvasAgentRuntime:
         self._attach_preview_to_run(updated_changeset, preview)
         return preview
 
-    def canvas_changeset_apply_confirmation_details(
+    def prepare_canvas_changeset_confirmation(
         self,
         arguments: Mapping[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        """Return safe details for the transport confirmation prompt."""
+    ) -> tuple[dict[str, Any], str]:
+        """Return safe confirmation details and the observed live revision."""
 
-        changeset, _context, validation, ticket = self._prepare_apply_request(arguments)
-        return scrub_secrets(
+        changeset, context, validation, ticket = self._prepare_apply_request(arguments)
+        details = scrub_secrets(
             {
                 "schemaVersion": "canvas_changeset_apply_confirmation.v1",
                 "changesetId": changeset.get("changesetId"),
@@ -1090,12 +1092,24 @@ class CanvasAgentRuntime:
                 "documentMutation": "command_backed",
             }
         )
+        return details, str(context["contextDigest"])
 
     def apply_canvas_changeset(
         self,
         arguments: Mapping[str, Any] | None = None,
+        *,
+        confirmed_revision: str | None = None,
+        confirmed_ticket_id: str | None = None,
     ) -> dict[str, Any]:
-        changeset, _context, _validation, _ticket = self._prepare_apply_request(arguments)
+        changeset, context, _validation, ticket = self._prepare_apply_request(arguments)
+        if confirmed_revision is not None and context["contextDigest"] != confirmed_revision:
+            raise McpStructuredError(
+                ReasonCode.CONFLICT, "The document changed while waiting for confirmation."
+            )
+        if confirmed_ticket_id is not None and ticket["ticketId"] != confirmed_ticket_id:
+            raise McpStructuredError(
+                ReasonCode.CONFLICT, "The approval ticket changed while waiting for confirmation."
+            )
         canvas = getattr(self._service, "canvas_service", None)
         submit = getattr(canvas, "submit", None)
         if canvas is None or not callable(submit):
@@ -1106,6 +1120,8 @@ class CanvasAgentRuntime:
             )
         asset_images = self._asset_images_for_apply(changeset)
         command = CanvasChangesetApplyCommand(changeset, asset_images=asset_images)
+        # Reserve the single execution before the command can emit any notifications.
+        del self._approval_tickets[ticket["ticketId"]]
         if not bool(submit(command)):
             raise McpStructuredError(
                 ReasonCode.BACKEND_FAILED,
@@ -1274,7 +1290,9 @@ class CanvasAgentRuntime:
     ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
         args = dict(arguments or {})
         changeset = self._resolve_changeset(args)
-        context = self._resolve_context(args)
+        # The client-supplied edit context describes a previous observation.
+        # Only live state can establish which document and page will be edited.
+        context = self.get_edit_context({"includeThumbnail": False})
         existing_asset_ids = self._existing_asset_ids()
         validation = validate_canvas_changeset(
             changeset,
@@ -1311,23 +1329,26 @@ class CanvasAgentRuntime:
     ) -> dict[str, Any]:
         raw_ticket = args.get("approvalTicket")
         if isinstance(raw_ticket, Mapping):
-            return scrub_secrets(dict(raw_ticket))
-
-        ticket_id = args.get("approvalTicketId") or args.get("ticketId")
-        if not isinstance(ticket_id, str) or not ticket_id.strip():
-            approval = changeset.get("approval")
-            if isinstance(approval, Mapping):
-                ticket_id = approval.get("ticketId")
+            ticket_id = raw_ticket.get("ticketId")
+        else:
+            ticket_id = args.get("approvalTicketId") or args.get("ticketId")
+            if not isinstance(ticket_id, str) or not ticket_id.strip():
+                approval = changeset.get("approval")
+                if isinstance(approval, Mapping):
+                    ticket_id = approval.get("ticketId")
         if isinstance(ticket_id, str) and ticket_id.strip():
-            cached = self._approval_tickets.get(ticket_id.strip())
-            if cached is not None:
-                return scrub_secrets(dict(cached))
+            ticket_id = ticket_id.strip()
+            cached = self._approval_tickets.get(ticket_id)
+            if cached is not None and (
+                not isinstance(raw_ticket, Mapping) or dict(raw_ticket) == cached
+            ):
+                return dict(cached)
             raise McpStructuredError(
                 ReasonCode.PERMISSION_DENIED,
-                "Approval ticket is not known to this Canvas Agent runtime.",
+                "Approval ticket does not match an unused ticket from this Canvas Agent runtime.",
                 details={
                     "changesetId": changeset.get("changesetId"),
-                    "ticketId": ticket_id.strip(),
+                    "ticketId": ticket_id,
                 },
             )
         raise McpStructuredError(

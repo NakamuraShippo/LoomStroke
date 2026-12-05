@@ -15,8 +15,10 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 from collections import deque
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -101,39 +103,60 @@ class Sam31WorkerClient:
         self._process: Any | None = None
         self._responses: queue.Queue[dict[str, Any]] = queue.Queue()
         self._stderr_tail: deque[str] = deque(maxlen=60)
+        self._lifecycle_lock = threading.RLock()
         self._request_lock = threading.Lock()
         self._next_id = 0
 
     # ── lifecycle ──────────────────────────────────────────────────────
 
     def start(self) -> None:
-        if self.is_running():
-            return
-        self._responses = queue.Queue()
-        self._stderr_tail.clear()
-        self._process = self._process_factory(self._spec)
-        threading.Thread(target=self._pump_stdout, name="sam31-stdout", daemon=True).start()
-        threading.Thread(target=self._pump_stderr, name="sam31-stderr", daemon=True).start()
+        with self._lifecycle_lock:
+            if self.is_running():
+                return
+            self.stop()
+            responses: queue.Queue[dict[str, Any]] = queue.Queue()
+            stderr_tail: deque[str] = deque(maxlen=60)
+            process = self._process_factory(self._spec)
+            self._process, self._responses, self._stderr_tail = process, responses, stderr_tail
+            threading.Thread(
+                target=self._pump_stdout,
+                args=(process, responses),
+                name="sam31-stdout",
+                daemon=True,
+            ).start()
+            threading.Thread(
+                target=self._pump_stderr,
+                args=(process, stderr_tail),
+                name="sam31-stderr",
+                daemon=True,
+            ).start()
 
     def is_running(self) -> bool:
-        return self._process is not None and self._process.poll() is None
+        process = self._process
+        return process is not None and process.poll() is None
 
     def stop(self, *, graceful_timeout_s: float = 5.0) -> None:
-        process = self._process
-        self._process = None
-        if process is None or process.poll() is not None:
-            return
-        try:
-            self._write_line(process, {"id": -1, "cmd": "shutdown"})
-            process.wait(timeout=graceful_timeout_s)
-        except Exception:  # noqa: BLE001
-            pass
-        if process.poll() is None:
-            process.terminate()
+        with self._lifecycle_lock:
+            process, self._process = self._process, None
+            if process is None:
+                return
+            self._responses.put({"_eof": True})
             try:
-                process.wait(timeout=graceful_timeout_s)
-            except Exception:  # noqa: BLE001
-                process.kill()
+                if process.poll() is None:
+                    self._write_line(process, {"id": -1, "cmd": "shutdown"})
+                    process.wait(timeout=graceful_timeout_s)
+            except (Sam31WorkerClientError, subprocess.TimeoutExpired):
+                if process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=graceful_timeout_s)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=graceful_timeout_s)
+            finally:
+                if process.stdin is not None:
+                    with suppress(OSError):
+                        process.stdin.close()
 
     def stderr_tail(self) -> str:
         return "\n".join(self._stderr_tail)
@@ -147,8 +170,6 @@ class Sam31WorkerClient:
         *,
         timeout_s: float | None = None,
     ) -> dict[str, Any]:
-        if not self.is_running():
-            raise Sam31WorkerClientError("worker_not_running", "worker is not running")
         if timeout_s is None:
             timeout_s = (
                 _MODEL_COMMAND_TIMEOUT_S
@@ -156,25 +177,33 @@ class Sam31WorkerClient:
                 else self._request_timeout_s
             )
         with self._request_lock:
-            self._next_id += 1
-            request_id = self._next_id
-            payload = {"id": request_id, "cmd": command}
-            if params:
-                payload.update(params)
-            process = self._process
-            self._write_line(process, payload)
+            with self._lifecycle_lock:
+                process = self._process
+                if process is None or process.poll() is not None:
+                    raise Sam31WorkerClientError("worker_not_running", "worker is not running")
+                responses, stderr_tail = self._responses, self._stderr_tail
+                self._next_id += 1
+                request_id = self._next_id
+                payload = {"id": request_id, "cmd": command}
+                if params:
+                    payload.update(params)
+                self._write_line(process, payload)
+            deadline = time.monotonic() + timeout_s
             while True:
                 try:
-                    response = self._responses.get(timeout=timeout_s)
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise queue.Empty()
+                    response = responses.get(timeout=remaining)
                 except queue.Empty:
                     raise Sam31WorkerClientError(
                         "worker_timeout",
-                        f"{command} timed out after {timeout_s:.0f}s\n" f"{self.stderr_tail()}",
+                        f"{command} timed out after {timeout_s:.0f}s\n" + "\n".join(stderr_tail),
                     ) from None
                 if response.get("_eof"):
                     raise Sam31WorkerClientError(
                         "worker_exited",
-                        f"worker exited during {command}\n{self.stderr_tail()}",
+                        f"worker exited during {command}\n" + "\n".join(stderr_tail),
                     )
                 if response.get("id") != request_id:
                     continue  # stale response from an aborted request
@@ -198,26 +227,36 @@ class Sam31WorkerClient:
                 "worker_pipe_broken", f"failed to write to worker: {exc}"
             ) from exc
 
-    def _pump_stdout(self) -> None:
-        process = self._process
-        if process is None or process.stdout is None:
-            return
-        for raw_line in process.stdout:
-            line = raw_line.strip()
-            if not line:
-                continue
-            try:
-                self._responses.put(json.loads(line))
-            except json.JSONDecodeError:
-                logger.warning("sam31 worker emitted non-JSON stdout: %.200s", line)
-        self._responses.put({"_eof": True})
+    @staticmethod
+    def _pump_stdout(process: Any, responses: queue.Queue[dict[str, Any]]) -> None:
+        try:
+            if process.stdout is not None:
+                with process.stdout as stdout:
+                    for raw_line in stdout:
+                        line = raw_line.strip()
+                        if not line:
+                            continue
+                        try:
+                            response = json.loads(line)
+                        except json.JSONDecodeError:
+                            logger.warning("sam31 worker emitted non-JSON stdout: %.200s", line)
+                            continue
+                        if isinstance(response, dict):
+                            responses.put(response)
+        except (OSError, ValueError):  # Driver pipes can close during shutdown.
+            pass
+        finally:
+            responses.put({"_eof": True})
 
-    def _pump_stderr(self) -> None:
-        process = self._process
-        if process is None or process.stderr is None:
-            return
-        for line in process.stderr:
-            self._stderr_tail.append(line.rstrip())
+    @staticmethod
+    def _pump_stderr(process: Any, stderr_tail: deque[str]) -> None:
+        try:
+            if process.stderr is not None:
+                with process.stderr as stderr:
+                    for line in stderr:
+                        stderr_tail.append(line.rstrip())
+        except (OSError, ValueError):
+            pass
 
 
 __all__ = [

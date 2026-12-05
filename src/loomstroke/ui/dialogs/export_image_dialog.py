@@ -44,6 +44,7 @@ _FORMATS: tuple[tuple[str, str], ...] = (
     ("webp", "WebP"),
     ("bmp", "BMP"),
     ("psd", "PSD (layered)"),
+    ("psb", "PSB"),
     ("svg", "SVG (vector)"),
 )
 _TIFF_COMPRESSIONS: tuple[tuple[str, str], ...] = (

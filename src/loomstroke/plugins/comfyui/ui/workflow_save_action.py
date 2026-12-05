@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
 
@@ -16,7 +15,6 @@ def save_displayed_workflow(panel: Any) -> None:
     if path is None or current is None or panel._workflow_save_task is not None:
         return
     try:
-        loop = asyncio.get_running_loop()
         workflow = current.clone()
     except Exception as error:
         _report_failure(panel, error)
@@ -47,7 +45,13 @@ def save_displayed_workflow(panel: Any) -> None:
                 panel._workflow_save_task = None
                 panel.save_workflow_button.setEnabled(panel._workflow_file is not None)
 
-    panel._workflow_save_task = loop.create_task(save())
+    try:
+        panel._workflow_save_task = panel._ui_tasks.create_owned_task(
+            save(), consume_exceptions=True, require_running=True
+        )
+    except RuntimeError as error:
+        panel.save_workflow_button.setEnabled(True)
+        _report_failure(panel, error)
 
 
 def _report_failure(panel: Any, error: Exception) -> None:

@@ -121,7 +121,10 @@ class McpProtocolRouter:
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
                 "instructions": (
                     "LoomStroke MCP exposes inspection, preview, export, batch render, "
-                    "and guarded generation facade methods."
+                    "and guarded generation facade methods. Read loomstroke://agent-guide "
+                    "first. For comics, loomstroke_create_comic_page makes a storyboard "
+                    "preview; an editable illustrated manuscript uses "
+                    "loomstroke_preview_panel_edit and loomstroke_apply_panel_edit."
                 ),
             }
         if method in {"notifications/initialized", "initialized"}:

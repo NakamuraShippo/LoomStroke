@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter, QTransform
 
 from loomstroke.core.command_layer_access import _layer_transform
@@ -114,25 +114,51 @@ def place_source(
     source: PlacementSource, frames: list[QTransform], canvas_size: tuple[int, int]
 ) -> QImage | list[Any]:
     """Build a new layer payload; vector copies keep editable anchors."""
-    cx, cy = source.center
-    center_shift = Affine2D.translation(-cx, -cy)
     if source.vector_objects is not None:
+        cx, cy = source.center
+        center_shift = Affine2D.translation(-cx, -cy)
         return [
             transformed_copy(obj, _compose(_from_qt(frame), center_shift))
             for frame in frames
             for obj in source.vector_objects
         ]
+    image, _ = place_raster_source(source, frames, canvas_size)
+    return image
+
+
+def place_raster_source(
+    source: PlacementSource,
+    frames: list[QTransform],
+    canvas_size: tuple[int, int],
+    *,
+    crop_to_placements: bool = False,
+) -> tuple[QImage, QPoint]:
+    """Composite the copies before layer opacity is applied."""
     assert source.image is not None and source.image_affine is not None
-    output = QImage(*canvas_size, QImage.Format.Format_ARGB32_Premultiplied)
+    cx, cy = source.center
+    local = _compose(
+        Affine2D.translation(-cx, -cy),
+        _compose(source.image_affine, Affine2D.translation(*source.image_origin)),
+    )
+    transforms = [_to_qt(_compose(_from_qt(frame), local)) for frame in frames]
+    bounds = QRect(0, 0, *canvas_size)
+    if crop_to_placements:
+        source_rect = QRectF(source.image.rect())
+        placed_rect = QRectF()
+        for transform in transforms:
+            placed_rect = placed_rect.united(transform.mapRect(source_rect))
+        # Retain transparent neighbours for interpolating the preview when zoomed.
+        bounds = bounds.intersected(placed_rect.toAlignedRect().adjusted(-1, -1, 1, 1))
+    output = QImage(bounds.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    origin = bounds.topLeft()
+    if output.isNull():
+        return output, origin
     output.fill(Qt.GlobalColor.transparent)
     painter = QPainter(output)
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-    local = _compose(
-        center_shift,
-        _compose(source.image_affine, Affine2D.translation(*source.image_origin)),
-    )
-    for frame in frames:
-        painter.setWorldTransform(_to_qt(_compose(_from_qt(frame), local)))
+    to_image = QTransform().translate(-origin.x(), -origin.y())
+    for transform in transforms:
+        painter.setWorldTransform(transform * to_image)
         painter.drawImage(0, 0, source.image)
     painter.end()
-    return output
+    return output, origin

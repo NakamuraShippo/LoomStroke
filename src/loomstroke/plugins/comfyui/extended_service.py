@@ -179,6 +179,14 @@ class ExtendedComfyUIService(ComfyUIService):
         self._last_workflow_path: Path | None = None
         self._recent_workflows: list[Path] = self._load_recent_workflows()
 
+    def _take_shutdown_tasks(self) -> set[asyncio.Task[None]]:
+        tasks = super()._take_shutdown_tasks()
+        tasks.update(self._output_tasks.values())
+        self._output_tasks.clear()
+        self._output_targets.clear()
+        self._model_output_targets.clear()
+        return tasks
+
     # --- Workflow Management ---
 
     def last_workflow_path(self) -> Path | None:

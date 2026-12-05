@@ -20,6 +20,7 @@ from loomstroke.core.events import (
     JobProgressEvent,
     JobResultEvent,
 )
+from loomstroke.platform.async_task_owner import cancel_tasks_for_shutdown
 from loomstroke.platform.settings_manager import get_settings_manager
 from loomstroke.platform.settings_schema import DEFAULT_COMFYUI_PORT
 from loomstroke.plugins.common.outbound_policy import (
@@ -66,6 +67,7 @@ class ComfyUIService(AIServicePlugin):
         self._settings = get_settings_manager()
         self._active_jobs: dict[str, asyncio.Task[None]] = {}
         self._job_prompt_ids: dict[str, str] = {}
+        self._cleanup_lock = asyncio.Lock()
 
     def _resolve_prompt_id(self, job_id: str) -> str:
         """Resolve internal prompt id for a public job id."""
@@ -665,16 +667,24 @@ class ComfyUIService(AIServicePlugin):
             cleanup.finish_stream()
 
     async def cleanup(self) -> None:
-        """Clean up resources."""
-        # Cancel all active jobs
-        for task in self._active_jobs.values():
-            task.cancel()
-        self._active_jobs.clear()
+        """Stop the owned job tasks before disconnecting their transport."""
+        async with self._cleanup_lock:
+            connection = self._connection
+            try:
+                await cancel_tasks_for_shutdown(
+                    self._take_shutdown_tasks(), logger=logger, owner="ComfyUI"
+                )
+            finally:
+                if connection is not None and self._connection is connection:
+                    await connection.disconnect()
+                    if self._connection is connection:
+                        self._connection = None
 
-        # Close connection
-        if self._connection:
-            await self._connection.disconnect()
-            self._connection = None
+    def _take_shutdown_tasks(self) -> set[asyncio.Task[None]]:
+        tasks = set(self._active_jobs.values())
+        self._active_jobs.clear()
+        self._job_prompt_ids.clear()
+        return tasks
 
 
 _JOB_CONNECTION_DEFAULTS = {

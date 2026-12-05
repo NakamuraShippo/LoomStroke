@@ -7,6 +7,7 @@ import logging
 import math
 import os
 import time
+from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, Qt, QTimer, Signal
@@ -27,10 +28,10 @@ from PySide6.QtGui import (
     QTabletEvent,
     QTransform,
     QWheelEvent,
+    QWindowStateChangeEvent,
 )
 from PySide6.QtWidgets import QApplication, QWidget
 
-from loomstroke.core.canvas_invalidation import RenderInvalidation
 from loomstroke.ui._dock_safe import is_valid as _is_qt_object_valid
 
 from .binding_danger_overlay import draw_binding_danger
@@ -39,6 +40,10 @@ from .canvas_native_lifecycle_coordinator import (
     NativeVisualProbeCoordinator,
 )
 from .canvas_widget import CanvasWidget, _select_render_backend
+from .panel_frame_preview_export import (
+    acknowledge_presented_selection,
+    active_selection_layer_preview,
+)
 from .render_scene import (
     RenderLayerSnapshot,
     build_render_scene_snapshot,
@@ -81,16 +86,14 @@ class _NativeSurfaceWidget(QWidget):
 
     def paintEvent(self, event: Any) -> None:
         del event
-        if not self._host.native_surface_active:
+        if not self._host.native_surface_active or self._host._native_resize_in_progress:
             return
         if not self._host.native_visual_probe_ready:
             self._host._schedule_native_visual_probe()
             return
-        reason = self._host._present_native_surface()
+        reason = self._host._present_native_frame()
         if reason is not None:
             self.fallback_requested.emit(reason)
-            return
-        self._host._repaint_native_overlay_surface()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self._host._forward_mouse_event_to_legacy(event, "mousePressEvent", source=self)
@@ -217,7 +220,8 @@ class _OverlaySurfaceWidget(QWidget):
                 painter.setRenderHint(QPainter.RenderHint.Antialiasing)
                 painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             painter.setTransform(canvas_transform)
-            legacy._draw_overlays(painter)
+            held = getattr(active_selection_layer_preview(canvas), "held", None)
+            legacy._draw_overlays(painter, selection_outline=held[1:] if held is not None else None)
             self._host._paint_spread_frames(painter)
             self._host._paint_canvas_readiness_gate(painter)
             self._host._paint_native_cmyk_pending(painter)
@@ -268,7 +272,8 @@ class CanvasViewportHost(QWidget):
         self._native_live_surface_capture_supported = False
         self._native_scene_presented_after_probe = False
         self._native_overlay_flat_layers: tuple[RenderLayerSnapshot, ...] = ()
-        self._native_present_pending = False
+        self._native_present_pending = self._native_present_running = False
+        self._native_resize_in_progress = False
         self._native_force_next_present = False
         self._native_flush_after_present = False
         self._canvas_readiness_gate_active = False
@@ -278,8 +283,7 @@ class CanvasViewportHost(QWidget):
         self._soft_proof_lut: Any | None = None
         self._spread_controller: Any | None = None
         self._overlay_event_root: QWidget | None = None
-        self._overlay_geometry_sync_timer = QTimer(self)
-        self._overlay_geometry_sync_timer.setSingleShot(True)
+        self._overlay_geometry_sync_timer = QTimer(self, singleShot=True)
         self._overlay_geometry_sync_timer.timeout.connect(self._sync_child_geometry)
         self._native_requested = (
             _select_render_backend(os.environ.get("LOOMSTROKE_RENDER_BACKEND")) == "wgpu_native"
@@ -738,19 +742,53 @@ class CanvasViewportHost(QWidget):
         else:
             self.legacy_canvas.update()
 
+    def begin_window_edge_resize(self) -> None:
+        self.legacy_canvas.begin_window_edge_resize(self.mapToGlobal(QPointF()))
+
+    def end_window_edge_resize(self) -> None:
+        self.legacy_canvas.end_window_edge_resize()
+
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        self._sync_child_geometry()
-        self.legacy_canvas.resize(event.size())
-        self.legacy_canvas.viewport.set_widget_size(event.size().width(), event.size().height())
-        self.legacy_canvas._overlay_manager.set_widget_size(
-            event.size().width(),
-            event.size().height(),
+        size = event.size()
+        # A resize can expose the native child immediately. Set the view first.
+        self.legacy_canvas._update_viewport_widget_size(
+            size.width(), size.height(), origin=self.mapToGlobal(QPointF())
         )
-        self._request_native_present(force_full_recompose=True)
+        edge_drag = self.legacy_canvas._window_resize_origin is not None
+        present_now = (
+            edge_drag
+            and self.native_surface_active
+            and self.native_visual_probe_ready
+            and not self._native_visual_probe_running
+            and not self._native_resize_in_progress
+            and self.isVisible()
+            and self._native_surface.isVisible()
+        )
+        if present_now:
+            self._native_resize_in_progress = True
+        try:
+            self._sync_child_geometry()
+            self.legacy_canvas.resize(size)
+            self.legacy_canvas._overlay_manager.set_widget_size(size.width(), size.height())
+        finally:
+            if present_now:
+                self._native_resize_in_progress = False
+        if present_now:
+            # Exposing a resized HWND until the next Qt event lets Windows stretch
+            # its previous frame. Present before returning from the resize event.
+            self._run_scheduled_native_present()
+        else:
+            self._request_native_present(force_full_recompose=not edge_drag)
 
     def moveEvent(self, event: Any) -> None:
         super().moveEvent(event)
+        if self.legacy_canvas._window_resize_origin is not None and (
+            self.width(),
+            self.height(),
+        ) != (self.viewport.state.widget_width, self.viewport.state.widget_height):
+            # Qt can send Move first when changing two sides of the same rectangle.
+            return
         self._sync_child_geometry()
 
     def showEvent(self, event: QShowEvent) -> None:
@@ -770,10 +808,23 @@ class CanvasViewportHost(QWidget):
         dpr_event = getattr(QEvent.Type, "DevicePixelRatioChange", None)
         screen_event = getattr(QEvent.Type, "ScreenChangeInternal", None)
         window_state_event = getattr(QEvent.Type, "WindowStateChange", None)
-        if event.type() in {dpr_event, screen_event, window_state_event}:
+        event_type = event.type()
+        if event_type not in {dpr_event, screen_event, window_state_event}:
+            return
+        minimized = Qt.WindowState.WindowMinimized
+        # For a visible maximize/restore, the presenter can resize or acquire
+        # a new surface for the current HWND without rebuilding the device.
+        geometry_change = (
+            isinstance(event, QWindowStateChangeEvent)
+            and self.isVisible()
+            and not ((event.oldState() | self.window().windowState()) & minimized)
+        )
+        if not geometry_change:
             self._release_native_presenter()
-            self._sync_child_geometry()
-            self.update()
+        self._sync_child_geometry()
+        if geometry_change:
+            self._request_native_present(force_full_recompose=True)
+        self.update()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         if (
@@ -1003,8 +1054,9 @@ class CanvasViewportHost(QWidget):
             self._native_overlay_flat_layers = tuple(scene.flat_layers)
             invalidation = self.legacy_canvas._consume_render_invalidation(canvas)
             if force_full_recompose:
-                invalidation = RenderInvalidation(full_recompose=True)
+                invalidation = replace(invalidation, full_recompose=True)
             companion = self._spread_companion_frame()
+            previous_serial = getattr(presenter, "_present_serial", None)
             presented = presenter.present_frame(
                 scene,
                 invalidation,
@@ -1014,6 +1066,7 @@ class CanvasViewportHost(QWidget):
             )
             if presented:
                 self._native_scene_presented_after_probe = True
+                acknowledge_presented_selection(canvas, scene, presenter, previous_serial)
         except WgpuDeviceLostError as exc:
             self._native_device_lost_count += 1
             return f"wgpu native device lost: {exc}"
@@ -1102,6 +1155,9 @@ class CanvasViewportHost(QWidget):
             return None
 
     def _build_native_render_scene(self, canvas: Any) -> Any:
+        preview = active_selection_layer_preview(canvas)
+        snapshot_for_display = getattr(preview, "snapshot_for_native_display", None)
+        selection = snapshot_for_display(canvas) if snapshot_for_display is not None else None
         overlay_enabled = bool(getattr(self.legacy_canvas, "_overlay_enabled", False))
         eligible_ids: set[str] = set()
         if overlay_enabled:
@@ -1109,6 +1165,7 @@ class CanvasViewportHost(QWidget):
                 canvas,
                 rasterize_vector_layers=False,
                 include_selection_preview=False,
+                selection_snapshot=selection,
             )
             sync = getattr(
                 self.legacy_canvas._overlay_manager,
@@ -1126,6 +1183,8 @@ class CanvasViewportHost(QWidget):
             vector_raster_scale=self._native_vector_raster_scale(canvas),
             include_frame_preview=True,
             include_paint_preview=True,
+            held_selection=getattr(preview, "held", None),
+            selection_snapshot=selection,
         )
         return scene
 
@@ -1410,7 +1469,7 @@ class CanvasViewportHost(QWidget):
                 continue
             if not widget.isVisible() or not widget.isWindow():
                 continue
-            if not bool(widget.windowFlags() & Qt.WindowType.Tool):
+            if widget.windowType() != Qt.WindowType.Tool or widget.isModal():
                 continue
             if not self._widget_belongs_to_root(widget, root):
                 continue
@@ -1434,37 +1493,59 @@ class CanvasViewportHost(QWidget):
         if not self._native_visual_probe_passed:
             self._schedule_native_visual_probe()
             return
-        if self._native_present_pending:
+        if self._native_present_pending or self._native_resize_in_progress:
             return
         self._native_present_pending = True
-        QTimer.singleShot(0, self._run_scheduled_native_present)
+        if not self._native_present_running:
+            QTimer.singleShot(0, self._run_queued_native_present)
+
+    def _run_queued_native_present(self) -> None:
+        if self._native_present_pending:
+            self._run_scheduled_native_present()
 
     def _run_scheduled_native_present(self) -> None:
-        self._native_present_pending = False
         if (
             not _is_qt_object_valid(self)
             or not _is_qt_object_valid(self._native_surface)
             or not _is_qt_object_valid(self._overlay_surface)
             or not self.native_surface_active
         ):
+            self._native_present_pending = False
             return
         if not self.isVisible() or not self._native_surface.isVisible():
+            self._native_present_pending = False
             return
         if self._native_visual_probe_running:
+            self._native_present_pending = False
             return
+        reason = self._present_native_frame()
+        if reason == _NATIVE_VISUAL_PROBE_NOT_READY:
+            self._schedule_native_visual_probe()
+        elif reason is not None:
+            self._activate_legacy_fallback(reason)
+
+    def _present_native_frame(self) -> str | None:
+        if self._native_present_running:
+            # A Win32 flush may enter QWidget.paintEvent synchronously.
+            return None
+        self._native_present_running = True
+        self._native_present_pending = False
         force_full_recompose = self._native_force_next_present
-        reason = self._present_native_surface(force_full_recompose=force_full_recompose)
-        if reason is None:
-            self._native_force_next_present = False
+        self._native_force_next_present = False
+        try:
+            reason = self._present_native_surface(force_full_recompose=force_full_recompose)
+            if reason is not None:
+                self._native_force_next_present |= force_full_recompose
+                return reason
             if self._native_flush_after_present:
                 self._native_flush_after_present = False
                 self._flush_native_surface_window()
             self._repaint_native_overlay_surface()
-            return
-        if reason == _NATIVE_VISUAL_PROBE_NOT_READY:
-            self._schedule_native_visual_probe()
-            return
-        self._activate_legacy_fallback(reason)
+            return None
+        finally:
+            self._native_present_running = False
+            if self._native_present_pending:
+                QTimer.singleShot(0, self._run_queued_native_present)
 
     def _flush_native_surface_window(self) -> None:
         """Force Windows to repaint the native child surface after overlay UI moves."""

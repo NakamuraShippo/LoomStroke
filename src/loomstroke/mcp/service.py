@@ -8,6 +8,7 @@ import contextlib
 import hashlib
 import inspect
 import json
+import logging
 import re
 import time
 import unicodedata
@@ -39,8 +40,8 @@ from loomstroke.core.export_naming import (
     render_export_names,
     validate_template,
 )
-from loomstroke.io.atomic_export_writer import write_atomically
 from loomstroke.io.layer_io import DocumentMetadata, DocumentSnapshot, LayerIO, LayerSnapshot
+from loomstroke.platform.async_task_owner import cancel_tasks_for_shutdown
 from loomstroke.ui.canvas.page_scene_snapshot import array_to_qimage as _shared_array_to_qimage
 from loomstroke.ui.canvas.page_scene_snapshot import (
     flatten_render_layers as _shared_flatten_render_layers,
@@ -65,6 +66,7 @@ from .ai_effect_state import (
     build_ai_effect_layer_state_schema,
     find_live_ai_effect_layer,
 )
+from .batch_render import run_batch_render
 from .canvas_agent import CanvasAgentRuntime
 from .editing_readiness import guard_existing_edit, known_document_closed
 from .generation_capabilities import generation_submitter_capabilities
@@ -211,6 +213,33 @@ class LoomStrokeMcpService:
         self._wgpu_probe: dict[str, Any] | None = None
         self._graphic_plans: dict[str, dict[str, Any]] = {}
         self._canvas_agent = CanvasAgentRuntime(self)
+
+    async def close(self) -> None:
+        """Stop local tasks owned by the service before its runtime detaches."""
+        job_tasks = self._job_tasks.copy()
+        llm_jobs = tuple(getattr(self, "_mcp_llm_jobs", {}).values())
+        llm_tasks = [job.task for job in llm_jobs if job.task is not None]
+        try:
+            await cancel_tasks_for_shutdown(
+                [*job_tasks.values(), *llm_tasks], logger=logging.getLogger(__name__), owner="MCP"
+            )
+        finally:
+            for job_id, task in job_tasks.items():
+                if self._job_tasks.get(job_id) is not task or not task.done():
+                    continue
+                self._job_tasks.pop(job_id, None)
+                job = self._jobs.get(job_id)
+                if (
+                    task.cancelled()
+                    and job is not None
+                    and job.status not in self._TERMINAL_JOB_STATUSES
+                ):
+                    job.status = "cancelled"
+                    job.progress = None
+                    job.touch()
+            for llm_job in llm_jobs:
+                if llm_job.task is not None and llm_job.task.cancelled():
+                    llm_job.status = "cancelled"
 
     @classmethod
     def from_lstroke(
@@ -380,14 +409,23 @@ class LoomStrokeMcpService:
         self,
         arguments: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        details = self._canvas_agent.canvas_changeset_apply_confirmation_details(arguments)
+        canvas = self.canvas_service
+        details, revision = self._canvas_agent.prepare_canvas_changeset_confirmation(arguments)
         await self._require_pct_confirmation(
             "loomstroke_apply_canvas_changeset",
             details,
             hard=True,
         )
         guard_existing_edit(self, "loomstroke_apply_canvas_changeset", {})
-        return self._canvas_agent.apply_canvas_changeset(arguments)
+        if self.canvas_service is not canvas:
+            raise McpStructuredError(
+                ReasonCode.CONFLICT, "The document changed while waiting for confirmation."
+            )
+        return self._canvas_agent.apply_canvas_changeset(
+            arguments,
+            confirmed_revision=revision,
+            confirmed_ticket_id=details["approvalTicketId"],
+        )
 
     def verify_canvas_edit(
         self,
@@ -546,12 +584,15 @@ class LoomStrokeMcpService:
 
         intent = _detect_create_intent(args, request)
         if intent == "comic_page":
+            from .comic_create_routing import literal_request_next_actions  # noqa: PLC0415
+
             result = await self.create_comic_page(_generic_create_comic_args(args, request))
             return _generic_create_response(
                 intent=intent,
                 routed_tool="loomstroke_create_comic_page",
                 result=result,
                 completed_steps=["intent_route", *result.get("completedSteps", [])],
+                next_actions=literal_request_next_actions(args, request, result),
             )
 
         recipe_id = _recipe_id_for_create_intent(intent)
@@ -664,6 +705,7 @@ class LoomStrokeMcpService:
             "planning": {
                 "schemaVersion": planned.get("schemaVersion"),
                 "warnings": planned.get("warnings", []),
+                "unassignedAssetSlots": planned.get("unassignedAssetSlots", []),
             },
             "validation": validation,
             "preview": preview,
@@ -1505,6 +1547,20 @@ class LoomStrokeMcpService:
         }
         return response
 
+    def inspect_image(
+        self, arguments: Mapping[str, Any] | None = None
+    ) -> tuple[dict[str, Any], bytes]:
+        from .inspect_image_tools import inspect_image  # noqa: PLC0415
+
+        return inspect_image(self, arguments or {})
+
+    async def generate_panel_images(
+        self, arguments: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
+        from .panel_image_generation import generate_panel_images  # noqa: PLC0415
+
+        return await generate_panel_images(self, arguments or {})
+
     def _resolve_scene_for_arguments(self, args: Mapping[str, Any]) -> RenderSceneSnapshot:
         page_id = args.get("pageId")
         if isinstance(page_id, str) and page_id:
@@ -1734,7 +1790,7 @@ class LoomStrokeMcpService:
         object_info = await self._get_comfyui_object_info(args)
         return {
             **ObjectInfoIndex(object_info).summary(),
-            "targetServerId": self._comfyui_target_server_id(args),
+            "targetServerId": object_info["targetServerId"],
         }
 
     async def comfyui_search_nodes(
@@ -1785,7 +1841,7 @@ class LoomStrokeMcpService:
             query=str(args.get("query") or ""),
             limit=limit,
         )
-        result["targetServerId"] = self._comfyui_target_server_id(args)
+        result["targetServerId"] = object_info["targetServerId"]
         return result
 
     async def comfyui_nodes_by_role(
@@ -1806,7 +1862,7 @@ class LoomStrokeMcpService:
             query=str(args.get("query") or ""),
             limit=limit,
         )
-        result["targetServerId"] = self._comfyui_target_server_id(args)
+        result["targetServerId"] = object_info["targetServerId"]
         return result
 
     async def comfyui_build_workflow_draft(
@@ -1853,7 +1909,11 @@ class LoomStrokeMcpService:
         if inspect.isawaitable(provided):
             provided = await provided
         catalog = normalize_object_info(provided)
-        return {"nodes": catalog.nodes, "models": catalog.models}
+        return {
+            "nodes": catalog.nodes,
+            "models": catalog.models,
+            "targetServerId": self._comfyui_target_server_id(arguments),
+        }
 
     def _comfyui_registry(self) -> Any:
         try:
@@ -1871,33 +1931,44 @@ class LoomStrokeMcpService:
         registry: Any,
         arguments: Mapping[str, Any],
     ) -> dict[str, Any]:
+        from .comfyui_catalog_target import resolve_catalog_server  # noqa: PLC0415
         from .comfyui_workflow import normalize_object_info  # noqa: PLC0415
 
+        target_server_id, target_url = resolve_catalog_server(
+            self.safety.settings, registry, arguments
+        )
         if not registry.list_all():
             from loomstroke.plugins.comfyui.server_registry import (  # noqa: PLC0415
                 sync_registry_from_settings,
             )
 
             sync_registry_from_settings(self.safety.settings, registry)
-        target_server_id = self._comfyui_target_server_id(arguments)
         force_refresh = bool(arguments.get("forceRefresh", arguments.get("force_refresh", False)))
         if not force_refresh:
-            cached = registry.get_object_info_cache(target_server_id)
+            cached = registry.get_object_info_cache(target_url)
             catalog = normalize_object_info(cached)
             if catalog.nodes:
-                return {"nodes": catalog.nodes, "models": catalog.models}
+                return {
+                    "nodes": catalog.nodes,
+                    "models": catalog.models,
+                    "targetServerId": target_server_id,
+                }
 
         try:
-            connection = await registry.get_or_create_connection(target_server_id)
+            connection = await registry.get_or_create_connection(
+                target_url, use_active_session=False
+            )
             await self._ensure_comfyui_connection(connection)
+            self.safety.require_external_services()
             object_info = await self._call_comfyui_object_info(connection)
             catalog = normalize_object_info(object_info)
+            self.safety.require_external_services()
             models = await self._call_comfyui_models(connection, fallback=dict(catalog.models))
             if not catalog.nodes:
                 raise RuntimeError("empty object_info")
             wrapped = {"nodes": catalog.nodes, "models": models}
-            registry.set_object_info_cache(target_server_id, wrapped)
-            return wrapped
+            registry.set_object_info_cache(target_url, wrapped)
+            return {**wrapped, "targetServerId": target_server_id}
         except McpStructuredError:
             raise
         except Exception as exc:
@@ -2352,6 +2423,7 @@ class LoomStrokeMcpService:
             "loomstroke_submit_generation",
             submission,
         )
+        self.safety.require_external_services()
         guard_existing_edit(self, "loomstroke_submit_generation", arguments)
         if not generation_submitter_capabilities(self)["available"]:
             raise McpStructuredError(
@@ -2397,6 +2469,7 @@ class LoomStrokeMcpService:
                     "layerReadiness": readiness,
                 }
             assert self._generation_submitter is not None
+            self.safety.require_external_services()
             result = self._generation_submitter(arguments)
             if inspect.isawaitable(result):
                 result = await result
@@ -2470,88 +2543,7 @@ class LoomStrokeMcpService:
     # ------------------------------------------------------------------
     # Batch render
     async def batch_render(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
-        output_directory = self._required_str(arguments, "outputDirectory")
-        page_ids = arguments.get("pageIds")
-        requested_page_ids = [str(item) for item in page_ids] if isinstance(page_ids, list) else []
-        include_roles = self._optional_role_list(arguments, "includeRoles")
-        exclude_roles = self._optional_role_list(arguments, "excludeRoles")
-        overwrite = bool(arguments.get("overwrite", False))
-        pattern = str(arguments.get("fileNamePattern") or "{page_id}.png")
-        template = self._batch_render_template(pattern)
-        await self.safety.require_confirmation(
-            "loomstroke_batch_render",
-            {
-                "outputDirectory": output_directory,
-                "pageIds": requested_page_ids,
-                "includeRoles": sorted(include_roles) if include_roles is not None else None,
-                "excludeRoles": sorted(exclude_roles) if exclude_roles is not None else None,
-                "overwrite": overwrite,
-            },
-        )
-        job = JobRecord(
-            job_id=f"job_{uuid.uuid4().hex}",
-            job_class="batch_render",
-            status="running",
-            progress=0.0,
-            metadata={"source": "mcp"},
-        )
-        self._jobs[job.job_id] = job
-        scenes = list(
-            self._batch_scenes(
-                requested_page_ids,
-                include_roles=include_roles,
-                exclude_roles=exclude_roles,
-            )
-        )
-        if not scenes:
-            job.status = "failed"
-            job.touch()
-            raise McpStructuredError(
-                ReasonCode.NOT_FOUND,
-                "No pages are available for batch render.",
-                details={"pageIds": requested_page_ids},
-            )
-        # CT-10 X5: names come from the shared allowlist parser (same tokens
-        # and sanitizing as File > Export Pages), collisions are rejected
-        # before any write, and each file lands atomically.
-        file_names = self._batch_render_file_names(template, [page_id for page_id, _s in scenes])
-        outputs: list[dict[str, Any]] = []
-        for index, ((page_id, scene), file_name) in enumerate(zip(scenes, file_names, strict=True)):
-            if job.status == "cancelled":
-                raise McpStructuredError(
-                    ReasonCode.CANCELLED,
-                    "Batch render was cancelled.",
-                    details={"jobId": job.job_id},
-                )
-            target = self.safety.validate_output_path(
-                Path(output_directory) / file_name,
-                overwrite=overwrite,
-                allowed_suffixes=(".png",),
-            )
-            png_bytes, metadata = self._render_scene_to_png(scene)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            write_atomically(target, lambda tmp, data=png_bytes: tmp.write_bytes(data))
-            asset_id = self._register_generated_asset(
-                png_bytes,
-                source="batch_render",
-                dimensions={"width": scene.width, "height": scene.height},
-                metadata={"pageId": page_id, **metadata},
-            )
-            job.result_asset_ids.append(asset_id)
-            outputs.append(
-                {
-                    "pageId": page_id,
-                    "path": str(target),
-                    "assetId": asset_id,
-                    "warnings": list(metadata.get("warnings", []) or []),
-                }
-            )
-            job.progress = (index + 1) / len(scenes)
-            job.touch()
-        job.status = "completed"
-        job.progress = 1.0
-        job.touch()
-        return {"job": job.to_schema(), "outputs": outputs}
+        return await run_batch_render(self, arguments)
 
     @staticmethod
     def _batch_render_template(pattern: str) -> str:
@@ -3046,6 +3038,7 @@ class LoomStrokeMcpService:
                 "Canvas service command submit is not available.",
                 details={"mode": self.mode},
             )
+        canvas_service = self.canvas_service
 
         from loomstroke.ai_selection import (  # noqa: PLC0415
             BlockedReason,
@@ -3116,10 +3109,13 @@ class LoomStrokeMcpService:
             ),
         )
         guard_existing_edit(self, "loomstroke_sam3_apply_candidate_as_selection", arguments)
+        self._require_same_sam3_apply_target(
+            canvas_service, current_context, candidate_set.source_ref
+        )
         execution = apply_selection_plan(
             plan,
             asset_store,
-            self.canvas_service,
+            canvas_service,
             source=_SAM3_APPLY_SELECTION_SOURCE,
         )
         return _sam3_apply_selection_result(execution)
@@ -3248,6 +3244,9 @@ class LoomStrokeMcpService:
             ),
         )
         guard_existing_edit(self, "loomstroke_sam3_apply_candidate_as_layer_mask", arguments)
+        self._require_same_sam3_apply_target(
+            canvas_service, current_context, candidate_set.source_ref, layer_id=target_layer_id
+        )
         try:
             submitted = bool(canvas_service.submit(command))
         except Exception as exc:
@@ -4687,6 +4686,22 @@ class LoomStrokeMcpService:
             source_ref,
         )
 
+    def _require_same_sam3_apply_target(
+        self, canvas: Any, confirmed_context: Any, source_ref: Any, *, layer_id: str | None = None
+    ) -> None:
+        current = self._sam3_current_selection_context(source_ref)
+        if (
+            self.canvas_service is not canvas
+            or current.document_id != confirmed_context.document_id
+            or current.page_id != confirmed_context.page_id
+            or current.canvas_width != confirmed_context.canvas_width
+            or current.canvas_height != confirmed_context.canvas_height
+            or (layer_id is not None and layer_id not in current.available_layer_ids)
+        ):
+            raise McpStructuredError(
+                ReasonCode.CONFLICT, "The SAM3 apply target changed while waiting for confirmation."
+            )
+
     def _sam3_selection_context_from_scene(
         self,
         scene: RenderSceneSnapshot,
@@ -5452,7 +5467,7 @@ def _first_nonempty_str(arguments: Mapping[str, Any], keys: Sequence[str]) -> st
 
 def _comic_workflow_plan_args(arguments: Mapping[str, Any], script: str) -> dict[str, Any]:
     plan_args: dict[str, Any] = {"script": script}
-    for key in ("page", "style", "assetIds", "constraints"):
+    for key in ("page", "style", "assetIds", "constraints", "panels"):
         value = arguments.get(key)
         if value is not None:
             plan_args[key] = value
@@ -5510,6 +5525,11 @@ def _detect_create_intent(arguments: Mapping[str, Any], request: str) -> str:
     text = unicodedata.normalize("NFKC", f"{domain} {request}").casefold()
     if any(token in text for token in ("漫画", "マンガ", "comic", "manga", "4コマ", "yonkoma")):
         return "comic_page"
+    from .comic_create_routing import comic_panels_supplied  # noqa: PLC0415
+
+    # Structured panels are comic input even when the request text does not say "comic".
+    if comic_panels_supplied(arguments, domain):
+        return "comic_page"
     if any(token in text for token in ("3d", "mesh", "model", "game asset", "ゲーム素材")):
         return "game_asset_3d"
     if any(token in text for token in ("character sheet", "キャラシート", "設定資料")):
@@ -5525,6 +5545,9 @@ def _generic_create_comic_args(arguments: Mapping[str, Any], request: str) -> di
         "registerAsset": bool(arguments.get("registerAsset", True)),
     }
     for key in (
+        "script",
+        "story",
+        "panels",
         "page",
         "style",
         "assetIds",
@@ -5543,10 +5566,15 @@ def _generic_create_comic_args(arguments: Mapping[str, Any], request: str) -> di
 
 
 def _comic_workflow_script(arguments: Mapping[str, Any]) -> str:
-    for key in ("script", "story", "prompt", "request", "instructions"):
+    # Structured panels replace script parsing; only an explicit script is forwarded with them.
+    structured = arguments.get("panels") is not None
+    keys = ("script", "story") if structured else ("script", "story", "prompt", "request")
+    for key in (*keys, *(() if structured else ("instructions",))):
         value = arguments.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
+    if structured:
+        return ""
     raise McpStructuredError(
         ReasonCode.INVALID_ARGUMENT,
         "'script' is required.",

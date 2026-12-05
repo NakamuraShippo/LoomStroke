@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "loomstroke"
-version = "0.3.0.9.31"
+version = "0.3.0.9.103"
 description = "Plugin-based paint application with AI integration"
 authors = [{name = "LoomStroke Team"}]
 license = {text = "Proprietary"}
@@ -367,7 +367,6 @@ addopts = [
     "-p",
     "no:cacheprovider",
     "--import-mode=importlib",
-    "--basetemp=user_data/pytest_tmp",
 ]
 asyncio_mode = "auto"
 markers = [

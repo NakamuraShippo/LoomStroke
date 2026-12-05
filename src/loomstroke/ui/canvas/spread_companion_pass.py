@@ -22,9 +22,9 @@ transform.  Re-running it per frame during a stroke would put a second full
 composite on the 60fps path.  Caching is delegated to
 :class:`WgpuProjectionCache`, which already implements exactly this policy
 (rebuild on scene-signature or view change, reuse otherwise) and owns the
-target's lifetime.  The compositor is *shared* with the active page, not
-duplicated -- the same ownership contract as
-``wgpu_native_preview_renderer``.
+target's lifetime. The facing page owns its compositor and caches. The two
+pages share the device and style pipelines, so a facing-page render cannot
+evict the active page's textures or reuse entries with the same layer ID.
 
 Failures return ``None`` rather than raising: losing the facing page must
 never stop the user editing the active one (spec §13).
@@ -33,9 +33,11 @@ never stop the user editing the active one (spec §13).
 from __future__ import annotations
 
 import logging
-from contextlib import suppress
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+
+from loomstroke.core.canvas_invalidation import RenderInvalidation
 
 from .wgpu_backend.projection_cache import WgpuProjectionCache
 
@@ -110,7 +112,11 @@ class SpreadCompanionPass:
     def __init__(self, *, repaint: Any = None) -> None:
         self._repaint = repaint
         self._cache: WgpuProjectionCache | None = None
+        self._cache_bundle: Any = None
         self._compositor: Any | None = None
+        self._page_id: str | None = None
+        self._revision: int | None = None
+        self._closing_compiles: list[Future[None]] = []
         self._target: WgpuRenderTargetHandle | None = None
         self._last_warnings: tuple[str, ...] = ()
 
@@ -128,8 +134,10 @@ class SpreadCompanionPass:
         frame: SpreadCompanionFrame,
         *,
         bundle: Any,
-        compositor: Any,
         view: WgpuViewParams | None,
+        style_pipeline_store: Any = None,
+        three_d_display_scale: float = 1.0,
+        compositor: Any = None,
     ) -> WgpuRenderTargetHandle | None:
         """Composite ``frame`` and return its target, reusing when unchanged.
 
@@ -142,9 +150,9 @@ class SpreadCompanionPass:
         composite is already at canvas resolution.
         """
 
-        if compositor is None:
+        if bundle is None and compositor is None:
             return None
-        self._adopt_compositor(bundle, compositor)
+        self._ensure_cache(frame.page_id, bundle, style_pipeline_store, compositor)
         cache = self._cache
         if cache is None:
             return None
@@ -157,9 +165,14 @@ class SpreadCompanionPass:
             else None
         )
         try:
-            # invalidation=None: the companion page is not being edited, so
-            # the cache's own signature check is the only rebuild trigger.
-            result = cache.render(frame.scene, invalidation=None, view=companion_view)
+            if compositor is None:
+                cache.compositor.set_three_d_display_scale(three_d_display_scale)
+            invalidation = (
+                RenderInvalidation(full_recompose=True)
+                if self._revision is not None and self._revision != frame.revision
+                else None
+            )
+            result = cache.render(frame.scene, invalidation=invalidation, view=companion_view)
         except Exception as exc:  # noqa: BLE001 - the active page must keep rendering
             logger.warning("spread companion composite failed for %s: %s", frame.page_id, exc)
             self.release()
@@ -167,38 +180,57 @@ class SpreadCompanionPass:
             return None
         self._last_warnings = result.warnings
         self._target = result.target
+        self._revision = frame.revision
         return result.target
 
     def release(self) -> None:
-        """Drop the composite target.
-
-        Safe to call repeatedly.  The shared compositor is never released
-        here -- ``WgpuProjectionCache`` only releases a compositor it created
-        itself, and this one is always injected.
-        """
+        """Drop the projection and keep track of any incomplete style jobs."""
 
         cache = self._cache
         self._cache = None
+        self._cache_bundle = None
         self._compositor = None
+        self._page_id = None
+        self._revision = None
         self._target = None
         self._last_warnings = ()
+        self._closing_compiles = [job for job in self._closing_compiles if not job.done()]
         if cache is not None:
-            with suppress(Exception):
-                cache.release()
+            try:
+                job = cache.release()
+            except Exception:
+                logger.warning("spread companion cache release failed", exc_info=True)
+                return
+            if job is not None:
+                self._closing_compiles.append(job)
+
+    def pending_compiles(self) -> tuple[Future[None], ...]:
+        return tuple(self._closing_compiles)
 
     # -- internals ---------------------------------------------------------
 
-    def _adopt_compositor(self, bundle: Any, compositor: Any) -> None:
-        if self._cache is not None and self._compositor is compositor:
+    def _ensure_cache(
+        self, page_id: str, bundle: Any, style_pipeline_store: Any, compositor: Any
+    ) -> None:
+        if (
+            self._cache is not None
+            and self._page_id == page_id
+            and self._cache_bundle is bundle
+            and self._compositor is compositor
+        ):
             return
-        # A new compositor means a new device: the cached target belongs to
-        # the old one and must not be blitted into the new surface.
         self.release()
         try:
-            options = {"repaint": self._repaint} if self._repaint is not None else {}
-            self._cache = WgpuProjectionCache(bundle, compositor=compositor, **options)
+            self._cache = WgpuProjectionCache(
+                bundle,
+                compositor=compositor,
+                repaint=self._repaint,
+                style_pipeline_store=style_pipeline_store,
+            )
         except Exception as exc:  # noqa: BLE001 - preview must never break editing
             logger.warning("spread companion cache unavailable: %s", exc)
             self._cache = None
             return
+        self._page_id = page_id
+        self._cache_bundle = bundle
         self._compositor = compositor

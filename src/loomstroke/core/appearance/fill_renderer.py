@@ -40,6 +40,24 @@ class FillRenderer:
             rgba[..., 3] = (rgba[..., 3].astype(np.float32) * opacity).astype(np.uint8)
         return rgba
 
+    def has_coverage(self, spec: FillSpec, width: int, height: int) -> bool:
+        """Check whether a valid fill is expected to include any nontransparent pixels."""
+        color_keys = {
+            "solid": ("color",),
+            "gradient": ("color_start", "color_end"),
+            "pattern": ("foreground", "background"),
+        }.get(spec.kind)
+        if not spec.enabled or color_keys is None:
+            return False
+        params, _issues = self._registry.validate("fill", spec.kind, spec.params)
+        opacity = float(params.get("opacity", 1.0))
+        alphas = [int(params[key][3]) * opacity for key in color_keys]
+        if max(alphas) < 1.0:
+            return False
+        if min(alphas) >= 1.0:
+            return True
+        return bool(np.any(self.render(spec, width, height)[..., 3]))
+
     # -- kinds -------------------------------------------------------------------------
 
     @staticmethod

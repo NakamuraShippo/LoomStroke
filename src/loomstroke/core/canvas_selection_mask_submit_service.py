@@ -35,10 +35,7 @@ class CanvasSelectionMaskSubmitService:
         if not success:
             return False
 
-        self._owner._record_selection_snapshot_history(
-            getattr(cmd, "_before", None),
-            getattr(cmd, "_after", None),
-        )
+        self._owner._record_selection_history(cmd)
         self._owner._recompose()
         self._owner._emit_selection_changed()
         return True
@@ -49,10 +46,7 @@ class CanvasSelectionMaskSubmitService:
             return False
 
         if getattr(cmd, "source", None) != "preview":
-            self._owner._record_selection_snapshot_history(
-                getattr(cmd, "_before", None),
-                getattr(cmd, "_after", None),
-            )
+            self._owner._record_selection_history(cmd)
         self._owner._recompose()
         self._owner._emit_selection_changed()
         return True

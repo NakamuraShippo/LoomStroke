@@ -1,6 +1,6 @@
 """Prepare cold style programs without waiting on the Qt event-loop thread."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import replace
 from typing import Any
 
@@ -85,7 +85,7 @@ class StylePipelinePreparation:
         self.store = store
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="style-pipelines")
         self._completion = NativeCmykCompletion(repaint)
-        self._futures: dict[Any, Any] = {}
+        self._futures: dict[Any, Future[None]] = {}
         self._closed = False
         self.pending = False
 
@@ -112,9 +112,11 @@ class StylePipelinePreparation:
                 return
             self.store.compile(key)
 
-    def close(self) -> None:
+    def close(self) -> Future[None] | None:
         if self._closed:
-            return
+            return None
         self._closed = True
         self._completion.close()
         self._executor.shutdown(wait=False, cancel_futures=True)
+        # The single worker may already be compiling against the live device.
+        return next((job for job in self._futures.values() if not job.done()), None)

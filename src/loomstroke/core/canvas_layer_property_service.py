@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from .drawing_figures.guide_links import guide_link
 from .events import Events
 from .native_cmyk.capabilities import NativeCmykCapabilities
 
@@ -22,6 +23,8 @@ class CanvasLayerPropertyService:
         from .comic_panels.membership import UNIT_KEY  # noqa: PLC0415
 
         target = self._owner._find_layer_by_id_tree(layer_id)
+        if guide_link(target) is not None:
+            return [target]
         node = target
         seen = set()
         while node is not None and node.id not in seen:
@@ -44,6 +47,9 @@ class CanvasLayerPropertyService:
                     return
                 layer.locked = locked
                 logger.info("Layer %s lock set to %s", layer.name, locked)
+                guides = getattr(self._owner, "_figure_guide_sync", None)
+                if guides is not None and guide_link(layer) is not None:
+                    guides.request()
                 return
         logger.warning("Layer %s not found for lock update", layer_id)
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+from PySide6.QtGui import QImage
 
 from loomstroke.core.command_image_utils import (
     _is_qimage_layer,
@@ -20,6 +21,28 @@ from loomstroke.core.commands import (
 from loomstroke.core.selection_clipboard import SelectionPayload
 from loomstroke.core.selection_projective import Quad, warp_selection_payload
 from loomstroke.core.selection_projective_composite import masked_projective_image
+
+from .selection_layer_preview import SelectionLayerFrame, SelectionLayerPreview
+
+
+def publish_warped_selection(
+    canvas: Any,
+    result: tuple[np.ndarray, np.ndarray, tuple[int, int, int, int]],
+    display: SelectionLayerPreview | None,
+    frame: SelectionLayerFrame | None,
+) -> bool:
+    """Present matching pixels and selection from one completed four-corner or mesh frame."""
+    width, height = UpdateSelectionMaskCommand._canvas_size(canvas)
+    if display is not None and frame is not None:
+        display.publish(canvas, frame)
+        update_preview_mask(canvas, result[1], result[2], width, height)
+        return True
+    layer = _resolve_target_layer(canvas, None)
+    return (
+        width > 0
+        and height > 0
+        and _apply_preview(canvas, result, width, height, premultiplied=_is_qimage_layer(layer))
+    )
 
 
 def update_projective_preview(
@@ -73,12 +96,19 @@ def update_preview_mask(
     width: int,
     height: int,
 ) -> None:
-    mask_full, bounds, _ = _place_mask_on_canvas(
-        dest_mask,
-        position=(dest_bounds[0], dest_bounds[1]),
-        width=width,
-        height=height,
-    )
+    if (
+        dest_bounds == (0, 0, width, height)
+        and dest_mask.shape == (height, width)
+        and UpdateSelectionMaskCommand._canvas_uses_qimage(canvas)
+    ):
+        mask_full, bounds = dest_mask, dest_bounds
+    else:
+        mask_full, bounds, _ = _place_mask_on_canvas(
+            dest_mask,
+            position=(dest_bounds[0], dest_bounds[1]),
+            width=width,
+            height=height,
+        )
     if bounds is None:
         UpdateSelectionMaskCommand._set_selection(canvas, None, None)
         _set_selection_full_bounds(canvas, None)
@@ -86,5 +116,16 @@ def update_preview_mask(
         canvas_mask = UpdateSelectionMaskCommand._convert_mask_for_canvas(
             canvas, mask_full, width, height
         )
+        if isinstance(canvas_mask, QImage):
+            previous, previous_bounds = UpdateSelectionMaskCommand._read_selection(canvas)
+            if (
+                previous_bounds == bounds
+                and isinstance(previous, QImage)
+                and previous == canvas_mask
+            ):
+                # Keeping the image keeps the canvas's matching dash path, even
+                # when the transform changes the part of the selection off-page.
+                _set_selection_full_bounds(canvas, dest_bounds)
+                return
         UpdateSelectionMaskCommand._set_selection(canvas, canvas_mask, bounds)
         _set_selection_full_bounds(canvas, dest_bounds)

@@ -94,8 +94,15 @@ class DrawingFigureInteraction(QObject):
         state = self.owner._widget.state
         return int(state.width), int(state.height)
 
+    def _editable_pose(self, layer: Any) -> FigurePose | None:
+        canvas = self.owner._canvas_service()
+        live_preview = getattr(canvas, "_cascadeur_pose_preview", None)
+        if live_preview is not None and live_preview.is_showing(layer):
+            return None
+        return pose_from_layer(layer)
+
     def handles(self, layer: Any) -> dict[str, np.ndarray]:
-        pose = pose_from_layer(layer)
+        pose = self._editable_pose(layer)
         if pose is None:
             return {}
         positions = joint_positions(pose)
@@ -136,7 +143,7 @@ class DrawingFigureInteraction(QObject):
 
     def press(self, event: Any) -> bool:
         layer = self.layer()
-        pose = pose_from_layer(layer)
+        pose = self._editable_pose(layer)
         if pose is None:
             return False
         point = event.position()
@@ -183,7 +190,7 @@ class DrawingFigureInteraction(QObject):
         return True
 
     def rings(self, layer: Any) -> Any:
-        pose = pose_from_layer(layer)
+        pose = self._editable_pose(layer)
         if pose is None:
             return ()
         return rotation_rings(
@@ -326,8 +333,9 @@ class DrawingFigureInteraction(QObject):
         ):
             return
         layer = self.layer()
-        pose = pose_from_layer(layer)
+        pose = self._editable_pose(layer)
         if pose is None:
+            self.hover.clear()
             return
         handles = self.handles(layer)
         painter.save()

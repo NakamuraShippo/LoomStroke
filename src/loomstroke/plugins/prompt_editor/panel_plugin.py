@@ -2240,6 +2240,8 @@ class PromptEditorPanelPlugin(UIPanelPlugin):
             if event_bus and self._composer
             else None
         )
+        if self._comfyui is not None:
+            self._comfyui.cleanup()
         self._comfyui = ComfyUIBridge(event_bus) if event_bus else None
         self._llm_client = LLMGatewayClient(host_api, settings, None)
         # Snippet request handlers (migrated from TextEditor)
@@ -2287,6 +2289,8 @@ class PromptEditorPanelPlugin(UIPanelPlugin):
             except Exception:
                 logger.warning("Snippet event handler cleanup failed", exc_info=True)
         self._snippet_event_handler = None
+        if self._comfyui is not None:
+            self._comfyui.cleanup()
         self._comfyui = None
         self._llm_client = None
         super().deactivate()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
+import re
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
@@ -26,6 +27,7 @@ _logger = logging.getLogger(__name__)
 _ENDPOINT_PREFIX = "https://generativelanguage.googleapis.com/v1beta/models"
 _MODELS_ENDPOINT = f"{_ENDPOINT_PREFIX}"
 _MAX_MODEL_PAGES = 20
+_MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,255}")
 
 
 class GeminiAdapter:
@@ -94,10 +96,13 @@ class GeminiAdapter:
         return ProviderPayload(body=body, headers=headers)
 
     async def submit(self, ctx: SubmitContext) -> ProviderJob:
+        model = ctx.config.model.removeprefix("models/")
+        if _MODEL_ID.fullmatch(model) is None:
+            raise LLMError("Invalid Gemini model ID.")
         headers = dict(ctx.payload.headers)
         headers["x-goog-api-key"] = ctx.config.api_key
         body = tune_body("gemini", ctx.config.model, dict(ctx.payload.body))
-        endpoint = f"{_ENDPOINT_PREFIX}/{ctx.config.model}:generateContent"
+        endpoint = f"{_ENDPOINT_PREFIX}/{model}:generateContent"
         try:
             async with ctx.session.post(endpoint, json=body, headers=headers) as resp:
                 resp.raise_for_status()

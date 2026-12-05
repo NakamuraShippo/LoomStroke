@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from .canvas_invalidation import GpuResourceInvalidation
+from .depth_surface import empty_depth_surface_state
 
 _MODEL_FIELDS = (
     "_doc",
@@ -49,7 +50,8 @@ class _CanvasModelRecovery:
         from .image_document_state import ImageDocumentStateBundle  # noqa: PLC0415
 
         self._canvas = canvas
-        self._bundles = [ImageDocumentStateBundle.prepare(canvas, dict.fromkeys(_MODEL_FIELDS))]
+        retained = dict.fromkeys(_MODEL_FIELDS) | empty_depth_surface_state()
+        self._bundles = [ImageDocumentStateBundle.prepare(canvas, retained)]
         for name, fields in (
             ("_channels_service", ("_selected", "_layer_id", "_color_layer_id", "_view")),
             ("_native_cmyk_service", ("selected", "_foreground")),

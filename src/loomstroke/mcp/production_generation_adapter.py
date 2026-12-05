@@ -14,12 +14,14 @@ from typing import Any
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImage
 
+from loomstroke.plugins.ai_effect.errors import AIGatewayError
 from loomstroke.plugins.ai_effect.gateway_protocol import ExecutionRequest, SlotImage
 
 from .editing_common import invalid
 from .extension_services import get_services, require_service
 from .generation_parameter_validation import validate_parameter_values
 from .production_gateway_job import wait_asset_only_job
+from .production_generation_results import incomplete_failure, submit_failure
 from .types import AssetKind, AssetRecord, McpStructuredError, ReasonCode
 
 
@@ -213,8 +215,36 @@ class ProductionGenerationAdapter:
         observer = getattr(owner, "_mcp_generation_capabilities", None)
         return observer().get("available") is True if callable(observer) else True
 
-    def validate_production_request(self, request: Mapping[str, Any]) -> None:
-        validate_production_request(self.service, request)
+    def validate_production_request(self, request: Mapping[str, Any]) -> dict[str, Any]:
+        return validate_production_request(self.service, request)
+
+    def panel_confirmation_destination(self, prepared: Mapping[str, Any]) -> dict[str, str]:
+        if prepared["gateway"].gateway_id != "comfyui":
+            return {}
+        from loomstroke.plugins.comfyui.session_target import active_url  # noqa: PLC0415
+
+        from .comfyui_management_tools import _url  # noqa: PLC0415
+
+        services = get_services(self.service)
+        registry = services.get("comfyui_registry")
+        factory = services.get("comfyui_registry_factory")
+        if registry is None and callable(factory):
+            registry = factory()
+        options = prepared["gatewayFile"]
+        raw_server = options.get("target_server_id")
+        raw_url = options.get("endpoint_url")
+        server_id = raw_server.strip() if isinstance(raw_server, str) else None
+        explicit_url = raw_url.strip() if isinstance(raw_url, str) else None
+        if registry is not None:
+            server_id = server_id or registry.default_server_id
+            profile = registry.get(server_id) if server_id else None
+            explicit_url = (
+                active_url(registry) or explicit_url or (profile.url if profile else None)
+            )
+        return {
+            **({"targetServerId": server_id} if server_id else {}),
+            **({"endpointUrl": _url(explicit_url)} if explicit_url else {}),
+        }
 
     async def __call__(self, arguments: Mapping[str, Any]) -> Mapping[str, Any]:
         if arguments.get("source") != "production_recipe_runner":
@@ -227,6 +257,15 @@ class ProductionGenerationAdapter:
         service = self.service
         service.safety.require_external_services()
         prepared = validate_production_request(service, arguments)
+        if "_approvedComfyuiUrl" in arguments and (
+            self.panel_confirmation_destination(prepared).get("endpointUrl")
+            != arguments["_approvedComfyuiUrl"]
+        ):
+            raise McpStructuredError(
+                ReasonCode.CONFLICT,
+                "The ComfyUI destination changed after confirmation.",
+                details={"retryable": False},
+            )
         request_id = f"recipe:{uuid.uuid4().hex}"
         parameters = prepared["parameters"]
         param_hash = hashlib.sha256(
@@ -242,19 +281,20 @@ class ProductionGenerationAdapter:
             request_id,
         )
         service.safety.require_external_services()
-        handle = await prepared["gateway"].submit(request)
+        try:
+            handle = await prepared["gateway"].submit(request)
+        except AIGatewayError as exc:
+            raise submit_failure(exc) from exc
         try:
             result, output_connection = await wait_asset_only_job(service, handle)
         except asyncio.CancelledError:
-            if service.safety.external_services_allowed():
+            # external_services_allowed is a property; calling it raised TypeError and
+            # left the external job running.
+            if service.safety.external_services_allowed:
                 await asyncio.shield(handle.cancel())
             raise
         if result.status != "completed":
-            raise McpStructuredError(
-                ReasonCode.BACKEND_FAILED,
-                "Production generation did not complete.",
-                details={"status": result.status},
-            )
+            raise incomplete_failure(result.status, getattr(result, "error", None))
         assets = [_raster_asset(service, output, handle.job_id) for output in result.output_images]
         if result.output_models:
             from .generation_model_outputs import register_model_outputs  # noqa: PLC0415

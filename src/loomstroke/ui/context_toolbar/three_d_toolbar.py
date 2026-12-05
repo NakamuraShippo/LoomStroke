@@ -436,14 +436,19 @@ class ThreeDLayerToolbarWidget(QWidget):
         )
         self._openpose_button.setMenu(self._openpose_menu)
         layout.addWidget(self._openpose_button)
+        self._depth_button = QToolButton(self)
+        self._depth_button.setText(figure_text("Depth"))
+        self._depth_button.setToolTip(figure_text("Create a depth map layer from this figure"))
+        self._depth_button.clicked.connect(self._figure_controls.add_depth_layer)
+        layout.addWidget(self._depth_button)
         self._sync_mode_rows(controller.interaction_mode())
 
     def sync_from_layer(self, layer: Any) -> None:
         has_pose = pose_from_layer(layer) is not None
-        self._pose_button.setVisible(has_pose)
-        self._pose_button.setEnabled(has_pose and not bool(getattr(layer, "locked", False)))
-        self._openpose_button.setVisible(has_pose)
-        self._openpose_button.setEnabled(has_pose and not bool(getattr(layer, "locked", False)))
+        editable_pose = has_pose and not bool(getattr(layer, "locked", False))
+        for button in (self._pose_button, self._openpose_button, self._depth_button):
+            button.setVisible(has_pose)
+            button.setEnabled(editable_pose)
         mode = preview_display_mode(getattr(layer, "display_mode_3d", "solid"))
         self._syncing = True
         try:
@@ -573,6 +578,8 @@ class ThreeDLayerToolbarWidget(QWidget):
         self._openpose_json_action.setText(
             translated_literal_domain("DrawingFigure", "OpenPose JSON", use_fallback=True)
         )
+        self._depth_button.setText(figure_text("Depth"))
+        self._depth_button.setToolTip(figure_text("Create a depth map layer from this figure"))
         for index, mode in enumerate(PreviewDisplayMode):
             self._mode.setItemText(index, _ts(_mode_label(mode)))
 

@@ -104,8 +104,14 @@ class LocalAdapter:
         endpoint = f"{ctx.config.base_url}/chat/completions"
         try:
             async with ctx.session.post(
-                endpoint, json=body, headers=headers, timeout=self._timeout(ctx.config.timeout)
+                endpoint,
+                json=body,
+                headers=headers,
+                timeout=self._timeout(ctx.config.timeout),
+                allow_redirects=False,
             ) as resp:
+                if 300 <= resp.status < 400:
+                    raise LLMError("Local LLM server returned a redirect.")
                 resp.raise_for_status()
                 data = await resp.json()
         except ClientResponseError as exc:
@@ -147,8 +153,12 @@ class LocalAdapter:
 
     async def list_models(self, ctx: HealthContext) -> list[str]:
         async with ctx.session.get(
-            f"{ctx.config.base_url}/models", headers=self._headers(ctx.config.api_key)
+            f"{ctx.config.base_url}/models",
+            headers=self._headers(ctx.config.api_key),
+            allow_redirects=False,
         ) as resp:
+            if 300 <= resp.status < 400:
+                raise LLMError("Local LLM server returned a redirect.")
             resp.raise_for_status()
             data = await resp.json()
         return [str(entry["id"]) for entry in data.get("data", []) if entry.get("id")]

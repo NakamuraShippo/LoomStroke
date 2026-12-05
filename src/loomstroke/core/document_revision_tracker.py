@@ -8,8 +8,8 @@ token at snapshot time and, at completion, decide whether the archive it
 just wrote still covers the live document:
 
 - ``covers_latest`` — same document, no edits since the snapshot: the
-  save may confirm the saved-document baseline (history reset, page
-  mark-all-clean, metadata baseline).
+  save may confirm the saved-document baseline (page mark-all-clean and
+  metadata baseline) while keeping undo/redo available.
 - same document but stale — the archive is a valid save of an OLDER
   state: report success, but the document stays dirty and history is
   preserved.

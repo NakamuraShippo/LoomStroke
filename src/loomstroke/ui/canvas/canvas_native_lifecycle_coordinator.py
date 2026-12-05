@@ -346,7 +346,7 @@ class NativeVisualProbeCoordinator:
                 continue
             if not widget.isVisible() or not widget.isWindow():
                 continue
-            if not bool(widget.windowFlags() & Qt.WindowType.Tool):
+            if widget.windowType() != Qt.WindowType.Tool or widget.isModal():
                 continue
             if not self.widget_belongs_to_root(widget, root):
                 continue

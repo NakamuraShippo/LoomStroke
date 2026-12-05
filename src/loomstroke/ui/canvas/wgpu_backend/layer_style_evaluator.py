@@ -4,8 +4,13 @@ from collections.abc import Callable
 from typing import Any
 
 from loomstroke.core.appearance import AppearanceRegistry, LayerStyleSpec, LayerStyleStack
+from loomstroke.core.appearance.live_styles import (
+    has_psd_stroke_edges,
+    is_psd_stroke_underlay,
+    style_render_order,
+)
 
-from .extended_style_evaluator import blurred_source, extended_style
+from .extended_style_evaluator import blurred_source, extended_style, shadow_mask
 from .style_blend_shader import style_mode_id
 
 
@@ -17,24 +22,16 @@ def _mask(
     dilate: Callable[..., Any],
     release: Callable[[Any], None],
     scale: int,
+    underlay: bool,
 ) -> Any:
     if style.kind == "drop_shadow":
-        radius = params["blur"] * scale
-        mask = render(
-            source,
-            3,
-            radius,
-            geometry=(
-                1,
-                0,
-                round(params["offset_x"]) * scale,
-                round(params["offset_y"]) * scale,
-            ),
-        )
-        result = render(mask, 3, radius, geometry=(0, 1, 0, 0))
-        release(mask)
-        return result
-    mask = dilate(source, params["size"] * scale)
+        return shadow_mask(source, params, render, release, scale)
+    mask = dilate(
+        source,
+        params["size"] * scale,
+        psd_stroke=style.kind == "stroke" and has_psd_stroke_edges(style.params),
+        underlay=underlay,
+    )
     if style.kind == "outer_glow":
         radius = max(1, params["size"] // 2) * scale
         for axis in ((1, 0, 0, 0), (0, 1, 0, 0)):
@@ -71,7 +68,7 @@ def evaluate_styles(
         projected=project(base) if project else None,
     )
     overlaid, above = projected if projected is not None else base, False
-    for style in stack.render_order():
+    for style in style_render_order(stack):
         if registry.get("style", style.kind) is None:
             continue
         params, _ = registry.validate("style", style.kind, style.params)
@@ -102,7 +99,9 @@ def evaluate_styles(
             continue
         color = convert_color(params["color"])
         opacity = params["color"][3] / 255 * style.opacity * params["opacity"]
-        if style.kind == "stroke" and not above:
+        underlay = is_psd_stroke_underlay(style)
+        outline_above = style.kind == "stroke" and not underlay
+        if outline_above and not above:
             result = render(overlaid, 4, previous=accumulator)
             release(accumulator)
             accumulator, above = result, True
@@ -120,11 +119,11 @@ def evaluate_styles(
                 release(overlaid)
             overlaid = result
             continue
-        mask = _mask(style, params, alpha_source, render, dilate, release, scale)
+        mask = _mask(style, params, alpha_source, render, dilate, release, scale, underlay)
         result = render(
             base,
             4,
-            mode=3 if style.kind == "stroke" else 2,
+            mode=3 if outline_above else 2,
             previous=accumulator,
             mask=mask,
             color=color,

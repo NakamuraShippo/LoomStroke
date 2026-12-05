@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 from loomstroke.core.appearance import AppearanceRegistry, LayerStyleSpec, LayerStyleStack
+from loomstroke.core.appearance.live_styles import shadow_blur_sigma_factor
 
 from .relief_style_uniforms import relief_uniforms
 from .style_blend_shader import style_mode_id
@@ -70,6 +71,34 @@ def _four(color: tuple[float, ...]) -> tuple[float, ...]:
     return (*color, 0.0, 0.0, 0.0, 0.0)[:4]
 
 
+def shadow_mask(
+    source: Any,
+    params: dict[str, Any],
+    render: Callable[..., Any],
+    release: Callable[[Any], None],
+    scale: int,
+) -> Any:
+    radius = params["blur"] * scale
+    factor = shadow_blur_sigma_factor(params)
+    op = 10 if factor else 3  # Gaussian mask or native box blur.
+    shape = (factor, 0, 0, 0)
+    horizontal = render(
+        source,
+        op,
+        radius,
+        geometry=(
+            1,
+            0,
+            round(params["offset_x"]) * scale,
+            round(params["offset_y"]) * scale,
+        ),
+        style=shape,
+    )
+    mask = render(horizontal, op, radius, geometry=(0, 1, 0, 0), style=shape)
+    release(horizontal)
+    return mask
+
+
 def extended_style(
     style: LayerStyleSpec,
     params: dict[str, Any],
@@ -104,19 +133,7 @@ def extended_style(
         )
     if style.kind in {"inner_glow", "inner_shadow"}:
         if style.kind == "inner_shadow":
-            horizontal = render(
-                alpha_source,
-                3,
-                params["blur"] * scale,
-                geometry=(
-                    1,
-                    0,
-                    round(params["offset_x"]) * scale,
-                    round(params["offset_y"]) * scale,
-                ),
-            )
-            mask = render(horizontal, 3, params["blur"] * scale, geometry=(0, 1, 0, 0))
-            release(horizontal)
+            mask = shadow_mask(alpha_source, params, render, release, scale)
         else:
             eroded = dilate(alpha_source, params["size"] * scale, erosion=True)
             mask = render(eroded, 3, max(1, params["size"] // 2) * scale, geometry=(1, 0, 0, 0))

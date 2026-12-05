@@ -89,7 +89,11 @@ class CanvasStrokeSubmitService:
         owner = self._owner
         if panel_stroke_reason(owner) or not consume_pending_drawing(owner, cmd, allow_new=False):
             return False
-        layer = owner._get_active_layer()
+        layer = (
+            owner._get_layer_by_id(cmd.layer_id)
+            if cmd.layer_id is not None
+            else owner._get_active_layer()
+        )
         is_mask_paint = layer is not None and layer.mask_edit_mode and layer.layer_mask is not None
         owner._mask_edit_flag = is_mask_paint
         with owner._mask_edit_swap(layer):

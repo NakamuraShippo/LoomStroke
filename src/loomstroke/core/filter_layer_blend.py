@@ -10,7 +10,18 @@ from PySide6.QtGui import QImage
 
 from .canvas_blend_service import CanvasBlendService
 from .commands import BlendMode
+from .filters.adaptive_dark import adaptive_dark_params
+from .filters.adaptive_light import adaptive_light_params
 from .mask_coverage import mask_coverage_alpha8
+
+
+def adaptive_filter_has_no_output(filter_type: str, params: dict[str, Any]) -> bool:
+    """Check the same bounded strength that the adaptive filters render with."""
+    if filter_type == "adaptive_light":
+        return adaptive_light_params(params)[1] == 0.0
+    if filter_type == "adaptive_dark":
+        return adaptive_dark_params(params)[1] == 0.0
+    return False
 
 
 def filter_has_no_output(filter_type: str, params: dict[str, Any]) -> bool:
@@ -50,7 +61,9 @@ def blend_filter_layer_result(
         choose_filtered = ((x * 1664525 + y * 1013904223) & 0xFFFFFFFF) < 0x80000000
         blended_rgb = np.where(choose_filtered[:, :, None], filtered_rgb, source_rgb)
     else:
-        blended_rgb = CanvasBlendService.blended_rgb_straight(filtered_rgb, source_rgb, mode)
+        blended_rgb = CanvasBlendService.blended_rgb_straight(
+            filtered_rgb, source_rgb, mode, nonseparable_rgb_order=True
+        )
         if blended_rgb is None:
             return filtered
 

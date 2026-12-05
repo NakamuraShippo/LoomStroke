@@ -10,7 +10,7 @@ Algorithm (both helpers):
 1. Create a temp file in the **same directory** as ``path`` via
    ``tempfile.mkstemp`` so ``os.replace`` can be atomic even across file
    systems.
-2. Write payload, ``flush()``, ``os.fsync(fileno)`` — durability guarantee.
+2. Write the payload and synchronize the temporary file with ``os.fsync``.
 3. ``os.replace(tmp_path, path)`` — atomic rename.
 4. On any exception, remove the temp file and re-raise the original.
 
@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import stat
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -81,16 +82,15 @@ def atomic_write_binary(
     tmp_path = Path(tmp_path_str)
     try:
         writer(tmp_path)
-        # Best-effort fsync to flush kernel buffers to disk before rename.
-        # Windows does not support fsync on O_RDONLY handles, so the fsync
-        # is POSIX-only. On Windows we rely on the writer having closed
-        # the file (which flushes) plus the atomic rename.
-        if os.name == "posix":
-            fd = os.open(str(tmp_path), os.O_RDONLY)
-            try:
-                os.fsync(fd)
-            finally:
-                os.close(fd)
+        # A copy writer may have carried the original read-only mode to staging.
+        mode = stat.S_IMODE(tmp_path.stat().st_mode)
+        read_only = not mode & stat.S_IWUSR
+        if read_only:
+            tmp_path.chmod(mode | stat.S_IWUSR)
+        with tmp_path.open("r+b") as temporary:
+            os.fsync(temporary.fileno())
+        if read_only:
+            tmp_path.chmod(mode)
         os.replace(tmp_path, path)
     except Exception:
         _cleanup_tmp(tmp_path)

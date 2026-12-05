@@ -46,7 +46,9 @@ def evaluate_native_surface(
             reason="retired OpenGL backend requested; use wgpu native or bitmap",
         )
 
-    runtime = runtime or GpuRuntime(backend_preference=requested)
+    owns_runtime = runtime is None
+    if runtime is None:
+        runtime = GpuRuntime(backend_preference=requested)
     try:
         runtime.get_context()
     except GpuRuntimeUnavailableError as exc:
@@ -57,6 +59,9 @@ def evaluate_native_surface(
             fallback_required=True,
             reason=str(exc),
         )
+    finally:
+        if owns_runtime:
+            runtime.release()
 
     return NativeSurfaceEvaluation(
         requested_backend=requested,

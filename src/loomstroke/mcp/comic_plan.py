@@ -9,6 +9,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .comic_plan_inputs import (
+    MAX_STRUCTURED_PANELS,
+    planned_asset_slots,
+    structured_panel_inputs,
+    unassigned_slot_report,
+)
 from .comic_style import normalize_comic_style
 from .safety import scrub_secrets, validate_output_path
 from .types import McpStructuredError, ReasonCode
@@ -44,6 +50,7 @@ class _PanelBlock:
 
     balloons: tuple[str, ...]
     description: str
+    speakers: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,14 +158,15 @@ def plan_comic_page(
     known_asset_ids: Sequence[str] = (),
     roots: Sequence[str | Path] = (),
 ) -> dict[str, Any]:
-    """Create a deterministic ComicPagePlan from a short script."""
+    """Create a deterministic ComicPagePlan from a script or structured panels."""
 
     script = str(arguments.get("script") or "").strip()
-    if not script:
+    structured = arguments.get("panels")
+    if not script and structured is None:
         raise McpStructuredError(
             ReasonCode.INVALID_ARGUMENT,
             "'script' is required.",
-            details={"argument": "script"},
+            details={"argument": "script", "alternative": "panels"},
             code=-32602,
         )
     constraints = _mapping(arguments.get("constraints"))
@@ -184,11 +192,21 @@ def plan_comic_page(
         "panelStrokeWidth": 5,
         **normalize_comic_style(arguments.get("style")),
     }
-    asset_ids, warnings = _planned_asset_ids(arguments.get("assetIds"), known_asset_ids)
+    asset_ids, unassigned, warnings = planned_asset_slots(
+        arguments.get("assetIds"), known_asset_ids
+    )
     if style.get("description"):
         warnings.append("style_description_is_metadata_not_an_image_generation_prompt")
-    blocks, parse_warnings = _script_panel_blocks(script, max_panels=max_panels)
-    warnings.extend(parse_warnings)
+    if structured is not None:
+        blocks = _structured_blocks(
+            structured,
+            max_panels=max_panels if "maxPanels" in constraints else MAX_STRUCTURED_PANELS,
+        )
+        if script:
+            warnings.append("script_ignored_for_structured_panels")
+    else:
+        blocks, parse_warnings = _script_panel_blocks(script, max_panels=max_panels)
+        warnings.extend(parse_warnings)
     panels = _planned_panels(
         page,
         blocks,
@@ -215,6 +233,7 @@ def plan_comic_page(
         "schemaVersion": "mcp.comic_page_plan_result.v1",
         "plan": plan,
         "warnings": sorted(set(warnings)),
+        "unassignedAssetSlots": unassigned_slot_report(unassigned, panels),
         "requiresConfirmation": False,
         "validation": validation.to_schema(),
     }
@@ -578,19 +597,27 @@ def _planned_page(
     }
 
 
-def _planned_asset_ids(value: Any, known_asset_ids: Sequence[str]) -> tuple[list[str], list[str]]:
-    known = {str(asset_id) for asset_id in known_asset_ids}
-    warnings: list[str] = []
-    asset_ids: list[str] = []
-    for item in value if isinstance(value, list) else []:
-        asset_id = str(item or "").strip()
-        if not asset_id:
-            continue
-        if known and asset_id not in known:
-            warnings.append("unknown_asset_ids_ignored")
-            continue
-        asset_ids.append(asset_id)
-    return asset_ids, warnings
+def script_has_panel_markers(script: str) -> bool:
+    """Whether any line starts an explicit panel block."""
+
+    return any(_PANEL_MARKER.match(line) for line in script.splitlines())
+
+
+def _structured_blocks(value: Any, *, max_panels: int) -> list[_PanelBlock]:
+    return [
+        _PanelBlock(
+            balloons=tuple(text for _, text in panel.dialogue),
+            description=panel.description,
+            speakers=tuple(speaker for speaker, _ in panel.dialogue),
+        )
+        for panel in structured_panel_inputs(
+            value,
+            max_panels=max_panels,
+            max_balloons=MAX_BALLOONS_PER_PANEL,
+            max_text_length=MAX_TEXT_LENGTH,
+            max_description_length=MAX_DESCRIPTION_LENGTH,
+        )
+    ]
 
 
 def _script_segments(script: str, *, max_panels: int) -> list[str]:
@@ -676,7 +703,7 @@ def _planned_panels(
     page: Mapping[str, Any],
     blocks: Sequence[_PanelBlock],
     *,
-    asset_ids: Sequence[str],
+    asset_ids: Sequence[str | None],
     safe_margin: int,
     min_font_size: int,
 ) -> list[dict[str, Any]]:
@@ -717,9 +744,11 @@ def _planned_panels(
                 if balloon_count == 1
                 else f"balloon_{index + 1}_{balloon_index + 1}"
             )
+            speaker = block.speakers[balloon_index] if block.speakers else ""
             balloons.append(
                 {
                     "id": balloon_id,
+                    **({"speaker": speaker} if speaker else {}),
                     "kind": "speech_round",
                     "rect": {
                         "x": column_x,
@@ -782,5 +811,6 @@ __all__ = [
     "ComicTextRef",
     "ComicValidationIssue",
     "plan_comic_page",
+    "script_has_panel_markers",
     "validate_comic_page_plan",
 ]

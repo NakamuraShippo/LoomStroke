@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import cv2
 import numpy as np
@@ -47,6 +49,37 @@ def _mask_array(payload: SelectionPayload) -> NDArray[np.uint8] | None:
     return None
 
 
+@contextmanager
+def read_selection_pixels(
+    payload: SelectionPayload, *, premultiplied: bool
+) -> Iterator[tuple[NDArray[np.uint8] | None, NDArray[np.uint8] | None]]:
+    """Keep the Qt storage alive while a worker samples the unmodified selection."""
+    image, mask = payload.image, payload.mask
+    if premultiplied and not isinstance(image, np.ndarray):
+        from PySide6.QtGui import QImage  # noqa: PLC0415
+
+        if (
+            isinstance(image, QImage)
+            and image.format() == QImage.Format.Format_ARGB32_Premultiplied
+            and isinstance(mask, QImage)
+            and mask.format() == QImage.Format.Format_Alpha8
+        ):
+            # Shallow QImage copies pin both buffers even if their caller edits the originals.
+            image, mask = QImage(image), QImage(mask)
+            rows = np.frombuffer(image.constBits(), np.uint8).reshape(
+                image.height(), image.bytesPerLine()
+            )
+            alpha = np.frombuffer(mask.constBits(), np.uint8).reshape(
+                mask.height(), mask.bytesPerLine()
+            )
+            yield (
+                rows[:, : image.width() * 4].reshape(image.height(), image.width(), 4),
+                alpha[:, : mask.width()],
+            )
+            return
+    yield _image_array(payload, premultiplied=premultiplied), _mask_array(payload)
+
+
 def valid_quad(quad: Quad) -> bool:
     """Reject crossed, collapsed, and non-finite quadrilaterals before sampling."""
     if len(quad) != 4 or not all(math.isfinite(v) for point in quad for v in point):
@@ -69,10 +102,19 @@ def warp_selection_payload(
     """Map the selected image and mask to four canvas-space corners."""
     if not valid_quad(quad):
         return None
-    image = _image_array(payload, premultiplied=premultiplied)
-    mask = _mask_array(payload)
-    if image is None or mask is None or image.shape[:2] != mask.shape:
-        return None
+    with read_selection_pixels(payload, premultiplied=premultiplied) as (image, mask):
+        if image is None or mask is None or image.shape[:2] != mask.shape:
+            return None
+        return _warp_projective_arrays(image, mask, quad, mask_mode, canvas_size)
+
+
+def _warp_projective_arrays(
+    image: NDArray[np.uint8],
+    mask: NDArray[np.uint8],
+    quad: Quad,
+    mask_mode: str,
+    canvas_size: tuple[int, int] | None,
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     height, width = mask.shape
     if width < 1 or height < 1:
         return None
@@ -105,5 +147,5 @@ def warp_selection_payload(
         borderMode=cv2.BORDER_CONSTANT,
     )
     if mask_mode == "binary":
-        sampled_mask = np.where(sampled_mask > 127, 255, 0).astype(np.uint8)
+        cv2.threshold(sampled_mask, 127, 255, cv2.THRESH_BINARY, dst=sampled_mask)
     return sampled_image, sampled_mask, (x0, y0, dest_w, dest_h)

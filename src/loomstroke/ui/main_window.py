@@ -1659,6 +1659,14 @@ class MainWindow(QMainWindow):
     def _sync_color_panel_min_width(self) -> None:
         _dock_layout_for(self).sync_color_panel_min_width()
 
+    def create_layout_service(self) -> UILayoutService:
+        """Provide the Qt layout adapter when the host binds this window."""
+        from .layout_service import QtUILayoutService  # noqa: PLC0415
+
+        return QtUILayoutService(
+            self, panel_provider=self.iter_panels, settings_guard=self.freeze_layout_settings
+        )
+
     def freeze_layout_settings(self, freeze: bool) -> None:
         """Temporarily suspend automatic layout persistence."""
         _layout_state_for(self).freeze_layout_settings(freeze)
@@ -1955,10 +1963,12 @@ class MainWindow(QMainWindow):
         *,
         original_path: Path | None,
         recovery_path: Path,
+        original_identity: tuple[int, int, int, int] | None = None,
     ) -> None:
         _document_workflow_for(self).mark_document_recovered_from_autosave(
             original_path=original_path,
             recovery_path=recovery_path,
+            original_identity=original_identity,
         )
 
     def _on_save(self) -> None:
@@ -2190,7 +2200,8 @@ class MainWindow(QMainWindow):
         return _image_view_actions_for(self).current_canvas_size()
 
     def _on_select_invert(self) -> None:
-        self._event_bus.emit("select.invert", {})
+        if _canvas_context_menu_for(self).has_raster_selection():
+            self._dispatch_selection_action("selection.invert")
 
     def _apply_canvas_zoom(self, factor: float) -> None:
         """Apply a relative zoom change to the active canvas."""
@@ -2764,6 +2775,9 @@ class MainWindow(QMainWindow):
 
     def _on_tool_undo_state_changed(self, available: bool) -> None:
         _core_events_for(self).on_tool_undo_state_changed(available)
+
+    def _on_tool_history_state_changed(self, owns: bool, can_undo: bool, can_redo: bool) -> None:
+        _history_actions_for(self).update_tool_history_state(owns, can_undo, can_redo)
 
     def _on_history_reset_event(self, payload: Any) -> None:
         """Show a brief status message when history is cleared."""

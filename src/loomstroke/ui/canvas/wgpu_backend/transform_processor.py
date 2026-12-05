@@ -9,12 +9,7 @@ from .types import WgpuDrawRegion
 
 
 class WgpuTransformProcessor:
-    """Compute simple 2D draw regions.
-
-    Initial support is intentionally narrow: layer offset plus clipping to the
-    canvas bounds. Non-identity transforms are reported as unsupported by the
-    compositor before this helper is called.
-    """
+    """Compute offset and affine draw regions clipped to the canvas."""
 
     def compute_draw_region(
         self,
@@ -119,9 +114,8 @@ class WgpuTransformProcessor:
 
     @staticmethod
     def _explicit_affine(layer: Any) -> tuple[float, float, float, float, float, float] | None:
-        transform = getattr(layer, "_preview_transform", None)
-        if transform is None:
-            transform = getattr(layer, "transform", None)
+        preview = getattr(layer, "_preview_transform", None)
+        transform = preview if preview is not None else getattr(layer, "transform", None)
         if transform is None:
             return None
         to_affine = getattr(transform, "to_affine", None)
@@ -146,7 +140,7 @@ class WgpuTransformProcessor:
             )
         if not all(math.isfinite(value) for value in values):
             return None
-        if WgpuTransformProcessor._is_identity_affine(values):
+        if preview is None and WgpuTransformProcessor._is_identity_affine(values):
             return None
         return values
 

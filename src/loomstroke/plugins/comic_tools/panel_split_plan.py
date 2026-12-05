@@ -216,7 +216,7 @@ class PanelSplitPreview:
     def prepare(self):
         from .panel_raster_content_bounds import state_with_raster_bounds  # noqa: PLC0415
 
-        self.state = state_with_raster_bounds(self.state)
+        self.state = state_with_raster_bounds(self.state, page_size=self.page_size)
         self._prepared_layout = self.layout_command()
         return self
 

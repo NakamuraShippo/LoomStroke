@@ -29,6 +29,7 @@ struct BlendParams {
     _pad1: f32,
     // View-resolution compositing: maps target pixels back to canvas pixels
     // so all canvas-space placement/mask math stays untouched.
+    // Each row stores the inverse linear coefficients and one view origin component.
     view_inv_x: vec4<f32>,
     view_inv_y: vec4<f32>,
     canvas_dims: vec2<f32>,
@@ -37,7 +38,7 @@ struct BlendParams {
     src_premultiplied: f32,
     src_prescaled: f32,
     src_replace: f32,
-    _pad4: f32,
+    mask_in_source_space: f32,
     mask_origin: vec2<f32>,
     mask_source_size: vec2<f32>,
 };
@@ -77,64 +78,35 @@ fn hash21(p_in: vec2<f32>) -> f32 {
     return fract(p.x * p.y);
 }
 
-fn rgb2hsl(c: vec3<f32>) -> vec3<f32> {
-    let mx = max(c.r, max(c.g, c.b));
-    let mn = min(c.r, min(c.g, c.b));
-    let l = (mx + mn) * 0.5;
-    let d = mx - mn;
-    if (d < 0.001) {
-        return vec3<f32>(0.0, 0.0, l);
-    }
-    let s = select(d / (mx + mn), d / (2.0 - mx - mn), l > 0.5);
-    var h = 0.0;
-    if (mx == c.r) {
-        h = (c.g - c.b) / d;
-        if (c.g < c.b) {
-            h = h + 6.0;
-        }
-    } else if (mx == c.g) {
-        h = (c.b - c.r) / d + 2.0;
-    } else {
-        h = (c.r - c.g) / d + 4.0;
-    }
-    return vec3<f32>(h / 6.0, s, l);
+// Non-separable blend functions from W3C Compositing and Blending §10.2.
+fn blend_lum(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.3, 0.59, 0.11));
 }
 
-fn hue2rgb(p: f32, q: f32, t_in: f32) -> f32 {
-    var t = t_in;
-    if (t < 0.0) {
-        t = t + 1.0;
-    }
-    if (t > 1.0) {
-        t = t - 1.0;
-    }
-    if (t < 1.0 / 6.0) {
-        return p + (q - p) * 6.0 * t;
-    }
-    if (t < 0.5) {
-        return q;
-    }
-    if (t < 2.0 / 3.0) {
-        return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
-    }
-    return p;
+fn blend_sat(c: vec3<f32>) -> f32 {
+    return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
 }
 
-fn hsl2rgb(hsl: vec3<f32>) -> vec3<f32> {
-    if (hsl.y < 0.001) {
-        return vec3<f32>(hsl.z);
+fn set_blend_sat(c: vec3<f32>, sat: f32) -> vec3<f32> {
+    let low = min(c.r, min(c.g, c.b));
+    let span = max(c.r, max(c.g, c.b)) - low;
+    if (span <= 0.0) {
+        return vec3<f32>(0.0);
     }
-    let q = select(
-        hsl.z * (1.0 + hsl.y),
-        hsl.z + hsl.y - hsl.z * hsl.y,
-        hsl.z >= 0.5,
-    );
-    let p = 2.0 * hsl.z - q;
-    return vec3<f32>(
-        hue2rgb(p, q, hsl.x + 1.0 / 3.0),
-        hue2rgb(p, q, hsl.x),
-        hue2rgb(p, q, hsl.x - 1.0 / 3.0),
-    );
+    return (c - low) * (sat / span);
+}
+
+fn set_blend_lum(c: vec3<f32>, lum: f32) -> vec3<f32> {
+    var color = c + (lum - blend_lum(c));
+    let low = min(color.r, min(color.g, color.b));
+    let high = max(color.r, max(color.g, color.b));
+    if (low < 0.0) {
+        color = lum + (color - lum) * (lum / (lum - low));
+    }
+    if (high > 1.0) {
+        color = lum + (color - lum) * ((1.0 - lum) / (high - lum));
+    }
+    return clamp(color, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
 fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
@@ -185,7 +157,12 @@ fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
     if (mode == 12) {
         let t = 2.0 * s;
         let dark = d * (t + d * (1.0 - t));
-        let light = sqrt(max(d, vec3<f32>(0.0))) * (t - 1.0) + 2.0 * d * (1.0 - s);
+        let lift = select(
+            sqrt(max(d, vec3<f32>(0.0))),
+            ((16.0 * d - 12.0) * d + 4.0) * d,
+            d <= vec3<f32>(0.25),
+        );
+        let light = d + (t - 1.0) * (lift - d);
         return select(dark, light, s >= vec3<f32>(0.5));
     }
     if (mode == 13) {
@@ -231,24 +208,16 @@ fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
         return clamp(d / max(s, vec3<f32>(0.001)), vec3<f32>(0.0), vec3<f32>(1.0));
     }
     if (mode == 21) {
-        let hs = rgb2hsl(s);
-        let hd = rgb2hsl(d);
-        return hsl2rgb(vec3<f32>(hs.x, hd.y, hd.z));
+        return set_blend_lum(set_blend_sat(s, blend_sat(d)), blend_lum(d));
     }
     if (mode == 22) {
-        let hs = rgb2hsl(s);
-        let hd = rgb2hsl(d);
-        return hsl2rgb(vec3<f32>(hd.x, hs.y, hd.z));
+        return set_blend_lum(set_blend_sat(d, blend_sat(s)), blend_lum(d));
     }
     if (mode == 23) {
-        let hs = rgb2hsl(s);
-        let hd = rgb2hsl(d);
-        return hsl2rgb(vec3<f32>(hs.x, hs.y, hd.z));
+        return set_blend_lum(s, blend_lum(d));
     }
     if (mode == 24) {
-        let hs = rgb2hsl(s);
-        let hd = rgb2hsl(d);
-        return hsl2rgb(vec3<f32>(hd.x, hd.y, hs.z));
+        return set_blend_lum(d, blend_lum(s));
     }
     if (mode == 25) {
         return select(vec3<f32>(0.0), vec3<f32>(1.0), (s + d) >= vec3<f32>(1.0));
@@ -262,16 +231,19 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     let source_dims = vec2<f32>(textureDimensions(src_tex));
     let prescaled = params.src_prescaled > 0.5;
     var target_pixel = in.screen_uv * params.canvas_size;
-    if (prescaled) {
-        // Interpolated UVs can land on opposite sides of a nearest-sample
-        // boundary when the same 2x raster is cropped to a different size.
+    if (prescaled || params.view_enabled > 0.5) {
+        // Resizing the view or cropping a prescaled raster can move interpolated
+        // UVs across a nearest-sample boundary for the same target pixel.
         target_pixel = in.position.xy;
     }
     var canvas_pixel = target_pixel;
     if (params.view_enabled > 0.5) {
+        // Subtract the origin before scaling to keep an integer target move from
+        // changing nearby samples through cancellation in a large inverse offset.
+        let view_local = target_pixel - vec2<f32>(params.view_inv_x.z, params.view_inv_y.z);
         canvas_pixel = vec2<f32>(
-            dot(params.view_inv_x.xyz, vec3<f32>(target_pixel, 1.0)),
-            dot(params.view_inv_y.xyz, vec3<f32>(target_pixel, 1.0)),
+            dot(params.view_inv_x.xy, view_local),
+            dot(params.view_inv_y.xy, view_local),
         );
     }
     var pixel = canvas_pixel;
@@ -304,24 +276,24 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
         let texel = vec2<i32>(floor(source_pixel * raster_scale));
         src = textureLoad(src_tex, clamp(texel, vec2<i32>(0), vec2<i32>(source_dims) - 1), 0);
     }
-    if (params.src_replace > 0.5) {
-        // A document projection already includes its background. Copy its
-        // premultiplied pixels without applying that background twice.
-        return src;
-    }
     var alpha_factor = params.opacity;
     if (params.mask_enabled > 0.5) {
         var mask_uv = in.screen_uv;
-        if (params.view_enabled > 0.5) {
-            // Masks stay canvas-resolution; sample them at the canvas position.
+        let mask_size = textureDimensions(mask_tex);
+        if (params.mask_in_source_space > 0.5) {
+            // Layer-sized raster masks follow the source, including the
+            // original position when drawing only a clipped source region.
+            let mask_dims = vec2<f32>(mask_size);
+            let padding = max(params.src_size - mask_dims, vec2<f32>(0.0)) * 0.5;
+            mask_uv = (source_pixel - padding) / mask_dims;
+        } else if (params.view_enabled > 0.5) {
             mask_uv = canvas_pixel / max(params.canvas_dims, vec2<f32>(0.0001));
         }
         // Canonical Alpha8 coverage is uploaded into a one-channel R8 texture.
-        let mask_size = textureDimensions(mask_tex);
         let source_size = max(params.mask_source_size, vec2<f32>(mask_size));
-        let source_pixel = clamp(mask_uv * source_size,
+        let mask_pixel = clamp(mask_uv * source_size,
             vec2<f32>(0.5), source_size - vec2<f32>(0.5));
-        let local_uv = (source_pixel - params.mask_origin) / vec2<f32>(mask_size);
+        let local_uv = (mask_pixel - params.mask_origin) / vec2<f32>(mask_size);
         var coverage = textureSample(mask_tex, tex_sampler, local_uv).r;
         if (params.mask_enabled > 1.5) {
             // Comic edge ownership is a binary canvas-pixel partition. Linear
@@ -339,6 +311,11 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
         }
         alpha_factor = alpha_factor * coverage;
     }
+    if (params.src_replace > 0.5) {
+        // Projection and pass-through results already include the backdrop.
+        // Apply group opacity/mask by mixing premultiplied results once.
+        return mix(dst, src, clamp(alpha_factor, 0.0, 1.0));
+    }
     let src_alpha = clamp(src.a * alpha_factor, 0.0, 1.0);
     let mode = i32(params.blend_mode + 0.5);
     // Layer textures are uploaded straight-alpha, but composite render
@@ -355,7 +332,8 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
 
     if (mode == 26) {
         if (hash21(in.position.xy) < src_alpha) {
-            return vec4<f32>(src_rgb, 1.0);
+            let dissolve_alpha = select(1.0, dst.a, params.atop_enabled > 0.5);
+            return vec4<f32>(src_rgb * dissolve_alpha, dissolve_alpha);
         }
         return dst;
     }
@@ -381,7 +359,7 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
 # Reuse the canonical blend-color equations in filters that composite against
 # their own carrier. The extracted functions have no texture/uniform bindings.
 BLEND_COLOR_WGSL = BLEND_COMPOSITOR_WGSL[
-    BLEND_COMPOSITOR_WGSL.index("fn rgb2hsl(") : BLEND_COMPOSITOR_WGSL.index(
+    BLEND_COMPOSITOR_WGSL.index("fn blend_lum(") : BLEND_COMPOSITOR_WGSL.index(
         "@fragment\nfn fs_main("
     )
 ]
@@ -554,11 +532,13 @@ class WgpuShaderLibrary:
         atop_composite: bool = False,
         src_premultiplied: bool = False,
         view_inverse: tuple[float, float, float, float, float, float] | None = None,
+        view_origin: tuple[float, float] = (0.0, 0.0),
         canvas_dims: tuple[float, float] | None = None,
         src_in_target_space: bool = False,
         src_prescaled: bool = False,
         src_replace: bool = False,
         mask_nearest: bool = False,
+        mask_in_source_space: bool = False,
     ) -> Any:
         mask_enabled = mask_texture is not None
         inv = inverse_affine or (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -597,11 +577,11 @@ class WgpuShaderLibrary:
                 0.0,
                 view_inv[0],
                 view_inv[1],
-                view_inv[4],
+                view_origin[0],
                 0.0,
                 view_inv[2],
                 view_inv[3],
-                view_inv[5],
+                view_origin[1],
                 0.0,
                 dims[0],
                 dims[1],
@@ -610,7 +590,7 @@ class WgpuShaderLibrary:
                 1.0 if src_premultiplied else 0.0,
                 1.0 if src_prescaled else 0.0,
                 1.0 if src_replace else 0.0,
-                0.0,
+                1.0 if mask_in_source_space else 0.0,
                 float(getattr(mask_texture, "offset_x", 0)),
                 float(getattr(mask_texture, "offset_y", 0)),
                 float(getattr(mask_texture, "source_width", 0)),

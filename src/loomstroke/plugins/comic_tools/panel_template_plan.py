@@ -59,7 +59,7 @@ class PanelTemplatePreview:
     def prepare(self):
         from .panel_raster_content_bounds import state_with_raster_bounds  # noqa: PLC0415
 
-        self.state = state_with_raster_bounds(self.state)
+        self.state = state_with_raster_bounds(self.state, page_size=self.page_size)
         units = {u.layer_id: u for items in self.state.panel_contents.values() for u in items}
         self.units = tuple(units[u.layer_id] for u in self.units)
         self._prepare_geometry = True

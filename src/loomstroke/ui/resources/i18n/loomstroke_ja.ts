@@ -1545,9 +1545,77 @@ Please check that all image paths in your workflow are valid.
         <source>Toggle Candidate Overlay</source>
         <translation>候補オーバーレイを切り替え</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>{extension} で終わるファイル名を選んでください。</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>スマートオブジェクトの内容を書き出せませんでした。書き込み可能な保存先を選んでやり直してください。</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>スマートオブジェクトの内容を置き換えられませんでした。元と同じキャンバスサイズの対応するPSDまたはPSBを選んでやり直してください。</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshopでスマートオブジェクトのプレビューを更新できませんでした。Photoshopを利用できる状態か確認して、やり直してください。</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>スマートオブジェクトの内容を書き出す…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop 文書 (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>スマートオブジェクトの内容を置き換える…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>ダイアログを開いている間にスマートオブジェクトが変わりました。選び直してやり直してください。</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>現在のSVG書き出しには、グループ、レイヤーの配置、有効なマスク、クリッピングマスク、未対応の合成モード、ライブフィルターは含まれません。</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke プロジェクト (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>名前を付けて保存...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>選択範囲を反転</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>元のAI Effectレイヤーが現在のページにありません。</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>元のAI Effectプリセットが履歴の内容と一致しません。</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>AI Effectの生成が終わってから設定を復元してください。</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>AI Effectの設定を復元できませんでした。</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>AI Effectの入力レイヤーが現在のページにありません。</translation>
+    </message>
     <message>
         <source>New Document Failed</source>
         <translation>新規文書を作成できませんでした</translation>
@@ -2621,6 +2689,10 @@ Please check that all image paths in your workflow are valid.
 
     <message><source>Preview Trimmed Page</source><translation>仕上がり表示</translation></message>
     <message><source>Extend Bleed...</source><translation>塗り足しを延長...</translation></message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>スマートオブジェクトの内容の置き換え</translation>
+    </message>
 </context>
 <context>
     <name>NanoBananaPanel</name>
@@ -6262,8 +6334,8 @@ Do you want to save them?</source>
         <translation>ワークフローを削除</translation>
     </message>
     <message>
-        <source>Delete workflow &apos;{name}&apos;?</source>
-        <translation>ワークフロー &apos;{name}&apos; を削除しますか？</translation>
+        <source>Delete workflow '{name}'?</source>
+        <translation>ワークフロー '{name}' を削除しますか？</translation>
     </message>
     <message>
         <source>Deleted workflow: {name}</source>
@@ -6920,6 +6992,42 @@ Use "Edit Filters" to add.</source>
     <message>
         <source>Stochastic</source>
         <translation>ランダム (FM)</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>適応暗部フィルター</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>適応光フィルター</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>描画モード</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>ハイパス</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>周辺の参照半径</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>周辺補正の強さ</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>乗算</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>スクリーン</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>ソフトライト</translation>
     </message>
 </context>
 
@@ -7972,6 +8080,126 @@ Use "Edit Filters" to add.</source>
 <context>
     <name>BasicSelectionRectTool</name>
     <message>
+        <source>Depth Wrap</source>
+        <translation>深度ラップ</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>高さ0に貼らない</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>繰り返し貼り付け</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>立体の強さ</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>遠近感</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>深度ラップには、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>深度ラップを使う前に、高さの参照元を設定してください。</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>深度サーフェス</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>深度ペイント用レイヤーを作成</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>深度サーフェスに連動</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>深度マップに連動したペイント用レイヤーを作成しました。</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>レイヤーを深度サーフェスに連動させました。</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>深度サーフェスとの連動を解除しました。</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>高さの参照元に設定</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>アクティブレイヤーを高さの参照元に設定しました。</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>高さの参照元にするレイヤーを選んでください。</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>高さの参照元のレイヤーが現在のページにありません。</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>高さの参照元にはラスターレイヤーを指定してください。</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>高さの参照元には、整数座標に配置され、回転・拡大縮小していないレイヤーを指定してください。</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>高さの参照元には、変形するレイヤーとは別のレイヤーを指定してください。</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>ケージ変形</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>ケージ変形には、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>ケージの辺の交差またはつぶれを直してください。</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>ケージの一部が元の矩形の外を参照しているか、裏返ったり強く縮んだりしています。</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>リボンワープ</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>リボンの軸を90°回転</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>帯を円環に巻く</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>円環を帯に展開</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>リボンワープと極座標変形には、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>リボンが折れ返っているか、重なっています。</translation>
+    </message>
+    <message>
         <source>Unable to apply selection.</source>
         <translation>選択範囲を反映できませんでした。</translation>
     </message>
@@ -8110,6 +8338,110 @@ Use "Edit Filters" to add.</source>
     <message>
         <source>Selection</source>
         <translation>選択範囲</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>モードを切り替える前に現在の変形を適用してください。</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>レイヤー全体を変形する前に選択を解除してください。</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>ゆがみ</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>自由変形</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>レイヤーをゆがみ変形</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>レイヤーを自由変形</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>レイヤーをゆがみブラシで変形</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>レイヤーをメッシュ変形</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>レイヤーを遠近変形</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>レイヤーを傾き変形</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>ゆがみブラシ</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>膨張</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>収縮</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>押す</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>左へ押す</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>ゆがみブラシサイズ</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>ゆがみの強さ</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>左に渦巻き</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>右に渦巻き</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>メッシュ分割数</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>メッシュ変形</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>遠近</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>傾き</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>この変形には RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>この変形には RGB ラスターの選択範囲が必要です。</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>レイヤーを変形</translation>
     </message>
 </context>
 <context>
@@ -9944,6 +10276,42 @@ Use "Edit Filters" to add.</source>
         <source>Stochastic</source>
         <translation>ランダム (FM)</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>適応暗部フィルター</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>適応光フィルター</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>描画モード</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>ハイパス</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>周辺の参照半径</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>周辺補正の強さ</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>乗算</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>スクリーン</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>ソフトライト</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -9958,6 +10326,14 @@ Use "Edit Filters" to add.</source>
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>塗りつぶしレイヤーを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>塗りつぶしレイヤーを更新できませんでした。</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>ガウスぼかし</translation>
@@ -10425,6 +10801,18 @@ Use "Edit Filters" to add.</source>
     <message>
         <source>disabled</source>
         <translation>無効</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>適応暗部フィルター</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>適応光フィルター</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>ハイパス</translation>
     </message>
 </context>
 <context>
@@ -13481,6 +13869,26 @@ GPU合成処理を初期化できませんでした。グラフィックスド�
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB の PDF/X ページには RGB ICC プロファイルが必要です。</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>選択した ICC プロファイルでこのページを変換できませんでした。</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16 ビット CMYK の出力には原稿と同じ ICC プロファイルが必要です。</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>CMYK の画素がすべて透明な塗りつぶしレイヤーがあります。書き出しを続けますか?
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>PDF/X-1a 候補（手動検証が必要）</translation>
     </message>
@@ -14587,6 +14995,10 @@ GPU合成処理を初期化できませんでした。グラフィックスド�
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} は既に存在し、置き換えられます。続行しますか?</translation>
+    </message>
+    <message>
         <source>LoomStroke Project (*.lstroke);;Photoshop (*.psd);;Images (*.png *.jpg *.jpeg *.bmp *.tiff *.webp);;All Files (*.*)</source>
         <translation>LoomStrokeプロジェクト (*.lstroke);;Photoshop (*.psd);;画像 (*.png *.jpg *.jpeg *.bmp *.tiff *.webp);;すべてのファイル (*.*)</translation>
     </message>
@@ -14757,8 +15169,12 @@ GPU合成処理を初期化できませんでした。グラフィックスド�
         <translation>SVGに書き出せるベクターオブジェクトがありません。</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>現在のSVG書き出しには、グループ、レイヤーの配置、有効なマスク、未対応の合成モード、ライブフィルターは含まれません。</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>現在のSVG書き出しには、グループ、レイヤーの配置、有効なマスク、クリッピングマスク、未対応の合成モード、ライブフィルターは含まれません。</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT ファイル (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15437,6 +15853,38 @@ You will need to enter it again before generating.</source>
 <context>
     <name>RecoveryDialog</name>
     <message>
+        <source>Interrupted Save</source>
+        <translation>中断された保存</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>この原稿の保存中断時に残った可能性があるファイルを見つけました。
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>後で</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>保存中断時のファイル「{file_name}」を削除しますか? この操作は元に戻せません。</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>保存中断時のファイル「{file_name}」を確認できなかったため、そのまま残しました。</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>「{file_name}」のコピーを保存できなかったため、保存中断時のファイルをそのまま残しました。</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>保存中断時のファイル「{file_name}」を削除できませんでした。</translation>
+    </message>
+    <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — 復元</translation>
     </message>
@@ -16021,7 +16469,290 @@ Select a file to recover.</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>{path} への書き込みに失敗しました</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>{name} を自動保存から復元しました。復元した変更を保存してください。</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>置換</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>名前を付けて保存</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>保存に失敗しました</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>プロジェクトを保存</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>この自動保存以降に元のファイルが更新されている可能性があります。</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} は既に存在し、置き換えられます。続行しますか?</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16 ビット CMYK の出力には原稿と同じ ICC プロファイルが必要です。</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB の PDF/X ページには RGB ICC プロファイルが必要です。</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>選択した ICC プロファイルでこのページを変換できませんでした。</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>CMYK の画素がすべて透明な塗りつぶしレイヤーがあります。書き出しを続けますか?
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>塗りつぶしレイヤーを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>塗りつぶしレイヤーを更新できませんでした。</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>中断された保存</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>この原稿の保存中断時に残った可能性があるファイルを見つけました。
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>後で</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>保存中断時のファイル「{file_name}」を削除しますか? この操作は元に戻せません。</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>保存中断時のファイル「{file_name}」を確認できなかったため、そのまま残しました。</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>「{file_name}」のコピーを保存できなかったため、保存中断時のファイルをそのまま残しました。</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>保存中断時のファイル「{file_name}」を削除できませんでした。</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke プロジェクト (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>この自動保存以降に元のファイルが更新されている可能性があります。</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (節約モード)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>衣装参照</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>衣装も参照する</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>精密参照を追加</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>背景を透明にする</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>深度ラップ</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>高さ0に貼らない</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>繰り返し貼り付け</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>立体の強さ</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>遠近感</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>深度ラップには、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>深度ラップを使う前に、高さの参照元を設定してください。</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>深度サーフェス</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>深度ペイント用レイヤーを作成</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>深度サーフェスに連動</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>深度マップに連動したペイント用レイヤーを作成しました。</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>レイヤーを深度サーフェスに連動させました。</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>深度サーフェスとの連動を解除しました。</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>選択範囲を反転</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>高さの参照元に設定</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>アクティブレイヤーを高さの参照元に設定しました。</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>高さの参照元にするレイヤーを選んでください。</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>高さの参照元のレイヤーが現在のページにありません。</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>高さの参照元にはラスターレイヤーを指定してください。</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>高さの参照元には、整数座標に配置され、回転・拡大縮小していないレイヤーを指定してください。</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>高さの参照元には、変形するレイヤーとは別のレイヤーを指定してください。</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>ケージ変形</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>ケージ変形には、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>ケージの辺の交差またはつぶれを直してください。</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>ケージの一部が元の矩形の外を参照しているか、裏返ったり強く縮んだりしています。</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>リボンワープ</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>リボンの軸を90°回転</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>帯を円環に巻く</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>円環を帯に展開</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>リボンワープと極座標変形には、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>リボンが折れ返っているか、重なっています。</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeurのライブポーズ</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Cascadeurからの接続を待っています…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Cascadeurのポーズを受信しています</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeurからの受信が止まりました</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Cascadeurのポーズ受信を開始できませんでした。</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>デッサン人形が変更されました。Cascadeurのプレビューを開き直してください。</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>CascadeurでキャラクターをTポーズにし、LoomStroke Live Poseコマンドを実行してください。</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Cascadeurのポーズをプレビューできませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Cascadeurのポーズを適用できませんでした。</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>紙の種類</translation>
@@ -19491,8 +20222,8 @@ Click to show as panel</source>
         <translation>値を反映</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>生成・レイヤー切替の前に値を反映してください。公開対象のパラメーターを反映します。</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>生成時に公開対象のパラメーターが自動で反映されます。ノードの編集をこのレイヤーに保存するには「値を反映」を使います。</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -31737,8 +32468,8 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>タグ候補の検索語</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>現在のSVG書き出しには、グループ、レイヤーの配置、有効なマスク、未対応の合成モード、ライブフィルターは含まれません。</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>現在のSVG書き出しには、グループ、レイヤーの配置、有効なマスク、クリッピングマスク、未対応の合成モード、ライブフィルターは含まれません。</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -31863,6 +32594,338 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>{count} items</source>
         <translation>{count}件</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>この人形から深度マップを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>この人形から深度マップレイヤーを作成</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>このウィンドウを閉じると、最後に受信したポーズが確定します。</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>適応暗部フィルター</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>適応光フィルター</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>AI Effectの入力レイヤーが現在のページにありません。</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>インペイントを処理中です。</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>モードを切り替える前に現在の変形を適用してください。</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT ファイル (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>内容のあるラスターレイヤーかベクターレイヤーを選択してください。</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>周囲の輪郭と色を、なぞった範囲へ流れに沿って延ばす</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>配置レイヤーを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>AI Effectの設定を復元できませんでした。</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>レイヤー全体を変形する前に選択を解除してください。</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>ゆがみ</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>境界のなじませ</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>消しゴムの種類</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>自由変形</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>ハイパス</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>インペイントペン</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>ブラシサイズまたは参照半径が範囲外です。</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>インペイントペンは現在 RGB ラスターレイヤーのみ対応します。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>有効なストロークを描いてください。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>表示中でロックされていないラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>インペイントペンには未変形のラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>練り消し</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>レイヤーをゆがみ変形</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>レイヤーを自由変形</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>レイヤーをゆがみブラシで変形</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>レイヤーをメッシュ変形</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>レイヤーを遠近変形</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>レイヤーを傾き変形</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>ゆがみブラシ</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>膨張</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>収縮</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>押す</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>左へ押す</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>ゆがみブラシサイズ</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>ゆがみの強さ</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>左に渦巻き</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>右に渦巻き</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>周辺の参照半径</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>周辺補正の強さ</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>メッシュ分割数</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>メッシュ変形</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>このレイヤーに使用できるベクター輪郭がありません。</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>オブジェクトの数</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>オブジェクトの間隔 (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>このパスに沿ってオブジェクトを配置</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>パスに沿ったオブジェクト: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>指定区間にオブジェクトが収まりません。数か間隔を減らしてください。</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>遠近</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>オブジェクトを配置</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>RecontourSmoothness</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>パスに沿ってオブジェクトを回転</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>参照半径</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>先にベクターのパスを選択してください。</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>傾き</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>複製元レイヤー</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>汚れにくさ</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>文書が変更されたためインペイントの結果を破棄しました。</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>消しゴムのストロークを確定できませんでした。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>インペイントを適用できませんでした。元の画素は保持されています。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>この範囲をインペイントできませんでした。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>ストロークが編集可能な範囲に重なっていません。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>ストロークがラスターレイヤーの外側にあります。</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>元のAI Effectレイヤーが現在のページにありません。</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>元のAI Effectプリセットが履歴の内容と一致しません。</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>この変形には RGB ラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>この変形には RGB ラスターの選択範囲が必要です。</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>レイヤーを変形</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>練り消しを使うには、対称描画のコピーをオフにしてください。</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>練り消しは、編集できるRGBラスターレイヤーで使えます。</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>AI Effectの生成が終わってから設定を復元してください。</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>{extension} で終わるファイル名を選んでください。</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>スマートオブジェクトの内容を書き出せませんでした。書き込み可能な保存先を選んでやり直してください。</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>スマートオブジェクトの内容を置き換えられませんでした。元と同じキャンバスサイズの対応するPSDまたはPSBを選んでやり直してください。</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshopでスマートオブジェクトのプレビューを更新できませんでした。Photoshopを利用できる状態か確認して、やり直してください。</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>スマートオブジェクトの内容を書き出す…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop 文書 (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>スマートオブジェクトの内容を置き換える…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>ダイアログを開いている間にスマートオブジェクトが変わりました。選び直してやり直してください。</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>スマートオブジェクトの内容の置き換え</translation>
     </message>
 </context>
 <context>
@@ -32463,6 +33526,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Tip</source>
         <translation>チップ</translation>
     </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>ペンツール</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>筆圧感知に対応したペンツール</translation>
+    </message>
 </context>
 <context>
     <name>BrushTipPanel</name>
@@ -32595,8 +33666,8 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>処理中です。完了してからノードを再読み込みしてください。</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>生成・レイヤー切替の前に値を反映してください。公開対象のパラメーターを反映します。</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>生成時に公開対象のパラメーターが自動で反映されます。ノードの編集をこのレイヤーに保存するには「値を反映」を使います。</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -35373,8 +36444,8 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>値を反映</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>生成・レイヤー切替の前に値を反映してください。公開対象のパラメーターを反映します。</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>生成時に公開対象のパラメーターが自動で反映されます。ノードの編集をこのレイヤーに保存するには「値を反映」を使います。</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -37361,6 +38432,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeurのライブポーズ</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Cascadeurからの接続を待っています…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Cascadeurのポーズを受信しています</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeurからの受信が止まりました</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Cascadeurのポーズ受信を開始できませんでした。</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>デッサン人形が変更されました。Cascadeurのプレビューを開き直してください。</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>CascadeurでキャラクターをTポーズにし、LoomStroke Live Poseコマンドを実行してください。</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Cascadeurのポーズをプレビューできませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Cascadeurのポーズを適用できませんでした。</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>このモデルでは別の名前を指定してください。</translation>
     </message>
@@ -37852,6 +38959,18 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>この人形から深度マップを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>この人形から深度マップレイヤーを作成</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>このウィンドウを閉じると、最後に受信したポーズが確定します。</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -37862,6 +38981,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Export OpenPose</source>
         <translation>OpenPoseを書き出す</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>この人形から深度マップを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>深さ</translation>
     </message>
 </context>
 <context>
@@ -37940,6 +39067,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Delete selected pose preset?</source>
         <translation>選択したポーズプリセットを削除しますか？</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>ポーズを適用</translation>
     </message>
 </context>
 <context>
@@ -38053,6 +39184,26 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (節約モード)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>衣装参照</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>衣装も参照する</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>精密参照を追加</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>背景を透明にする</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;新規レイヤー&gt;</translation>
@@ -38588,6 +39739,190 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>ペイントツールを使うには、対称描画のコピーをオフにしてください。</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>AI Effectレイヤーを更新できませんでした。</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>インペイントを処理中です。</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>ブラシ</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>周囲の輪郭と色を、なぞった範囲へ流れに沿って延ばす</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>境界のなじませ</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>インペイントペン</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>ブラシサイズまたは参照半径が範囲外です。</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>インペイントペンは現在 RGB ラスターレイヤーのみ対応します。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>有効なストロークを描いてください。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>表示中でロックされていないラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>インペイントペンには未変形のラスターレイヤーが必要です。</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>参照半径</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>文書が変更されたためインペイントの結果を破棄しました。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>インペイントを適用できませんでした。元の画素は保持されています。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>この範囲をインペイントできませんでした。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>ストロークが編集可能な範囲に重なっていません。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>ストロークがラスターレイヤーの外側にあります。</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>内容のあるラスターレイヤーかベクターレイヤーを選択してください。</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>輪郭</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>配置レイヤーを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>パスからの距離 (px)</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>開始・終了ハンドルを輪郭に沿ってドラッグできます。</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>終了位置 (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>このレイヤーに使用できるベクター輪郭がありません。</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>オブジェクトの数</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>オブジェクトの間隔 (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>このパスに沿ってオブジェクトを配置</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>パスに沿ったオブジェクト: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>指定区間にオブジェクトが収まりません。数か間隔を減らしてください。</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>オブジェクトを配置</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>進行方向を反転</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>パスに沿ってオブジェクトを回転</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>先にベクターのパスを選択してください。</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>複製元レイヤー</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>開始位置 (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>開始点と終了点を入れ替える</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>衣装も参照する</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>精密参照を追加</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>なし</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>参照強度</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
     </message>
 </context>
 </TS>

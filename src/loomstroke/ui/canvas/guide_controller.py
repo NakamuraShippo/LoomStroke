@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 from uuid import uuid4
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent, QPainter, QPen
 
 from ...core.events import Events
@@ -21,6 +21,7 @@ from ...core.guide_layout_geometry import (
 )
 from ...host_api import HostAPI
 from ...platform.settings_manager import SettingsManager
+from ..widget_event_subscriptions import WidgetEventSubscriptions
 from .guide_canvas_bridge import update_guide_overlay
 from .guide_models import Guide, GuideOrientation, RulerState, RulerUnit
 from .guide_position_overlay import draw_guide_position
@@ -35,7 +36,7 @@ class SnapResult:
     snapped: bool
 
 
-class GuideController:
+class GuideController(QObject):
     """Manages guide state, interaction, and rendering."""
 
     def __init__(
@@ -45,9 +46,11 @@ class GuideController:
         host: HostAPI | None,
         settings: SettingsManager,
     ) -> None:
+        super().__init__(canvas if isinstance(canvas, QObject) else None)
         self._canvas = canvas
         self._host = host
         self._settings = settings
+        self._page_id: str | None = None
         self._guides: list[Guide] = []
         self._selected_id: str | None = None
         self._dragging = False
@@ -68,11 +71,12 @@ class GuideController:
         self._ruler_update_cb: Callable[[], None] | None = None
 
         unit_value = self._settings.get_str("view/ruler_unit", "px")
-        if unit_value not in GUIDE_UNITS:
-            unit_value = "px"
+        self._default_ruler_unit = cast(
+            RulerUnit, unit_value if unit_value in GUIDE_UNITS else "px"
+        )
         self._ruler_state = RulerState(
-            unit=cast(RulerUnit, unit_value),
-            origin=QPointF(0.0, 0.0),
+            unit=self._default_ruler_unit,
+            origin=QPointF(),
         )
 
         self._guides_color = QColor(self._settings.get_str("view/guides_color", "#00B7FF"))
@@ -81,8 +85,14 @@ class GuideController:
         self._snap_threshold_px = int(self._settings.get_int("view/guides_snap_threshold_px", 8))
         self._ruler_thickness_px = int(self._settings.get_int("view/ruler_thickness_px", 18))
 
-        self._settings.settings_changed.connect(self._on_setting_changed)
-        self._subscribe_page_events()
+        self._settings_connection = self._settings.settings_changed.connect(
+            self._on_setting_changed
+        )
+        self._page_events = WidgetEventSubscriptions(self)
+        if (bus := getattr(self._host, "events", None)) is not None:
+            self._page_events.subscribe(
+                bus, Events.ACTIVE_PAGE_CHANGED, self._on_active_page_changed
+            )
         self._load_active_page_state()
 
     # ------------------------------------------------------------------
@@ -94,6 +104,13 @@ class GuideController:
         """Refresh guides after another page view-state writer applies a template."""
         self._reset_drag_state()
         self._load_active_page_state()
+
+    def dispose(self) -> None:
+        self._page_events.dispose()
+        if self._settings_connection is not None:
+            QObject.disconnect(self._settings_connection)
+            self._settings_connection = None
+        self._ruler_update_cb = None
 
     def apply_guides(
         self,
@@ -553,30 +570,33 @@ class GuideController:
 
     # ------------------------------------------------------------------
     # Page state persistence
-    def _load_active_page_state(self) -> None:
-        if self._host is None:
-            return
+    def _active_page_id(self) -> str | None:
         pages = getattr(self._host, "pages", None)
-        if pages is None:
-            return
         get_active = getattr(pages, "get_active_page_id", None)
-        getter = getattr(pages, "get_page_view_state", None)
-        if not callable(get_active) or not callable(getter):
-            return
-        page_id = get_active()
-        view_state = getter(page_id)
-        self._apply_view_state(view_state)
+        return get_active() if callable(get_active) else None
 
-    def _apply_view_state(self, view_state: dict[str, Any] | None) -> None:
+    def _load_active_page_state(self) -> None:
+        pages = getattr(self._host, "pages", None)
+        page_id = self._active_page_id()
+        getter = getattr(pages, "get_page_view_state", None)
+        if page_id is not None and callable(getter):
+            self._apply_view_state(getter(page_id), page_id=page_id)
+
+    def _apply_view_state(
+        self, view_state: dict[str, Any] | None, *, page_id: str | None = None
+    ) -> None:
+        self._page_id = page_id if page_id is not None else self._active_page_id()
         self._guides = []
         self._selected_id = None
+        self._ruler_state.origin = QPointF()
+        self._ruler_state.unit = self._default_ruler_unit
         if isinstance(view_state, dict):
             origin = view_state.get("ruler_origin")
             if isinstance(origin, (list, tuple)) and len(origin) >= 2:
                 try:
                     self._ruler_state.origin = QPointF(float(origin[0]), float(origin[1]))
                 except (TypeError, ValueError):
-                    self._ruler_state.origin = QPointF(0.0, 0.0)
+                    self._ruler_state.origin = QPointF()
             unit = view_state.get("ruler_unit")
             if unit in GUIDE_UNITS:
                 self._ruler_state.unit = cast(RulerUnit, unit)
@@ -611,13 +631,12 @@ class GuideController:
         self._request_update()
 
     def _persist_view_state(self) -> None:
-        if self._host is None:
-            return
         pages = getattr(self._host, "pages", None)
-        if pages is None:
+        page_id = self._active_page_id()
+        if page_id is None:
             return
-        getter = getattr(pages, "get_active_page_id", None)
-        if not callable(getter):
+        if page_id != self._page_id:
+            self.reload_page_state()
             return
         # Merge rather than replace: the page's view state is shared with the
         # per-page viewport (CT-06 B4-c6), and a plain set would drop
@@ -643,7 +662,6 @@ class GuideController:
                 for guide in self._guides
             ],
         }
-        page_id = getter()
         merge = getattr(pages, "update_page_view_state", None)
         if callable(merge):
             merge(page_id, state, mark_dirty=True)
@@ -652,33 +670,8 @@ class GuideController:
         if callable(setter):
             setter(page_id, state)
 
-    def _subscribe_page_events(self) -> None:
-        if self._host is None:
-            return
-        bus = getattr(self._host, "events", None)
-        if bus is None:
-            return
-        subscribe = getattr(bus, "on", None)
-        if not callable(subscribe):
-            subscribe = getattr(bus, "subscribe", None)
-        if callable(subscribe):
-            subscribe(Events.ACTIVE_PAGE_CHANGED, self._on_active_page_changed)
-
-    def _on_active_page_changed(self, payload: object) -> None:
-        page_id = None
-        if isinstance(payload, dict):
-            page_id = payload.get("page_id")
-        if not isinstance(page_id, str):
-            self._load_active_page_state()
-            return
-        pages = getattr(self._host, "pages", None)
-        if pages is None:
-            return
-        getter = getattr(pages, "get_page_view_state", None)
-        if not callable(getter):
-            return
-        view_state = getter(page_id)
-        self._apply_view_state(view_state)
+    def _on_active_page_changed(self, _payload: object) -> None:
+        self.reload_page_state()
 
     # ------------------------------------------------------------------
     # Settings updates
@@ -737,6 +730,7 @@ class GuideController:
                 self._ruler_thickness_px = 18
         elif key == "view/ruler_unit":
             if value in GUIDE_UNITS:
-                self._ruler_state.unit = cast(RulerUnit, value)
+                self._default_ruler_unit = cast(RulerUnit, value)
+                self._ruler_state.unit = self._default_ruler_unit
                 self._persist_view_state()
                 self._request_update()

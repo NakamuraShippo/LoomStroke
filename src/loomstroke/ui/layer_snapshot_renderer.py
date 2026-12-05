@@ -30,6 +30,14 @@ class LayerSnapshotRenderer:
         canvas._three_d_snapshot_renderer = self
 
     def __call__(self, layer: Any, width: int, height: int) -> QImage:
+        return self._render(layer, width, height)
+
+    def capture_live_pose(self, layer: Any, width: int, height: int) -> QImage:
+        return self._render(layer, width, height, include_live_pose=True)
+
+    def _render(
+        self, layer: Any, width: int, height: int, *, include_live_pose: bool = False
+    ) -> QImage:
         if self._closed:
             raise RuntimeError("3D layer snapshot renderer is closed")
         rendered_layer = replace(
@@ -45,6 +53,13 @@ class LayerSnapshotRenderer:
             style_stack=LayerStyleStack(),
             origin=None,
         )
+        preview = (
+            getattr(self._canvas, "_cascadeur_pose_preview", None) if include_live_pose else None
+        )
+        projection = preview.projection_for(layer) if preview is not None else None
+        if projection is not None:
+            scene_3d, camera_3d = projection
+            rendered_layer = replace(rendered_layer, scene_3d=scene_3d, camera_3d=camera_3d)
         # Styles are baked exactly once by the existing input snapshot path.
         # No paper, selection, guide, ring, or other source layer is captured.
         scene = RenderSceneSnapshot(

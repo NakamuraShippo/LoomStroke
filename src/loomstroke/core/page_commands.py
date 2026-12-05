@@ -30,7 +30,7 @@ from loomstroke.core.page_history_memory import (
 if TYPE_CHECKING:
     from loomstroke.core.canvas_history_port import PageHistoryBundle
     from loomstroke.core.document_metadata_service import _BookNamespaceSnapshot
-    from loomstroke.core.page_service import _PageNamespaceSnapshot
+    from loomstroke.core.page_service import _PageNamespaceSnapshot, _PageState
     from loomstroke.io.layer_io import PageSnapshot
 
 
@@ -200,9 +200,19 @@ class DeletePageCommand:
     # True while this command owns the deleted page's snapshot, thumbnail
     # bytes, and content history bundle (page removed from the document).
     retains_off_document_payload: bool = False
+    _hydration_binding: object | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self.affected_page_ids = (self.page_id,)
+
+    def _capture_removed_page(self, state: _PageState, hydration_binding: object) -> None:
+        self.page = state.page
+        self.dirty = state.dirty
+        self._hydration_binding = hydration_binding
+
+    def _restored_page_is_dirty(self, hydration_binding: object) -> bool:
+        # A source adopted while the page was deleted cannot recover this snapshot.
+        return self.dirty or self._hydration_binding is not hydration_binding
 
     def apply(self, service: Any) -> bool:
         succeeded = bool(service._remove_page_for_delete_command(self))

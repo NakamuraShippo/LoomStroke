@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, Qt
@@ -12,6 +13,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QVBoxLayout,
     QWidget,
 )
@@ -113,3 +115,12 @@ class RecoveryDialog(QDialog):
     def _discard(self) -> None:
         self._discard_requested = True
         self.reject()
+
+    def report_recovery_failure(self, path: Path) -> None:
+        QMessageBox.warning(
+            self.parentWidget(),
+            translate_with_fallback("MainWindow", "Load Failed"),
+            translate_with_fallback("MainWindow", "Unable to load document: {path}").format(
+                path=path
+            ),
+        )

@@ -18,7 +18,8 @@ def prepared_repair(state, layout, page_size):
     from .panel_preview_vector_preparation import prepare_preview_vectors  # noqa: PLC0415
     from .panel_raster_content_bounds import state_with_raster_bounds  # noqa: PLC0415
 
-    repair = PanelRepairPreview(state_with_raster_bounds(state), layout, page_size=page_size)
+    bounded_state = state_with_raster_bounds(state, page_size=page_size)
+    repair = PanelRepairPreview(bounded_state, layout, page_size=page_size)
     repair.geometry_command()
     return prepare_preview_vectors(repair)
 

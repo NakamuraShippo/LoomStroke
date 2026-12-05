@@ -29,6 +29,7 @@ from loomstroke.core.vector_render_models import (
     VectorStyleSnapshot,
     stable_signature,
 )
+from loomstroke.core.vector_stroke_visibility import is_fill_only
 from loomstroke.core.vector_text_glyph_adapter import build_text_object_snapshot
 
 _VECTOR_IDS_META_KEY = "loomstroke:ids"
@@ -106,7 +107,7 @@ def snapshot_vector_object(
         _snapshot_path(path, path_ids[index] if index < len(path_ids) else "")
         for index, path in enumerate(raw_paths)
     )
-    style = _snapshot_style(getattr(vector_object, "style", None))
+    style = _snapshot_style(getattr(vector_object, "style", None), meta)
     text_payload = meta.get(_TEXT_META_KEY)
     object_kind = "text" if isinstance(text_payload, Mapping) else str(layer_kind)
     text_snapshot = None
@@ -144,6 +145,7 @@ def snapshot_vector_object(
                 style.cap,
                 style.miter_limit,
                 style.dash,
+                style.stroke_visible,
             )
         ),
         transform_version=stable_signature(IDENTITY_TRANSFORM),
@@ -216,7 +218,7 @@ def _snapshot_path(path: Any, path_id: str) -> VectorPathSnapshot:
     )
 
 
-def _snapshot_style(style: Any) -> VectorStyleSnapshot:
+def _snapshot_style(style: Any, meta: Mapping[str, Any]) -> VectorStyleSnapshot:
     if style is None:
         return VectorStyleSnapshot()
     fill_color = getattr(style, "fill_color", None)
@@ -229,6 +231,7 @@ def _snapshot_style(style: Any) -> VectorStyleSnapshot:
         cap=str(getattr(style, "cap", "butt") or "butt"),
         miter_limit=float(getattr(style, "miter_limit", 4.0)),
         dash=tuple(float(v) for v in getattr(style, "dash", ()) or ()),
+        stroke_visible=not is_fill_only(style, meta),
     )
 
 

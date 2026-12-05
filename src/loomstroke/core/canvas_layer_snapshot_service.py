@@ -66,7 +66,7 @@ class CanvasLayerSnapshotService:
             return image_copy.convertToFormat(QImage.Format.Format_ARGB32)
         return image_copy
 
-    def rasterize_3d_layer(self, layer: Any) -> QImage:
+    def rasterize_3d_layer(self, layer: Any, *, include_live_pose: bool = False) -> QImage:
         """Capture an isolated 3D view through a UI-owned rendering port."""
         assert_document_capture_ready(self._owner)
         if not isinstance(getattr(layer, "scene_3d", None), Scene3DDocument):
@@ -74,6 +74,8 @@ class CanvasLayerSnapshotService:
         renderer = getattr(self._owner, "_three_d_snapshot_renderer", None)
         if not callable(renderer):
             raise RuntimeError("3D input snapshot renderer is unavailable")
+        if include_live_pose:
+            renderer = getattr(renderer, "capture_live_pose", renderer)
         width, height = self._owner.get_canvas_size()
         image = renderer(layer, width, height)
         if (

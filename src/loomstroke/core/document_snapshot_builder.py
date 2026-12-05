@@ -8,7 +8,8 @@ handed to worker-thread encoding.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -18,6 +19,7 @@ from PySide6.QtGui import QImage
 
 from loomstroke.io.layer_io import DocumentMetadata, DocumentSnapshot, LayerSnapshot, PageSnapshot
 
+from .assets_3d.scene import Scene3DDocument
 from .canvas import Canvas as LegacyCanvas
 from .canvas_service_simple import SimpleCanvasService, _Layer
 from .commands import BlendMode
@@ -28,6 +30,18 @@ from .mask_coverage import alpha8_snapshot_rgba
 from .native_cmyk.buffer import NativeCmykBuffer
 
 logger = logging.getLogger(__name__)
+
+
+def copy_save_page(page: PageSnapshot) -> PageSnapshot:
+    """Detach a stored page while sharing its immutable, bytes-backed CMYK data."""
+    memo: dict[int, Any] = {}
+    layers = list(page.layers)
+    while layers:
+        layer = layers.pop()
+        if layer.native_cmyk is not None:
+            memo[id(layer.native_cmyk)] = layer.native_cmyk
+        layers.extend(layer.children or ())
+    return deepcopy(page, memo)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +80,7 @@ class DocumentSnapshotBuilder:
             filter_pen.finalize()
         assert_document_capture_ready(self._canvas)
         layers = self.capture_canvas_layers(self._canvas)
+        metadata = deepcopy(metadata)
         if self._prepare_pages is None:
             pages = [PageSnapshot(id="p_0001", index=0, layers=layers)]
             active_page_id: str | None = "p_0001"
@@ -101,9 +116,12 @@ class DocumentSnapshotBuilder:
 
     @classmethod
     def capture_single_layer(cls, layer: Any, canvas: SimpleCanvasService) -> LayerSnapshot:
-        image = cls._blank_image(canvas._width, canvas._height)
-        if getattr(layer, "image", None) is not None:
-            image = cls.qimage_to_array(layer.image)
+        live_image = getattr(layer, "image", None)
+        image = (
+            cls.qimage_to_array(live_image)
+            if live_image is not None
+            else cls._blank_image(canvas._width, canvas._height)
+        )
 
         blend_mode = (
             layer.blend_mode.value
@@ -140,22 +158,22 @@ class DocumentSnapshotBuilder:
             position=(int(getattr(layer, "offset_x", 0)), int(getattr(layer, "offset_y", 0))),
             # Retain plugin metadata and the committed non-destructive
             # transform without modifying the live layer or source image.
-            metadata=capture_layer_transform_metadata(layer),
+            metadata=deepcopy(capture_layer_transform_metadata(layer)),
             layer_type=getattr(layer, "layer_type", "raster"),
             vector_kind=getattr(layer, "vector_kind", "draw"),
-            vector_objects=list(getattr(layer, "vector_objects", []) or []),
+            vector_objects=deepcopy(list(getattr(layer, "vector_objects", []) or [])),
             children=children,
             clipping=bool(getattr(layer, "clipping", False)),
             layer_mask_image=layer_mask_image,
             mask_enabled=bool(getattr(layer, "mask_enabled", True)),
             effect_type=getattr(layer, "filter_type", getattr(layer, "effect_type", None)),
-            effect_params=dict(
-                getattr(layer, "filter_params", getattr(layer, "effect_params", {})) or {}
+            effect_params=deepcopy(
+                dict(getattr(layer, "filter_params", getattr(layer, "effect_params", {})) or {})
             ),
             effect_mask_image=filter_mask_image,
             ai_effect=ai_effect_dict,
             origin=origin_dict,
-            scene_3d=getattr(layer, "scene_3d", None),
+            scene_3d=cls._scene_payload(getattr(layer, "scene_3d", None)),
             camera_3d=cls._dict_payload(getattr(layer, "camera_3d", None)),
             lighting_3d=cls._dict_payload(getattr(layer, "lighting_3d", None)),
             display_mode_3d=str(getattr(layer, "display_mode_3d", "solid") or "solid"),
@@ -270,17 +288,25 @@ class DocumentSnapshotBuilder:
                 origin_dict = raw_origin.to_dict()
             elif isinstance(raw_origin, dict):
                 origin_dict = dict(raw_origin)
-        return ai_effect_dict, origin_dict
+        return deepcopy(ai_effect_dict), deepcopy(origin_dict)
+
+    @staticmethod
+    def _scene_payload(value: Any) -> Any:
+        if isinstance(value, Scene3DDocument):
+            return deepcopy(value)
+        if isinstance(value, Mapping):
+            return deepcopy(dict(value))
+        return value
 
     @staticmethod
     def _dict_payload(value: Any) -> dict[str, Any] | None:
         if isinstance(value, dict):
-            return dict(value)
+            return deepcopy(value)
         to_dict = getattr(value, "to_dict", None)
         if callable(to_dict):
             raw = to_dict()
             if isinstance(raw, dict):
-                return dict(raw)
+                return deepcopy(raw)
         return None
 
     @classmethod

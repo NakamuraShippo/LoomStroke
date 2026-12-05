@@ -55,10 +55,13 @@ class ComfyLayerPanel(NativePanel):
         self.body.insertWidget(3, self.qt_forms)
         self.prompt_area = PromptArea(self)
         self.body.insertWidget(4, self.prompt_area)
+        self._show_apply_hint()
+
+    def _show_apply_hint(self) -> None:
         self.status.setText(
             tr(
-                "Apply values before generating or changing layers. "
-                "Only published parameters are applied."
+                "Generation applies published parameters automatically. "
+                "Use Apply values to save node edits to this layer."
             )
         )
 
@@ -182,12 +185,7 @@ class ComfyLayerPanel(NativePanel):
         self.current_state()
         self.save_button.setEnabled(True)
         self._nodes_loaded = True
-        self.status.setText(
-            tr(
-                "Apply values before generating or changing layers. "
-                "Only published parameters are applied."
-            )
-        )
+        self._show_apply_hint()
 
     async def push_values(self, state: Any, *, previous_values: dict | None = None) -> None:
         bindings = parameter_bindings(state)

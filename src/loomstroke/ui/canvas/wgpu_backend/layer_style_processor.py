@@ -15,6 +15,7 @@ from loomstroke.core.appearance.relief_style_parameters import IDENTITY_PROFILE
 
 from .layer_style_damage import copy_style_patch, style_work_rect
 from .layer_style_evaluator import evaluate_styles
+from .psd_stroke_shader import psd_stroke_uniforms
 from .relief_style_uniforms import EMPTY_RELIEF
 from .style_pipeline_store import StylePipelineStore, style_format
 from .types import WgpuRenderTargetHandle
@@ -63,7 +64,7 @@ class WgpuLayerStyleProcessor:
             and s.params.get("profile", IDENTITY_PROFILE) != IDENTITY_PROFILE
             for s in styles
         )
-        padding = style_padding(stack) * scale
+        padding = style_padding(stack, stroke_scale=scale) * scale
         reference = reference or (0, 0, source.width, source.height)
         key = (
             source.texture,
@@ -154,11 +155,27 @@ class WgpuLayerStyleProcessor:
             alpha_base = render(base, 6)
             accumulator = render(base, 13 if backdrop else 0, mode=1)
 
-            def dilate(src: Any, radius: int, *, erosion: bool = False) -> WgpuRenderTargetHandle:
+            def dilate(
+                src: Any,
+                radius: int,
+                *,
+                erosion: bool = False,
+                psd_stroke: bool = False,
+                underlay: bool = False,
+            ) -> WgpuRenderTargetHandle:
+                uniforms = psd_stroke_uniforms(radius, underlay=underlay) if psd_stroke else None
                 levels = [src]
                 for level in range((2 * radius + 1).bit_length() - 1):
                     levels.append(render(levels[-1], 1, 1 << level, mode=int(erosion)))
-                mask = render(base, 2, radius, mode=int(erosion), levels=levels)
+                mask = render(
+                    base,
+                    2,
+                    radius,
+                    mode=int(erosion),
+                    levels=levels,
+                    geometry=(int(uniforms is not None), int(underlay), 0, 0),
+                    relief=uniforms or EMPTY_RELIEF,
+                )
                 free.extend(levels[1:])
                 return mask
 

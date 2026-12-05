@@ -115,7 +115,7 @@ class MainWindowShutdownCoordinator:
         self, event: Any, guard: Any, original: tuple[int, int, int, int], capture_pending: bool
     ) -> bool:
         window = self._window
-        target = window._document_path or window._prompt_save_path()
+        target = self._document_workflow().select_manual_save_target()
         if target is None or not self._close_state_unchanged(guard, original, capture_pending):
             event.ignore()
             return True

@@ -353,12 +353,23 @@ def build_approval_ticket(
 
 def canvas_changeset_hash(changeset: Mapping[str, Any]) -> str:
     payload = {
-        key: value
+        key: _canonical_json_numbers(value)
         for key, value in scrub_secrets(dict(changeset)).items()
         if key not in {"validation", "preview", "approval", "status", "updatedAt"}
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     return "sha256:" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _canonical_json_numbers(value: Any) -> Any:
+    """JSON clients may serialize an integer-valued float without its decimal point."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [_canonical_json_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _canonical_json_numbers(item) for key, item in value.items()}
+    return value
 
 
 def _operations_from_plan(
@@ -484,7 +495,9 @@ def _validate_operation(  # noqa: PLR0911, PLR0912, PLR0915
         reason = operation_error(operation)
         if reason:
             errors.append(_issue("invalid_panel_frame_edit", reason, index=index))
-        if operation.get("action") == "place_image" and operation.get("assetId") not in asset_ids:
+        from .panel_edit_plans import operation_asset_ids  # noqa: PLC0415
+
+        if any(asset_id not in asset_ids for asset_id in operation_asset_ids(operation)):
             errors.append(_issue("missing_asset", "Panel image asset does not exist.", index=index))
         return
     if op_name == "create_layer":

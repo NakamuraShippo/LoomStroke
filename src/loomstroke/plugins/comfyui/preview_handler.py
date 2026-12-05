@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QWidget
 from loomstroke.core.event_bus import EventBus
 from loomstroke.core.events import Events
 from loomstroke.plugins.sdk.base import JobResult
+from loomstroke.ui.widget_event_subscriptions import WidgetEventSubscriptions
 
 if TYPE_CHECKING:
     from .event_bridge import ComfyUIEventBridge
@@ -60,13 +61,12 @@ class ComfyUIPreviewHandler(QObject):
             parent: Optional parent widget
         """
         super().__init__(parent)
-        self._event_bus = event_bus
         self._event_bridge = event_bridge
         self._active_previews: dict[str, JobResult] = {}
         self._preview_widgets: dict[str, QWidget] = {}
 
-        # Subscribe to preview events
-        event_bus.subscribe(Events.AI_PREVIEW_READY, self._on_preview_ready)
+        self._subscriptions = WidgetEventSubscriptions(self)
+        self._subscriptions.subscribe(event_bus, Events.AI_PREVIEW_READY, self._on_preview_ready)
 
     def _on_preview_ready(self, data: dict[str, Any]) -> None:
         """Handle preview ready event.
@@ -210,5 +210,5 @@ class ComfyUIPreviewHandler(QObject):
 
     def cleanup(self) -> None:
         """Clean up all resources."""
+        self._subscriptions.dispose()
         self.clear_all_previews()
-        self._event_bus.unsubscribe(Events.AI_PREVIEW_READY, self._on_preview_ready)

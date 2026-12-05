@@ -45,6 +45,7 @@ class RasterTransformDragState:
     duplicate: bool
     quad0: Quad | None = None
     mesh0: Mesh | None = None
+    last_pointer: tuple[float, float] | None = None
 
 
 @dataclass(slots=True)
@@ -77,6 +78,7 @@ class RasterTransformSession:
     base_mask: Any | None = None
     base_bounds: Any | None = None
     base_full_bounds: Any | None = None
+    base_full_mask: Any | None = None
     capture_lease: DocumentCaptureLease | None = None
 
 
@@ -131,6 +133,9 @@ class RasterSelectionController:
 
         if tool._transform_active:
             if tool._begin_transform_drag(pt, alt=alt, shift=shift, ctrl=ctrl):
+                return
+            if tool._warp.active:
+                tool._warp.apply()
                 return
             if tool._transform_mesh is not None:
                 tool._mesh_preview.commit_when_ready(tool._transform_mesh)
@@ -190,7 +195,10 @@ class RasterSelectionController:
 
     def on_pointer_move(self, points: list[StrokePoint]) -> None:
         tool = self._tool
-        if tool._transform_drag and points:
+        drag = tool._transform_drag
+        if drag and points:
+            if drag.quad0 is not None:
+                drag.last_pointer = points[-1].pos
             tool._update_transform_drag(points[-1])
             return
         if not tool._start or not points:
@@ -239,7 +247,12 @@ class RasterSelectionController:
 
     def on_pointer_up(self, pt: StrokePoint) -> None:
         tool = self._tool
-        if tool._transform_drag:
+        drag = tool._transform_drag
+        if drag:
+            if tool._warp.active or (
+                drag.quad0 is not None and pt.pos != (drag.last_pointer or drag.pointer0)
+            ):
+                tool._update_transform_drag(pt)
             tool._finish_transform_drag()
             return
         if not tool._start or not tool.host_api:

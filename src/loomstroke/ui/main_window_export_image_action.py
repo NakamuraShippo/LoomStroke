@@ -38,6 +38,7 @@ _FILTERS: dict[str, tuple[str, str]] = {
     "webp": ("WebP Image (*.webp)", ".webp"),
     "bmp": ("BMP Image (*.bmp)", ".bmp"),
     "psd": ("PSD Image (*.psd)", ".psd"),
+    "psb": ("PSB (*.psb)", ".psb"),
     "svg": ("SVG Image (*.svg)", ".svg"),
 }
 
@@ -93,8 +94,8 @@ class MainWindowExportImageAction:
         window = self._window
         if request.format_id == "svg":
             return bool(window._export_svg(path))
-        if request.format_id == "psd":
-            return bool(window._export_psd(path))
+        if request.format_id in {"psd", "psb"}:
+            return self._export_photoshop(request.format_id, path)
         canvas = self._canvas_service()
         pixmap = window._get_composited_pixmap()
         if pixmap is None or canvas is None:
@@ -146,6 +147,17 @@ class MainWindowExportImageAction:
             message += " (!)"
         window.statusBar().showMessage(message, 3000)
         return True
+
+    def _export_photoshop(self, format_id: str, path: Path) -> bool:
+        window = self._window
+        if format_id == "psb" and path.suffix.lower() != ".psb":
+            self._message_box().critical(
+                window,
+                window._ts("Export Failed"),
+                window._ts("Unable to export image: {path}").format(path=path),
+            )
+            return False
+        return bool(window._export_psd(path))
 
     # -- helpers ------------------------------------------------------------------
 

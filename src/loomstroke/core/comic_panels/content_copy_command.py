@@ -11,6 +11,8 @@ from PySide6.QtGui import QImage
 
 from loomstroke.core.canvas_layer_model import _Layer
 from loomstroke.core.command_types import Command
+from loomstroke.core.drawing_figures.guide_links import remap_guide_source
+from loomstroke.core.layer_creation_preparation import duplicate_3d_payload
 
 from .content_identity_metadata import remap_content_identity
 from .membership import (
@@ -30,6 +32,7 @@ TEXT_LINK_KEY = "loomstroke:comic_balloon_text"
 class PanelContentCopyCommand(Command):
     vector_object = None
     _layer_id = "__loomstroke_comic_tools__"
+    _copy_live_figure_pose = False
 
     def __init__(
         self,
@@ -61,11 +64,11 @@ class PanelContentCopyCommand(Command):
     def _id(self, value: str) -> str:
         return f"panel-copy-{uuid.uuid5(self._namespace, value).hex}"
 
-    def _copy_values(self, node, balloon_ids, name):
-        values = {}
+    def _copy_values(self, node, balloon_ids, name, canvas):
+        values = duplicate_3d_payload(node, canvas) if self._copy_live_figure_pose else {}
         for field in fields(_Layer):
             key = field.name
-            if key in {"id", "parent_id", "children", "vector_objects"}:
+            if key in {"id", "parent_id", "children", "vector_objects"} or key in values:
                 continue
             value = getattr(node, key)
             if key.startswith("effect_cache") or key.startswith("_preview"):
@@ -81,10 +84,10 @@ class PanelContentCopyCommand(Command):
             values["name"] = name
         return values
 
-    def _prepare(self, source: Any, query: Any) -> PanelLayerInsertCommand:
+    def _prepare(self, source: Any, query: Any, canvas: Any) -> PanelLayerInsertCommand:
         nodes = list(subtree(source))
         object_ids = {obj.id for node in nodes for obj in node.vector_objects}
-        layer_ids = {node.id for node in nodes}
+        layer_ids = {node.id: self._id(node.id) for node in nodes}
         balloon_ids = {
             obj.meta[BALLOON_KEY]["balloon_id"]: self._id(obj.meta[BALLOON_KEY]["balloon_id"])
             for node in nodes
@@ -121,12 +124,12 @@ class PanelContentCopyCommand(Command):
 
         def clone(node, parent_id):
             values = self._copy_values(
-                node, balloon_ids, self.name if node.id == source.id else None
+                node, balloon_ids, self.name if node.id == source.id else None, canvas
             )
             objects = []
             for obj in node.vector_objects:
                 meta = copy.deepcopy(obj.meta)
-                meta["layer_id"] = self._id(node.id)
+                meta["layer_id"] = layer_ids[node.id]
                 for key in (BALLOON_KEY, TEXT_LINK_KEY):
                     payload = meta.get(key)
                     if payload:
@@ -146,11 +149,12 @@ class PanelContentCopyCommand(Command):
                         if frame.get("object_id") in object_ids:
                             frame["object_id"] = object_map[frame["object_id"]]
                         if frame.get("layer_id") in layer_ids:
-                            frame["layer_id"] = self._id(frame["layer_id"])
+                            frame["layer_id"] = layer_ids[frame["layer_id"]]
                 objects.append(replace(obj, id=object_map[obj.id], meta=meta))
             result = _Layer(
-                id=self._id(node.id), parent_id=parent_id, vector_objects=objects, **values
+                id=layer_ids[node.id], parent_id=parent_id, vector_objects=objects, **values
             )
+            remap_guide_source(result, layer_ids)
             result.children = [clone(c, result.id) for c in node.children]
             return result
 
@@ -204,7 +208,7 @@ class PanelContentCopyCommand(Command):
                 self.last_error = "copy source changed during preparation"
                 return False
             try:
-                self._insert = self._prepare(source, canvas._layer_tree())
+                self._insert = self._prepare(source, canvas._layer_tree(), canvas)
             except PanelFrameError as exc:
                 self.last_error = str(exc)
                 return False

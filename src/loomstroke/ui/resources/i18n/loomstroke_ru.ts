@@ -4,6 +4,42 @@
     <context>
     <name>MainWindow</name>
     <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>При текущем экспорте в SVG пропускаются группы, размещение слоёв, включённые маски, обтравочные маски, неподдерживаемые режимы смешивания и динамические фильтры.</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>Проект LoomStroke (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>Сохранить как...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>Инвертировать выделение</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>Исходный слой эффекта AI отсутствует на текущей странице.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>Исходный шаблон эффекта AI больше не соответствует этой записи истории.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>Дождитесь завершения генерации в слое эффекта AI, прежде чем восстанавливать настройки.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>Не удалось восстановить настройки эффекта AI.</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>Один из входных слоёв эффекта AI недоступен на текущей странице.</translation>
+    </message>
+    <message>
         <source>New Document Failed</source>
         <translation>Не удалось создать документ</translation>
     </message>
@@ -1105,6 +1141,10 @@
     <message>
         <source>ガイド表示/非表示</source>
         <translation>Показать/скрыть направляющие</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>Заменить содержимое смарт-объекта</translation>
     </message>
 </context>
     <context>
@@ -3187,6 +3227,126 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
     <context>
         <name>BasicSelectionRectTool</name>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>Наложение по глубине</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>Обрезать по глубине</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>Повторять узор</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>Сила рельефа</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>Перспектива глубины</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>Для наложения по глубине требуется растровый слой RGB в целых координатах без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>Выберите слой высоты перед использованием наложения по глубине.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>Поверхность глубины</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>Создать слой рисования по глубине</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>Рисовать по поверхности глубины</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>Создан слой рисования, связанный с источником глубины.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>Слой связан с поверхностью глубины для рисования.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>Связь слоя с поверхностью глубины снята.</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>Назначить источник глубины</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>Активный слой назначен источником глубины.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>Выберите слой, который будет источником глубины.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>Слой высоты отсутствует на этой странице.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>Слой высоты должен быть растровым.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>Слой высоты должен быть размещён в целых пикселях без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>Выберите другой слой в качестве источника высоты.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>Деформация каркасом</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>Для деформации каркасом нужен растровый слой RGB с целочисленными координатами, без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>Рёбра каркаса не должны пересекаться или вырождаться.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>Каркас считывает пиксели за пределами исходного прямоугольника, переворачивает или сжимает часть выделения.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>Деформация ленты</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>Повернуть ось ленты на 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>Свернуть ленту в кольцо</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>Развернуть кольцо в ленту</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>Для ленточной и полярной деформации нужен растровый слой RGB с целочисленными координатами, без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>Лента образует складку или накладывается сама на себя.</translation>
+    </message>
         <message>
             <source>Unable to apply selection.</source>
             <translation>Не удалось применить выделение.</translation>
@@ -3326,6 +3486,110 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Transform Y</source>
         <translation>Трансформация Y</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>Примените текущее преобразование перед сменой режима.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>Снимите выделение перед преобразованием всего слоя.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Искажение</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>Свободное преобразование</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>Исказить слой</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>Свободно преобразовать слой</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>Деформировать слой кистью пластики</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>Деформировать слой по сетке</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>Изменить перспективу слоя</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>Наклонить слой</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>Кисть пластики</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>Раздуть</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>Сжать</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>Сдвинуть</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>Сдвинуть влево</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>Размер кисти пластики</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>Сила пластики</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>Закрутить влево</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>Закрутить вправо</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>Число делений сетки</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>Преобразование по сетке</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>Перспектива</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>Наклон</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>Для этого преобразования нужен растровый слой RGB.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>Для этого преобразования нужна выделенная область на растровом слое RGB.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>Преобразовать слой</translation>
     </message>
 </context>
     <context>
@@ -3996,6 +4260,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Stochastic</source>
         <translation>Случайный</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Адаптивное затемнение</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Адаптивное осветление</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>Режим наложения</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Цветовой контраст</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>Локальный радиус</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>Сила локальной коррекции</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>Умножение</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>Экран</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>Мягкий свет</translation>
     </message>
 </context>
 
@@ -5319,6 +5619,38 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Ungroup</source>
         <translation>Разгруппировать</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>Выберите имя файла с расширением {extension}.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>Не удалось экспортировать содержимое смарт-объекта. Выберите папку с правами записи и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>Не удалось заменить содержимое смарт-объекта. Выберите поддерживаемый PSD или PSB с исходным размером холста и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop не удалось обновить предпросмотр смарт-объекта. Убедитесь, что Photoshop доступен, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>Экспортировать содержимое смарт-объекта…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Документы Photoshop (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>Заменить содержимое смарт-объекта…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>Смарт-объект изменился, пока было открыто диалоговое окно. Выберите его заново и повторите попытку.</translation>
+    </message>
 </context>
 <context>
         <name>ToolPropertiesPanel</name>
@@ -6283,6 +6615,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Stochastic</source>
         <translation>Случайный</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Адаптивное затемнение</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Адаптивное осветление</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>Режим наложения</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Цветовой контраст</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>Локальный радиус</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>Сила локальной коррекции</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>Умножение</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>Экран</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>Мягкий свет</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -6297,6 +6665,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>Не удалось создать слой заливки.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>Не удалось обновить слой заливки.</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>Размытие по Гауссу</translation>
@@ -6765,6 +7141,18 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>disabled</source>
         <translation>отключено</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Адаптивное затемнение</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Адаптивное осветление</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Цветовой контраст</translation>
+    </message>
 </context>
 <context>
     <name>EffectPanelPlugin</name>
@@ -7152,6 +7540,38 @@ Drag onto the canvas to place</source>
 </context>
 <context>
     <name>RecoveryDialog</name>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>Прерванное сохранение</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>Найден файл, который мог остаться после прерванного сохранения этого документа.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>Удалить файл прерванного сохранения «{file_name}»? Это действие не удастся отменить.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>Не удалось проверить файл прерванного сохранения «{file_name}». Файл оставлен на месте.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>Не удалось сохранить копию «{file_name}». Файл прерванного сохранения оставлен на месте.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>Не удалось удалить файл прерванного сохранения «{file_name}».</translation>
+    </message>
     <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — Восстановление</translation>
@@ -7680,6 +8100,14 @@ Select a file to recover.</source>
     <message>
         <source>Tip</source>
         <translation>Совет</translation>
+    </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>Инструмент «Перо»</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>Инструмент «Перо» с поддержкой силы нажатия</translation>
     </message>
 </context>
 <context>
@@ -8516,8 +8944,8 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
         <translation>В процессе выполнения операции. Подождите, прежде чем перезагружать узлы.</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>Применяйте значения до генерации или изменения слоёв. Применяются только опубликованные параметры.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>При генерации опубликованные параметры применяются автоматически. Нажмите «Применить значения», чтобы сохранить изменения узлов в этом слое.</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -12404,6 +12832,26 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>Для страницы PDF/X в RGB требуется профиль ICC RGB.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>Не удалось преобразовать эту страницу с выбранными профилями ICC.</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>Для вывода CMYK с глубиной 16 бит требуется профиль ICC документа.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>У некоторых слоёв заливки нет видимых пикселей CMYK. Продолжить экспорт?
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>Кандидат PDF/X-1a (требуется ручная проверка)</translation>
     </message>
@@ -14823,6 +15271,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} уже существует и будет заменён. Продолжить?</translation>
+    </message>
+    <message>
         <source>Canvas composite is not available.</source>
         <translation>Композит холста недоступен.</translation>
     </message>
@@ -14993,8 +15445,12 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>Нет векторных объектов, совместимых с экспортом в SVG.</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>При текущем экспорте в SVG пропускаются группы, размещение слоёв, включённые маски, неподдерживаемые режимы смешивания и динамические фильтры.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>При текущем экспорте в SVG пропускаются группы, размещение слоёв, включённые маски, обтравочные маски, неподдерживаемые режимы смешивания и динамические фильтры.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>Файлы CLIP STUDIO PAINT (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15669,8 +16125,8 @@ Operation: {operation}
         <translation>Применить значения</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>Применяйте значения до генерации или изменения слоёв. Применяются только опубликованные параметры.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>При генерации опубликованные параметры применяются автоматически. Нажмите «Применить значения», чтобы сохранить изменения узлов в этом слое.</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -21434,7 +21890,290 @@ Do you want to save them?</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>Не удалось записать {path}</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>Восстановлен {name} из аварезервной копии. Сохранить, чтобы сохранить восстановленные изменения.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Заменить</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Сохранить как</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>Сохранение не удалось</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>Сохранить проект</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>Возможно, исходный файл был изменён после этого автосохранения.</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} уже существует и будет заменён. Продолжить?</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>Для вывода CMYK с глубиной 16 бит требуется профиль ICC документа.</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>Для страницы PDF/X в RGB требуется профиль ICC RGB.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>Не удалось преобразовать эту страницу с выбранными профилями ICC.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>У некоторых слоёв заливки нет видимых пикселей CMYK. Продолжить экспорт?
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>Не удалось создать слой заливки.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>Не удалось обновить слой заливки.</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>Прерванное сохранение</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>Найден файл, который мог остаться после прерванного сохранения этого документа.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>Удалить файл прерванного сохранения «{file_name}»? Это действие не удастся отменить.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>Не удалось проверить файл прерванного сохранения «{file_name}». Файл оставлен на месте.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>Не удалось сохранить копию «{file_name}». Файл прерванного сохранения оставлен на месте.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>Не удалось удалить файл прерванного сохранения «{file_name}».</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>Проект LoomStroke (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>Возможно, исходный файл был изменён после этого автосохранения.</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (среднее усилие)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>Образец одежды</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>Предпочитать ту же одежду</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>Добавить точный образец</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>Прозрачный фон</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>Наложение по глубине</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>Обрезать по глубине</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>Повторять узор</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>Сила рельефа</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>Перспектива глубины</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>Для наложения по глубине требуется растровый слой RGB в целых координатах без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>Выберите слой высоты перед использованием наложения по глубине.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>Поверхность глубины</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>Создать слой рисования по глубине</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>Рисовать по поверхности глубины</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>Создан слой рисования, связанный с источником глубины.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>Слой связан с поверхностью глубины для рисования.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>Связь слоя с поверхностью глубины снята.</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>Инвертировать выделение</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>Назначить источник глубины</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>Активный слой назначен источником глубины.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>Выберите слой, который будет источником глубины.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>Слой высоты отсутствует на этой странице.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>Слой высоты должен быть растровым.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>Слой высоты должен быть размещён в целых пикселях без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>Выберите другой слой в качестве источника высоты.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>Деформация каркасом</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>Для деформации каркасом нужен растровый слой RGB с целочисленными координатами, без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>Рёбра каркаса не должны пересекаться или вырождаться.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>Каркас считывает пиксели за пределами исходного прямоугольника, переворачивает или сжимает часть выделения.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>Деформация ленты</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>Повернуть ось ленты на 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>Свернуть ленту в кольцо</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>Развернуть кольцо в ленту</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>Для ленточной и полярной деформации нужен растровый слой RGB с целочисленными координатами, без поворота и масштабирования.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>Лента образует складку или накладывается сама на себя.</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Позы из Cascadeur в реальном времени</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Ожидание Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Получение позы из Cascadeur</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Соединение с Cascadeur приостановлено</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Не удалось запустить приём поз из Cascadeur.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>Манекен для рисования изменился. Откройте окно предпросмотра Cascadeur заново.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>В Cascadeur поставьте персонажа в Т-позу и запустите команду LoomStroke Live Pose.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Не удалось отобразить позу из Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Не удалось применить позу из Cascadeur.</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>Тип бумаги</translation>
@@ -23136,8 +23875,8 @@ Operation: {operation}
         <translation>Применить значения</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>Применяйте значения до генерации или изменения слоёв. Применяются только опубликованные параметры.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>При генерации опубликованные параметры применяются автоматически. Нажмите «Применить значения», чтобы сохранить изменения узлов в этом слое.</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -37150,8 +37889,8 @@ Click to show as panel</source>
         <translation>Часть тега для поиска подсказок</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>При текущем экспорте в SVG пропускаются группы, размещение слоёв, включённые маски, неподдерживаемые режимы смешивания и динамические фильтры.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>При текущем экспорте в SVG пропускаются группы, размещение слоёв, включённые маски, обтравочные маски, неподдерживаемые режимы смешивания и динамические фильтры.</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -37276,6 +38015,338 @@ Click to show as panel</source>
     <message>
         <source>{count} items</source>
         <translation>{count} items</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>Не удалось создать карту глубины из этого манекена.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>Создать слой карты глубины из этого манекена</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>При закрытии этого окна сохраняется последняя полученная поза.</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Адаптивное затемнение</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Адаптивное осветление</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>Один из входных слоёв эффекта AI недоступен на текущей странице.</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>Подготовка к восстановлению ещё не завершена.</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>Примените текущее преобразование перед сменой режима.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>Файлы CLIP STUDIO PAINT (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>Выберите растровый или векторный слой с содержимым.</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>Продлить окружающие контуры и цвета через область мазка</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>Не удалось создать слой размещения.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>Не удалось восстановить настройки эффекта AI.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>Снимите выделение перед преобразованием всего слоя.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Искажение</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>Смешивание по краям</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>Тип ластика</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>Свободное преобразование</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Цветовой контраст</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>Перо восстановления</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>Размер кисти восстановления или радиус выборки вне допустимого диапазона.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>Восстановление пока поддерживает только растровые слои RGB.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>Для восстановления нарисуйте допустимый мазок кистью.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>Для восстановления нужен видимый незаблокированный растровый слой.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>Для восстановления нужен растровый слой без преобразований.</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>Ластик-клячка</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>Исказить слой</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>Свободно преобразовать слой</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>Деформировать слой кистью пластики</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>Деформировать слой по сетке</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>Изменить перспективу слоя</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>Наклонить слой</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>Кисть пластики</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>Раздуть</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>Сжать</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>Сдвинуть</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>Сдвинуть влево</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>Размер кисти пластики</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>Сила пластики</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>Закрутить влево</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>Закрутить вправо</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>Локальный радиус</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>Сила локальной коррекции</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>Число делений сетки</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>Преобразование по сетке</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>На этом слое нет пригодного векторного контура.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>Число объектов</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>Интервал между объектами (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>Разместить объекты вдоль контура</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>Объекты вдоль контура: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>Объекты не помещаются на выбранном участке. Уменьшите их число или интервал.</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>Перспектива</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>Разместить объекты</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>Повторная обработка гладкости</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>Повернуть объекты по направлению контура</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>Радиус выборки</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>Сначала выберите векторный контур.</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>Наклон</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>Исходный слой</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>Остаётся чистым</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>Документ изменился. Результат восстановления отброшен.</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>Не удалось завершить штрих ластика.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>Не удалось применить результат восстановления. Исходные пиксели сохранены.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>Не удалось восстановить эту область.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>Мазок восстановления не пересекает редактируемую область.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>Мазок восстановления находится вне растрового слоя.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>Исходный слой эффекта AI отсутствует на текущей странице.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>Исходный шаблон эффекта AI больше не соответствует этой записи истории.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>Для этого преобразования нужен растровый слой RGB.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>Для этого преобразования нужна выделенная область на растровом слое RGB.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>Преобразовать слой</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>Отключите копии симметрии, чтобы использовать ластик-клячку.</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>Для ластика-клячки используйте редактируемый растровый слой RGB.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>Дождитесь завершения генерации в слое эффекта AI, прежде чем восстанавливать настройки.</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>Выберите имя файла с расширением {extension}.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>Не удалось экспортировать содержимое смарт-объекта. Выберите папку с правами записи и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>Не удалось заменить содержимое смарт-объекта. Выберите поддерживаемый PSD или PSB с исходным размером холста и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop не удалось обновить предпросмотр смарт-объекта. Убедитесь, что Photoshop доступен, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>Экспортировать содержимое смарт-объекта…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Документы Photoshop (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>Заменить содержимое смарт-объекта…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>Смарт-объект изменился, пока было открыто диалоговое окно. Выберите его заново и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>Заменить содержимое смарт-объекта</translation>
     </message>
 </context>
 <context>
@@ -38011,6 +39082,42 @@ Click to show as panel</source>
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Позы из Cascadeur в реальном времени</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Ожидание Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Получение позы из Cascadeur</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Соединение с Cascadeur приостановлено</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Не удалось запустить приём поз из Cascadeur.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>Манекен для рисования изменился. Откройте окно предпросмотра Cascadeur заново.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>В Cascadeur поставьте персонажа в Т-позу и запустите команду LoomStroke Live Pose.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Не удалось отобразить позу из Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Не удалось применить позу из Cascadeur.</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>Выберите другое имя для этой модели.</translation>
     </message>
@@ -38502,6 +39609,18 @@ Click to show as panel</source>
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>Не удалось создать карту глубины из этого манекена.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>Создать слой карты глубины из этого манекена</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>При закрытии этого окна сохраняется последняя полученная поза.</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -38512,6 +39631,14 @@ Click to show as panel</source>
     <message>
         <source>Export OpenPose</source>
         <translation>Экспорт OpenPose</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>Не удалось создать карту глубины из этого манекена.</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>глубина</translation>
     </message>
 </context>
 <context>
@@ -38590,6 +39717,10 @@ Click to show as panel</source>
     <message>
         <source>Delete selected pose preset?</source>
         <translation>Удалить выбранный пресет позы?</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>Применить позу</translation>
     </message>
 </context>
 <context>
@@ -38703,6 +39834,26 @@ Click to show as panel</source>
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (среднее усилие)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>Образец одежды</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>Предпочитать ту же одежду</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>Добавить точный образец</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>Прозрачный фон</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;Новый слой&gt;</translation>
@@ -39238,6 +40389,190 @@ Click to show as panel</source>
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>Чтобы использовать инструмент живописи, отключите симметричные копии.</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>Подготовка к восстановлению ещё не завершена.</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>Кисти</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>Продлить окружающие контуры и цвета через область мазка</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>Смешивание по краям</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>Перо восстановления</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>Размер кисти восстановления или радиус выборки вне допустимого диапазона.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>Восстановление пока поддерживает только растровые слои RGB.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>Для восстановления нарисуйте допустимый мазок кистью.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>Для восстановления нужен видимый незаблокированный растровый слой.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>Для восстановления нужен растровый слой без преобразований.</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>Радиус выборки</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>Документ изменился. Результат восстановления отброшен.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>Не удалось применить результат восстановления. Исходные пиксели сохранены.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>Не удалось восстановить эту область.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>Мазок восстановления не пересекает редактируемую область.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>Мазок восстановления находится вне растрового слоя.</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>Выберите растровый или векторный слой с содержимым.</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>Контур</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>Не удалось создать слой размещения.</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>Расстояние от пути (пиксели)</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>Перетащите маркеры начала и конца вдоль контура.</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>Конец (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>На этом слое нет пригодного векторного контура.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>Число объектов</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>Интервал между объектами (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>Разместить объекты вдоль контура</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>Объекты вдоль контура: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>Объекты не помещаются на выбранном участке. Уменьшите их число или интервал.</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>Разместить объекты</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>Перевернуть направление</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>Повернуть объекты по направлению контура</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>Сначала выберите векторный контур.</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>Исходный слой</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>Начало (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>Переменить начало и конец</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>Не удалось обновить слой AI Effect.</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>Предпочитать ту же одежду</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>Добавить точный образец</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Ничего</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>Сила референса</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
     </message>
 </context>
 </TS>

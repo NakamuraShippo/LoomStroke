@@ -21,10 +21,14 @@ import aiohttp
 from PySide6.QtCore import QObject, Signal
 
 from ...platform import AsyncManager
+from ...platform.http_response_limits import read_response_bytes
 from ...platform.settings_schema import DEFAULT_COMFYUI_URL
 from .progress_router import _ProgressCapacity, _ProgressRouter, _ProgressRoutingError
 
 logger = logging.getLogger(__name__)
+# The /view endpoint also serves GLB files. Match the document's 3D scene
+# limit and accommodate the decoded size of large, high-bit-depth images.
+_VIEW_BODY_MAX_BYTES = 256 * 1024 * 1024
 
 
 @dataclass
@@ -452,7 +456,10 @@ class AsyncComfyUIConnection(QObject):
         data.add_field("overwrite", str(overwrite).lower())
 
         response = await self.async_manager.post(url, data=data)
-        result = await response.json()
+        try:
+            result = await response.json()
+        finally:
+            response.close()
 
         filename = result.get("filename") or result.get("name") or path.name
         subfolder = result.get("subfolder") or ""
@@ -466,7 +473,9 @@ class AsyncComfyUIConnection(QObject):
             return f"{subfolder}/{filename}"
         return filename
 
-    async def upload_image_bytes(self, png_bytes: bytes, filename: str, subfolder: str = "") -> str:
+    async def upload_image_bytes(
+        self, png_bytes: bytes, filename: str, subfolder: str = "", *, overwrite: bool = True
+    ) -> str:
         """Upload raw bytes to ComfyUI's ``/upload/image`` endpoint.
 
         Same wire format as :meth:`upload_image` (``multipart/form-data``
@@ -490,6 +499,9 @@ class AsyncComfyUIConnection(QObject):
                 silently fall back to a different file (dogfood symptom:
                 "入力レイヤーの内容をComfyUIに送信していない" — the content
                 never reached the node because the path was wrong).
+            overwrite: Allow replacing an existing file. Pass False for
+                queued slot uploads so ComfyUI can reuse identical files
+                or return a different name for a collision.
 
         Returns:
             The server-echoed filename, possibly prefixed with
@@ -499,12 +511,15 @@ class AsyncComfyUIConnection(QObject):
 
         data = aiohttp.FormData()
         data.add_field("image", png_bytes, filename=filename, content_type="image/png")
-        data.add_field("overwrite", "true")
+        data.add_field("overwrite", "true" if overwrite else "false")
         if subfolder:
             data.add_field("subfolder", subfolder)
 
         response = await self.async_manager.post(url, data=data)
-        result = await response.json()
+        try:
+            result = await response.json()
+        finally:
+            response.close()
 
         echoed_filename = result.get("filename") or result.get("name") or filename
         echoed_subfolder = result.get("subfolder") or ""
@@ -533,12 +548,16 @@ class AsyncComfyUIConnection(QObject):
 
         url = f"{self.base_url}/view"
         response = await self.async_manager.get(url, params=params)
-        return await response.read()
+        try:
+            return await read_response_bytes(response, _VIEW_BODY_MAX_BYTES)
+        finally:
+            response.close()
 
     async def interrupt(self) -> None:
         """Interrupt current execution."""
         url = f"{self.base_url}/interrupt"
-        await self.async_manager.post(url)
+        response = await self.async_manager.post(url)
+        response.close()
         logger.info("Execution interrupted")
 
     async def get_embeddings(self) -> list[str]:

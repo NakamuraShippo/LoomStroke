@@ -12,6 +12,17 @@ from .native_cmyk_tiff_writer import NativeCmykTiffWriter
 class NativeCmykPrintOutput:
     @staticmethod
     def write(pixels, destination, *, profile, dpi, intent, black_point_compensation):
+        inks = NativeCmykPrintOutput.plate_values(
+            pixels,
+            profile=profile,
+            intent=intent,
+            black_point_compensation=black_point_compensation,
+        )
+        return NativeCmykTiffWriter.write(destination, inks, profile=profile, dpi=dpi)
+
+    @staticmethod
+    def plate_values(pixels, *, profile, intent, black_point_compensation):
+        """Flatten alpha over zero-ink paper and convert directly between CMYK profiles."""
         maximum = np.iinfo(pixels.inks.dtype).max
         # White paper contains no ink. This is ink alpha flattening, not RGB separation.
         inks = np.empty_like(pixels.inks)
@@ -36,4 +47,4 @@ class NativeCmykPrintOutput:
             )
             source = Image.frombytes("CMYK", (inks.shape[1], inks.shape[0]), inks.tobytes())
             inks = np.asarray(ImageCms.applyTransform(source, transform))
-        return NativeCmykTiffWriter.write(destination, inks, profile=profile, dpi=dpi)
+        return inks

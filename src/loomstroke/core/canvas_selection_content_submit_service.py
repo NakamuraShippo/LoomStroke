@@ -6,6 +6,7 @@ from typing import Any
 
 from loomstroke.core.commands import Command
 
+from .canvas_history_clear_continuation import _HistoryClearContinuation
 from .command_layer_access import _resolve_target_layer
 from .raster_history_commit import RasterBackingState, record_raster_history
 
@@ -35,25 +36,29 @@ class CanvasSelectionContentSubmitService:
             if active_version is not None:
                 active.texture_version = active_version
 
-        grouped_transform = (
-            label == "Transform Selection"
-            and (
-                getattr(cmd, "projective_corners", None) is not None
-                or getattr(cmd, "mesh_points", None) is not None
-                or getattr(cmd, "liquify_raster", None) is not None
-                or getattr(cmd, "_backing_expansion", None) is not None
-            )
-            and not self._owner._in_transaction
-        )
+        owns_transaction = not self._owner._in_transaction
+        damage = None
 
-        def record() -> None:
-            if grouped_transform:
-                self._owner.begin_transaction(label)
-            try:
+        def record() -> bool | None:
+            nonlocal damage
+            if not owns_transaction:
                 self._owner._record_selection_command_history(cmd, label=label)
-            finally:
-                if grouped_transform:
-                    self._owner.end_transaction()
+                return None
+            owner = _HistoryClearContinuation(self._owner)
+            self._owner.begin_transaction(label)
+            try:
+                damage = self._owner._record_selection_command_history(cmd, label=label)
+                if not owner.is_current():
+                    return False
+                self._owner.end_transaction()
+            except Exception:
+                if owner.is_current():
+                    # The history guard restores the pending group. Do not
+                    # publish its partial patches through end_transaction().
+                    self._owner._in_transaction = False
+                    self._owner._transaction_label = ""
+                raise
+            return owner.is_current()
 
         if not record_raster_history(
             self._owner,
@@ -61,6 +66,8 @@ class CanvasSelectionContentSubmitService:
             restore,
         ):
             return False
-        if not grouped_transform:
+        if not owns_transaction:
             self._owner._recompose()
+        elif damage is not None:
+            self._owner._emit_layer_content_changed(*damage)
         return True

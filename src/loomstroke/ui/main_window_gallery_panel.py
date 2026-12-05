@@ -9,6 +9,10 @@ from typing import Any
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QDockWidget
 
+from ..app_ai_effect_history_restore import GalleryRestoreError, restore_ai_effect_history
+from ..plugins.ai_effect.gallery_bridge import extract_ai_effect_payload
+from .translations import translated_literal_domain
+
 logger = logging.getLogger(__name__)
 
 
@@ -99,9 +103,13 @@ class MainWindowGalleryPanelCoordinator:
             logger.warning("No event loop for regeneration")
 
     def restore_to_panel(self, history_store: Any, job_id: str) -> None:
-        """Handle Gallery Copy to Nodes button."""
+        """Restore generation settings to the panel that owns them."""
         record = history_store.get_record(job_id)
         if not record:
+            return
+        payload = extract_ai_effect_payload(record)
+        if payload is not None:
+            self._restore_ai_effect(payload)
             return
         provider = history_store.get_provider(record.service_id)
         if not provider:
@@ -123,3 +131,24 @@ class MainWindowGalleryPanelCoordinator:
                 panel_id = panel_id_map.get(record.service_id)
                 if panel_id:
                     self._window.set_panel_visible(panel_id, True)
+
+    def _restore_ai_effect(self, payload: dict[str, Any]) -> None:
+        window = self._window
+        host = window._host_api
+        pages = getattr(host, "pages", None)
+        page_id = pages.get_active_page_id() if pages is not None else None
+        try:
+            layer_id = restore_ai_effect_history(host, payload)
+        except GalleryRestoreError as error:
+            message = str(error)
+        except Exception:
+            logger.exception("Failed to restore AI Effect settings")
+            message = "Could not restore AI Effect settings."
+        else:
+            if pages is None or pages.get_active_page_id() == page_id:
+                host.canvas.set_active_layer(layer_id)
+                window.set_panel_visible("loomstroke.effect_panel.panel", True)
+            return
+        window.statusBar().showMessage(
+            translated_literal_domain("MainWindow", message, use_fallback=True), 6000
+        )

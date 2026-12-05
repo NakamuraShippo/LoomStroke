@@ -10,7 +10,11 @@ import logging
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from PySide6.QtCore import QObject
+from shiboken6 import isValid
+
 from loomstroke.core.generation_record import GenerationRecord
+from loomstroke.platform.async_task_owner import AsyncTaskOwner
 
 if TYPE_CHECKING:
     from .extended_service import ExtendedComfyUIService
@@ -28,7 +32,10 @@ class ComfyUIGenerationProvider:
         panel: ComfyUIMainPanel | None = None,
     ) -> None:
         self._service = service
-        self._panel = panel
+        self._panel: ComfyUIMainPanel | None = None
+        self._panel_tasks = AsyncTaskOwner()
+        if panel is not None:
+            self.set_panel(panel)
 
     # ------------------------------------------------------------------
     # Protocol properties
@@ -47,6 +54,12 @@ class ComfyUIGenerationProvider:
     # ------------------------------------------------------------------
 
     def set_panel(self, panel: ComfyUIMainPanel) -> None:
+        if self._panel is panel:
+            return
+        self._panel_tasks.cancel_owned_tasks()
+        self._panel_tasks = AsyncTaskOwner()
+        if isinstance(panel, QObject):
+            panel.destroyed.connect(self._panel_tasks.cancel_owned_tasks)
         self._panel = panel
 
     # ------------------------------------------------------------------
@@ -139,8 +152,13 @@ class ComfyUIGenerationProvider:
             workflow = WorkflowModel.from_json(workflow_model_data)
 
             # Re-apply seed modes if the panel is available
-            if self._panel and hasattr(self._panel, "_apply_seed_modes"):
-                self._panel._apply_seed_modes(workflow)
+            panel = self._panel
+            if (
+                panel is not None
+                and (not isinstance(panel, QObject) or isValid(panel))
+                and hasattr(panel, "_apply_seed_modes")
+            ):
+                panel._apply_seed_modes(workflow)
 
             job_id = await self._service.submit_workflow(workflow)
             return job_id
@@ -155,7 +173,8 @@ class ComfyUIGenerationProvider:
 
     def restore_to_panel(self, record: GenerationRecord) -> bool:
         """Restore snapshot parameters to the ComfyUI panel."""
-        if not self._panel:
+        panel = self._panel
+        if panel is None or (isinstance(panel, QObject) and not isValid(panel)):
             logger.warning("No panel attached for restore_to_panel")
             return False
 
@@ -166,38 +185,35 @@ class ComfyUIGenerationProvider:
             return False
 
         try:
-            import asyncio  # noqa: PLC0415
-
             from .workflow_model import WorkflowModel  # noqa: PLC0415
 
             workflow = WorkflowModel.from_json(workflow_model_data)
-            self._panel.current_workflow = workflow
+            panel.current_workflow = workflow
 
             # Update node tabs (async) - schedule on event loop
             seed_modes = snapshot.get("seed_modes", {})
 
             async def _apply() -> None:
                 try:
-                    await self._panel.update_node_tabs(workflow)
+                    await panel.update_node_tabs(workflow)
                     if (
                         seed_modes
-                        and hasattr(self._panel, "node_tabs")
-                        and self._panel.node_tabs
-                        and hasattr(self._panel.node_tabs, "set_seed_modes")
+                        and hasattr(panel, "node_tabs")
+                        and panel.node_tabs
+                        and hasattr(panel.node_tabs, "set_seed_modes")
                     ):
-                        self._panel.node_tabs.set_seed_modes(seed_modes)
+                        panel.node_tabs.set_seed_modes(seed_modes)
                 except Exception:
                     logger.exception("Failed to update node tabs during restore")
 
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(_apply())  # noqa: RUF006
+                self._panel_tasks.create_owned_task(_apply(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop for restore_to_panel")
 
             # Switch to Workflow Nodes tab
-            if hasattr(self._panel, "content_tabs"):
-                self._panel.content_tabs.setCurrentIndex(0)
+            if hasattr(panel, "content_tabs"):
+                panel.content_tabs.setCurrentIndex(0)
 
             return True
 

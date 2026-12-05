@@ -80,9 +80,44 @@ def build_media_stroke(canvas, layer, command):
         node.mask_enabled and node.layer_mask is not None
         for node in raster_ancestors(canvas, layer)
     )
-    if selection is not None or masked:
+    from .depth_surface import resolve_linked_depth_field  # noqa: PLC0415
+
+    depth_field = resolve_linked_depth_field(canvas, layer, canvas.get_canvas_size())
+    if selection is not None or masked or depth_field is not None:
         geometry = RasterEditGeometry.capture(layer)
-        stroke.set_coverage(lambda rect: edit_coverage(canvas, layer, geometry, rect, selection))
+        depth_ref_holder: list[float | None] = [None]
+        if depth_field is not None and command.points:
+            px, py = float(command.points[0][0]), float(command.points[0][1])
+            depth_ref_holder[0] = depth_field.height_at(px, py)
+        stroke._depth_field = depth_field
+        stroke._depth_ref_holder = depth_ref_holder
+
+        def _coverage(rect):
+            base = (
+                edit_coverage(canvas, layer, geometry, rect, selection)
+                if (selection is not None or masked)
+                else None
+            )
+            if depth_field is None:
+                return base
+            doc_rect = (
+                rect.x() + int(layer.offset_x),
+                rect.y() + int(layer.offset_y),
+                rect.width(),
+                rect.height(),
+            )
+            ref_h = depth_ref_holder[0]
+            if ref_h is None:
+                import numpy as np  # noqa: PLC0415
+
+                return np.zeros((rect.height(), rect.width()), dtype=np.uint8)
+            band = depth_field.depth_band_mask(ref_h, doc_rect)
+            depth_cov = (band * 255.0 + 0.5).astype("uint8")
+            if base is None:
+                return depth_cov
+            return ((base.astype("uint16") * depth_cov + 127) // 255).astype("uint8")
+
+        stroke.set_coverage(_coverage)
     return stroke
 
 
@@ -185,8 +220,22 @@ class PaintToolSession:
         pending, stroke = self.pending, self.stroke
         origins = set()
         ox, oy = self.origin
+        depth_field = getattr(stroke, "_depth_field", None)
+        depth_ref_holder = getattr(stroke, "_depth_ref_holder", None)
         while pending and (deadline is None or perf_counter() < deadline):
             x, y, *contact = pending.popleft()
+            if depth_field is not None and depth_ref_holder is not None:
+                h = depth_field.height_at(float(x), float(y))
+                if depth_ref_holder[0] is None or (
+                    h is not None and abs(h - depth_ref_holder[0]) <= 0.045
+                ):
+                    depth_ref_holder[0] = h
+                if depth_ref_holder[0] is None:
+                    continue
+                sample = depth_field.sample_brush(float(x), float(y))
+                if sample is not None and contact:
+                    scaled_pressure = max(0.05, min(1.0, float(contact[0]) * sample.scale))
+                    contact = [scaled_pressure, *contact[1:]]
             # Eleven values end with the dab's own BGR colour.
             color = contact[6:] or None
             origins.update(stroke.dab(round(x) - ox, round(y) - oy, *contact[:6], color_bgr=color))

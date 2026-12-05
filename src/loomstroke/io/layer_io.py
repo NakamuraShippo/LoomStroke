@@ -15,13 +15,14 @@ import re
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Mapping, Sequence
+import zlib
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from io import BytesIO
 from numbers import Integral, Real
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, BinaryIO, cast
 from uuid import uuid4
 
 import numpy as np
@@ -30,8 +31,15 @@ from PIL import Image
 
 from loomstroke.core.native_cmyk.pixels import NativeCmykPixels
 
+from . import lstroke_paths
+from .bounded_zip import BoundedZipFile, read_zip_member, read_zip_prefix, validate_zip_entry
 from .file_io import ColorProfile, FileFormat, FileIO, ImageMetadata
-from .lstroke_archive_policy import LstrokeArchiveMemberPolicy, png_dimensions_from_header
+from .lstroke_archive_policy import (
+    DEFAULT_MAX_COMPRESSION_RATIO,
+    MAX_MANIFEST_BYTES,
+    LstrokeArchiveMemberPolicy,
+    png_dimensions_from_header,
+)
 from .native_cmyk_archive_codec import NativeCmykArchiveCodec
 
 logger = logging.getLogger(__name__)
@@ -95,7 +103,7 @@ except Exception:  # pragma: no cover - fallback when vector plugin is unavailab
 
 DOCUMENT_FORMAT = "LoomStrokeDocument"
 DOCUMENT_FORMAT_VERSION = "1.3.0"
-DOCUMENT_EXTENSION = ".lstroke"
+DOCUMENT_EXTENSION = lstroke_paths.DOCUMENT_EXTENSION
 MANIFEST_FILE = "manifest.json"
 LAYERS_DIR = "layers"
 THUMBNAILS_DIR = "thumbnails"
@@ -294,9 +302,7 @@ class LayerIO:
     def save_document_snapshot(self, path: Path | str, snapshot: DocumentSnapshot) -> bool:
         """Serialize the given document snapshot into a `.lstroke` archive."""
 
-        target = Path(path)
-        if target.suffix.lower() != DOCUMENT_EXTENSION:
-            target = target.with_suffix(DOCUMENT_EXTENSION)
+        target = lstroke_paths.document_save_path(path)
 
         metadata = snapshot.metadata
         metadata.format_version = DOCUMENT_FORMAT_VERSION
@@ -317,22 +323,32 @@ class LayerIO:
             manifest = self._create_manifest_for_pages(normalized_pages, metadata)
             NativeCmykArchiveCodec.write(temp_dir, normalized_pages, manifest)
             metadata.format_version = manifest["format_version"]
-            (temp_dir / MANIFEST_FILE).write_text(
-                json.dumps(manifest, indent=2),
-                encoding="utf-8",
+            manifest_bytes = json.dumps(manifest, indent=2).encode("utf-8")
+            if len(manifest_bytes) > MAX_MANIFEST_BYTES:
+                raise ValueError("LoomStroke manifest exceeds the save size limit")
+            # Embedded records can have long runs of uniform bytes. Store
+            # that manifest directly when deflate would exceed the read limit.
+            compressed_size = len(zlib.compress(manifest_bytes, wbits=-zlib.MAX_WBITS))
+            manifest_compression = (
+                zipfile.ZIP_STORED
+                if len(manifest_bytes) > compressed_size * DEFAULT_MAX_COMPRESSION_RATIO
+                else zipfile.ZIP_DEFLATED
             )
 
             # Write to a temporary file first, then atomically replace
             tmp_target = target.with_suffix(".lstroke.tmp")
             try:
                 with zipfile.ZipFile(tmp_target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr(
+                        MANIFEST_FILE, manifest_bytes, compress_type=manifest_compression
+                    )
                     for file_path in temp_dir.rglob("*"):
                         if file_path.is_file():
                             # PNGs are already compressed: store them as-is so
                             # the archive never double-deflates image data
                             # (double deflate is what pushed uniform 4K layers
                             # past the member compression-ratio policy).
-                            # Manifest/JSON/GLB keep ZIP_DEFLATED.
+                            # Other JSON/GLB members keep ZIP_DEFLATED.
                             compress_type = (
                                 zipfile.ZIP_STORED
                                 if file_path.suffix.lower() == ".png"
@@ -343,6 +359,8 @@ class LayerIO:
                                 file_path.relative_to(temp_dir),
                                 compress_type=compress_type,
                             )
+                with tmp_target.open("r+b") as temporary:
+                    os.fsync(temporary.fileno())
                 # Atomic replace — original file is safe until this succeeds
                 os.replace(tmp_target, target)
             except Exception:
@@ -396,7 +414,7 @@ class LayerIO:
 
         self._document_decode_bytes = 0
         try:
-            with zipfile.ZipFile(source, "r") as archive:
+            with self._open_read_archive(source) as archive:
                 self._validate_archive_limits(archive)
                 try:
                     # Bounded read: the manifest size cap was already checked
@@ -422,6 +440,25 @@ class LayerIO:
             self._document_decode_bytes = 0
 
         return DocumentSnapshot(metadata=metadata, pages=pages, page_thumbnail_pngs=thumbnails)
+
+    def _validate_recovery_pages(self, source: Path) -> None:
+        """Strictly decode each page using the same budget as lazy page loading."""
+        self._document_decode_bytes = 0
+        try:
+            with self._open_read_archive(source) as archive:
+                self._validate_archive_limits(archive)
+                manifest = self._read_validated_manifest(
+                    archive, validate_manifest=True, strict=True
+                )
+                metadata = self._metadata_from_manifest(manifest)
+                for page in self._iter_pages_from_manifest(
+                    manifest, archive, metadata, strict=True
+                ):
+                    NativeCmykArchiveCodec.attach(self, archive, manifest, [page])
+                    del page
+                    self._document_decode_bytes = 0
+        finally:
+            self._document_decode_bytes = 0
 
     # ------------------------------------------------------------------
     # Manifest helpers
@@ -789,7 +826,10 @@ class LayerIO:
                 raw_scene_3d = entry.get("scene_3d")
                 if isinstance(raw_scene_3d, Mapping):
                     scene_3d = dict(raw_scene_3d)
-                    scene_path = raw_scene_3d.get("path")
+                    # Only runtime-created data may name a local file for the writer.
+                    scene_3d.pop("local_path", None)
+                    scene_3d.pop("source_path", None)
+                    scene_path = scene_3d.get("path")
                     if isinstance(scene_path, str) and scene_path:
                         try:
                             scene_3d = self._read_scene_3d_from_archive(archive, scene_path)
@@ -845,7 +885,7 @@ class LayerIO:
             )
         return snapshots
 
-    def _pages_from_manifest(  # noqa: PLR0912, PLR0915
+    def _pages_from_manifest(
         self,
         manifest: Mapping[str, Any],
         archive: zipfile.ZipFile,
@@ -853,39 +893,49 @@ class LayerIO:
         *,
         strict: bool,
     ) -> list[PageSnapshot]:
+        return list(self._iter_pages_from_manifest(manifest, archive, metadata, strict=strict))
+
+    def _iter_pages_from_manifest(
+        self,
+        manifest: Mapping[str, Any],
+        archive: zipfile.ZipFile,
+        metadata: DocumentMetadata,
+        *,
+        strict: bool,
+    ) -> Iterator[PageSnapshot]:
         raw_pages = manifest.get("pages")
         if isinstance(raw_pages, list) and raw_pages:
             legacy_layers = manifest.get("layers")
             if strict and isinstance(legacy_layers, list):
                 self._validate_legacy_mirror(legacy_layers, raw_pages)
 
-            pages: list[PageSnapshot] = []
+            found = False
             seen: set[str] = set()
             for idx, entry in enumerate(raw_pages):
                 page = self._page_snapshot_from_entry(entry, idx, archive, seen=seen, strict=strict)
                 if page is not None:
-                    pages.append(page)
+                    found = True
+                    yield page
+                    del page
 
-            if strict and not pages:
+            if strict and not found:
                 raise ValueError("manifest.pages is empty or invalid")
-            return pages
+            return
 
         legacy_layers = manifest.get("layers")
         if not isinstance(legacy_layers, list):
             if strict:
                 raise ValueError("manifest.pages missing and manifest.layers invalid")
-            return []
+            return
 
         layers = self._layers_from_manifest(manifest, archive, strict=strict)
-        return [
-            PageSnapshot(
-                id="p_0001",
-                name="Page 1",
-                index=0,
-                layers=layers,
-                canvas=self._canvas_from_metadata(metadata),
-            )
-        ]
+        yield PageSnapshot(
+            id="p_0001",
+            name="Page 1",
+            index=0,
+            layers=layers,
+            canvas=self._canvas_from_metadata(metadata),
+        )
 
     def _page_snapshot_from_entry(
         self,
@@ -976,7 +1026,7 @@ class LayerIO:
     # CT-08 V1: lazy page directory + single-page decode.
     def read_page_directory(
         self,
-        path: Path | str,
+        path: Path | str | BinaryIO,
         *,
         validate_manifest: bool = True,
         strict: bool = True,
@@ -988,73 +1038,67 @@ class LayerIO:
         manifests surface as one synthetic ``p_0001`` entry, mirroring
         ``load_document_snapshot``.
         """
-        source = Path(path)
-        if not source.exists():
-            raise FileNotFoundError(f"document not found: {source}")
-        with zipfile.ZipFile(source, "r") as archive:
-            self._validate_archive_limits(archive)
-            manifest = self._read_validated_manifest(
+        with self._open_page_archive(path) as archive:
+            return self._read_page_directory(
                 archive, validate_manifest=validate_manifest, strict=strict
             )
-            metadata = self._metadata_from_manifest(manifest)
-            from .lstroke_mask_recovery import missing_mask_count  # noqa: PLC0415
 
-            metadata.missing_mask_count = missing_mask_count(self, archive, manifest)
-            entries: list[PageDirectoryEntry] = []
-            raw_pages = manifest.get("pages")
-            if isinstance(raw_pages, list) and raw_pages:
-                seen: set[str] = set()
-                for idx, entry in enumerate(raw_pages):
-                    directory_entry = self._directory_entry_from_manifest(
-                        entry, idx, seen=seen, strict=strict
-                    )
-                    if directory_entry is not None:
-                        entries.append(directory_entry)
-                if strict and not entries:
-                    raise ValueError("manifest.pages is empty or invalid")
-            elif isinstance(manifest.get("layers"), list):
-                entries.append(
-                    PageDirectoryEntry(
-                        page_id="p_0001",
-                        index=0,
-                        name="Page 1",
-                        canvas=self._canvas_from_metadata(metadata),
-                        metadata=None,
-                        view_state=None,
-                        layer_count=len(manifest["layers"]),
-                        thumbnail_member=None,
-                    )
+    def _read_page_directory(
+        self, archive: zipfile.ZipFile, *, validate_manifest: bool, strict: bool
+    ) -> tuple[DocumentMetadata, list[PageDirectoryEntry]]:
+        self._validate_archive_limits(archive)
+        manifest = self._read_validated_manifest(
+            archive, validate_manifest=validate_manifest, strict=strict
+        )
+        metadata = self._metadata_from_manifest(manifest)
+        from .lstroke_mask_recovery import missing_mask_count  # noqa: PLC0415
+
+        metadata.missing_mask_count = missing_mask_count(self, archive, manifest)
+        entries: list[PageDirectoryEntry] = []
+        raw_pages = manifest.get("pages")
+        if isinstance(raw_pages, list) and raw_pages:
+            seen: set[str] = set()
+            for idx, entry in enumerate(raw_pages):
+                directory_entry = self._directory_entry_from_manifest(
+                    entry, idx, seen=seen, strict=strict
                 )
-            elif strict:
-                raise ValueError("manifest.pages missing and manifest.layers invalid")
+                if directory_entry is not None:
+                    entries.append(directory_entry)
+            if strict and not entries:
+                raise ValueError("manifest.pages is empty or invalid")
+        elif isinstance(manifest.get("layers"), list):
+            entries.append(
+                PageDirectoryEntry(
+                    page_id="p_0001",
+                    index=0,
+                    name="Page 1",
+                    canvas=self._canvas_from_metadata(metadata),
+                    metadata=None,
+                    view_state=None,
+                    layer_count=len(manifest["layers"]),
+                    thumbnail_member=None,
+                )
+            )
+        elif strict:
+            raise ValueError("manifest.pages missing and manifest.layers invalid")
         return metadata, entries
 
     def read_page_thumbnail_pngs(
-        self, path: Path | str, *, strict: bool = True
+        self, path: Path | str | BinaryIO, *, strict: bool = True
     ) -> dict[str, bytes]:
         """Saved page thumbnails by page id, without decoding any layer
         (CT-08 V2 lazy open)."""
-        source = Path(path)
-        if not source.exists():
-            raise FileNotFoundError(f"document not found: {source}")
-        _metadata, entries = self.read_page_directory(source, strict=strict)
-        thumbnails: dict[str, bytes] = {}
-        with zipfile.ZipFile(source, "r") as archive:
-            for entry in entries:
-                if not entry.thumbnail_member:
-                    continue
-                try:
-                    member = self._normalize_archive_path(entry.thumbnail_member)
-                    payload = archive.read(member)
-                except (KeyError, OSError, ValueError, zipfile.BadZipFile):
-                    continue
-                if payload:
-                    thumbnails[entry.page_id] = payload
-        return thumbnails
+        with self._open_page_archive(path) as archive:
+            _metadata, entries = self._read_page_directory(
+                archive, validate_manifest=True, strict=strict
+            )
+            return self._read_thumbnail_members(
+                archive, ((entry.page_id, entry.thumbnail_member) for entry in entries)
+            )
 
     def load_single_page_snapshot(
         self,
-        path: Path | str,
+        path: Path | str | BinaryIO,
         page_id: str,
         *,
         strict: bool = True,
@@ -1066,12 +1110,9 @@ class LayerIO:
         the matching entry, and returns ``None`` when no page carries
         ``page_id``.
         """
-        source = Path(path)
-        if not source.exists():
-            raise FileNotFoundError(f"document not found: {source}")
         self._document_decode_bytes = 0
         try:
-            with zipfile.ZipFile(source, "r") as archive:
+            with self._open_page_archive(path) as archive:
                 self._validate_archive_limits(archive)
                 manifest = self._read_validated_manifest(
                     archive, validate_manifest=True, strict=strict
@@ -1105,25 +1146,30 @@ class LayerIO:
         finally:
             self._document_decode_bytes = 0
 
-    @staticmethod
     def _read_page_thumbnails(
-        archive: zipfile.ZipFile, pages: Sequence[PageSnapshot]
+        self, archive: zipfile.ZipFile, pages: Sequence[PageSnapshot]
     ) -> dict[str, bytes]:
-        """Saved page-thumbnail PNGs, best effort (a missing or broken
-        member falls back to the runtime placeholder, never fails the
-        load).  Member paths were already normalized by the page decode."""
+        return self._read_thumbnail_members(
+            archive, ((page.id, page.page_thumbnail) for page in pages)
+        )
+
+    def _read_thumbnail_members(
+        self, archive: zipfile.ZipFile, entries: Iterable[tuple[str, str | None]]
+    ) -> dict[str, bytes]:
+        """A missing or invalid thumbnail falls back to the runtime placeholder."""
         thumbnails: dict[str, bytes] = {}
-        for page in pages:
-            member = page.page_thumbnail
+        for page_id, member in entries:
             if not member:
                 continue
             try:
-                payload = archive.read(member)
-            except (KeyError, OSError, zipfile.BadZipFile):
+                safe_path = self._normalize_archive_path(member)
+                self._validate_image_member_limits(archive, safe_path)
+                payload = read_zip_member(archive, safe_path, max_bytes=self._MAX_LAYER_IMAGE_BYTES)
+            except (KeyError, OSError, ValueError, zipfile.BadZipFile):
                 logger.debug("page thumbnail member unreadable: %s", member)
                 continue
             if payload:
-                thumbnails[page.id] = payload
+                thumbnails[page_id] = payload
         return thumbnails
 
     def _read_validated_manifest(
@@ -1359,6 +1405,16 @@ class LayerIO:
     _MAX_3D_SCENE_BYTES = 256 * 1024 * 1024
     _MAX_DOCUMENT_DECODE_BYTES = 1024 * 1024 * 1024
 
+    def _open_page_archive(self, path: Path | str | BinaryIO) -> BoundedZipFile:
+        if isinstance(path, (str, os.PathLike)):
+            path = Path(path)
+            if not path.exists():
+                raise FileNotFoundError(f"document not found: {path}")
+        return self._open_read_archive(path)
+
+    def _open_read_archive(self, path: Path | BinaryIO) -> BoundedZipFile:
+        return BoundedZipFile(path, max_read_bytes=self._MAX_ARCHIVE_UNCOMPRESSED_BYTES)
+
     def _validate_archive_limits(self, archive: zipfile.ZipFile) -> None:
         """Guard against ZIP bombs and malformed archives."""
         members = archive.infolist()
@@ -1372,15 +1428,15 @@ class LayerIO:
             max_document_decode_bytes=self._MAX_DOCUMENT_DECODE_BYTES,
         )
         total_uncompressed = 0
-        seen_members: set[str] = set()
+        seen_members: dict[str, zipfile.ZipInfo] = {}
         for info in members:
+            validate_zip_entry(info)
             safe_name = self._normalize_archive_path(info.filename)
             if safe_name in seen_members:
                 raise ValueError(f"Archive contains duplicate entry: {info.filename}")
-            seen_members.add(safe_name)
+            seen_members[safe_name] = info
 
             total_uncompressed += info.file_size
-            policy.validate_member(archive, info, safe_name)
             if safe_name == MANIFEST_FILE:
                 # Reject an oversized manifest before load ever reads it.
                 policy.validate_manifest_info(info)
@@ -1389,6 +1445,8 @@ class LayerIO:
                 f"Total uncompressed size ({total_uncompressed:,} bytes) exceeds limit "
                 f"({self._MAX_ARCHIVE_UNCOMPRESSED_BYTES:,} bytes)"
             )
+        for safe_name, info in seen_members.items():
+            policy.validate_member(archive, info, safe_name)
 
     def _validate_manifest(self, manifest: Mapping[str, Any], *, strict: bool) -> None:
         manifest = NativeCmykArchiveCodec.common_manifest(dict(manifest))
@@ -1546,7 +1604,7 @@ class LayerIO:
                 f"limit ({self._MAX_3D_SCENE_BYTES:,} bytes)"
             )
         self._record_document_decode_budget(safe_path, info.file_size)
-        data = archive.read(safe_path)
+        data = read_zip_member(archive, info, max_bytes=self._MAX_3D_SCENE_BYTES)
 
         from loomstroke.core.assets_3d import load_scene  # noqa: PLC0415
 
@@ -1832,6 +1890,8 @@ class LayerIO:
         return str(value)
 
     def _normalize_archive_path(self, relative_path: str) -> str:
+        if "\x00" in relative_path:
+            raise ValueError("NUL in archive path")
         normalized = relative_path.replace("\\", "/").strip()
         if not normalized:
             raise ValueError("empty path")
@@ -1871,7 +1931,7 @@ class LayerIO:
         width, height = self._validate_image_member_limits(archive, safe_path)
         self._record_document_decode_budget(safe_path, width * height * 4)
         try:
-            data = archive.read(safe_path)
+            data = read_zip_member(archive, safe_path, max_bytes=self._MAX_LAYER_IMAGE_BYTES)
         except KeyError as exc:
             raise ValueError(f"layer image '{safe_path}' missing from archive") from exc
 
@@ -1896,8 +1956,7 @@ class LayerIO:
                 f"limit ({self._MAX_LAYER_IMAGE_BYTES:,} bytes)"
             )
 
-        with archive.open(info, "r") as handle:
-            header = handle.read(33)
+        header = read_zip_prefix(archive, info, 33)
         width, height = self._png_dimensions_from_header(header, safe_path)
         pixels = width * height
         decoded_bytes = pixels * 4

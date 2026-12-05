@@ -1,31 +1,29 @@
 """
-Enhanced plugin loader with validation and sandboxing.
-
-Per Master.md PR#11 specifications, provides safe plugin loading.
+Plugin loader for trusted Python packages and explicitly configured developer hosts.
 """
 
 from __future__ import annotations
 
 import ast
 import builtins as py_builtins
-import importlib.abc
 import importlib.util
 import keyword
 import logging
 import os
 import re
 import shutil
-import stat
 import sys
 import tempfile
 import uuid
 import zipfile
 from contextlib import suppress
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from ...platform.user_dirs import plugin_data_root
 from .base import PluginBase
+from .package_files import copy_package
 from .validator import (
     CompatibilityChecker,
     PluginManifest,
@@ -35,7 +33,7 @@ from .validator import (
 
 logger = logging.getLogger(__name__)
 _MANAGED_PACKAGE_DIRECTORY = re.compile(
-    r"\..+\.(?:backup|install_staging|rollback_staging)\.[0-9a-f]{32}"
+    r"\..+\.(?:backup|install_staging|rollback_staging|remove_staging)\.[0-9a-f]{32}"
 )
 
 
@@ -45,42 +43,16 @@ class PluginLoadError(Exception):
     pass
 
 
-class _PluginImportGuard(importlib.abc.MetaPathFinder):
-    """
-    Meta path finder that blocks import of dangerous modules during plugin execution.
-    """
-
-    def __init__(self) -> None:
-        self._blocked_roots: set[str] = set()
-
-    def set_blocked_roots(self, blocked_roots: set[str]) -> None:
-        self._blocked_roots = set(blocked_roots)
-
-    def find_spec(
-        self,
-        fullname: str,
-        path: list[str] | None,
-        target: Any | None = None,
-    ) -> Any | None:
-        root = fullname.split(".", 1)[0]
-        if root in self._blocked_roots:
-            raise PluginLoadError(f"Import blocked by plugin runtime policy: {fullname}")
-        return None
-
-
 class PluginLoader:
-    """
-    Safe plugin loader with validation and sandboxing.
-
-    Validates plugins before loading and provides
-    isolation between plugins.
-    """
+    """Validate packages before running trusted code inside the host process."""
 
     def __init__(
         self,
         host_version: str = "1.0.0",
         plugins_dir: Path | None = None,
         trusted_keys: list[str] | None = None,
+        *,
+        require_signature: bool = False,
     ):
         """
         Initialize plugin loader.
@@ -89,6 +61,7 @@ class PluginLoader:
             host_version: Current host/engine version
             plugins_dir: Directory containing plugins
             trusted_keys: List of trusted signing keys
+            require_signature: Reject unsigned directories in addition to unsigned ZIPs
         """
         self.host_version = host_version
         self.plugins_dir = plugins_dir or plugin_data_root()
@@ -97,9 +70,9 @@ class PluginLoader:
         self.compatibility_checker = CompatibilityChecker()
         self.loaded_plugins: dict[str, PluginBase] = {}
         self.plugin_manifests: dict[str, PluginManifest] = {}
-        self._plugin_import_blocks: dict[str, set[str]] = {}
-        self._import_guard = _PluginImportGuard()
-        self._import_guard_active = False
+        self._require_signature = require_signature
+        self._package_sources: dict[str, Path] = {}
+        self._runtime_roots: dict[str, Path] = {}
         self._always_blocked_imports = frozenset(
             {
                 "ctypes",
@@ -157,7 +130,9 @@ class PluginLoader:
         backups = [
             entry
             for entry in self.plugins_dir.iterdir()
-            if entry.is_dir() and entry.name.startswith(backup_prefix)
+            if entry.is_dir()
+            and entry.name.startswith(backup_prefix)
+            and _MANAGED_PACKAGE_DIRECTORY.fullmatch(entry.name)
         ]
         backups.sort(key=lambda entry: entry.stat().st_mtime, reverse=True)
         return backups
@@ -215,7 +190,13 @@ class PluginLoader:
 
         return discovered
 
-    def load_from_source(self, source: Path | str) -> tuple[Path, PluginManifest]:
+    def load_from_source(
+        self,
+        source: Path | str,
+        *,
+        expected_manifest: PluginManifest | None = None,
+        refuse_replacement: bool = False,
+    ) -> tuple[Path, PluginManifest]:
         """
         Prepare a plugin package from a file-system source.
 
@@ -230,12 +211,18 @@ class PluginLoader:
             if not (source_path / "plugin.toml").exists():
                 raise PluginLoadError(f"Missing plugin.toml in directory: {source_path}")
             manifest = PluginManifest.from_toml(source_path / "plugin.toml")
+            self._check_expected_manifest(manifest, expected_manifest)
             return source_path, manifest
 
         if source_path.is_file():
             if source_path.suffix.lower() != ".zip":
                 raise PluginLoadError(f"Unsupported plugin source type: {source_path}")
-            return self._install_from_zip(source_path)
+            installed, manifest, _ = self.install_from_source(
+                source_path,
+                expected_manifest=expected_manifest,
+                refuse_replacement=refuse_replacement,
+            )
+            return installed, manifest
 
         raise PluginLoadError(f"Plugin source not found: {source_path}")
 
@@ -280,32 +267,13 @@ class PluginLoader:
 
         raise PluginLoadError(f"Plugin source not found: {source_path}")
 
-    def _install_from_zip(self, zip_path: Path) -> tuple[Path, PluginManifest]:
-        staging_root = Path(
-            tempfile.mkdtemp(prefix="loomstroke_plugin_zip_", dir=str(self.plugins_dir))
-        )
-        try:
-            extracted_root = self._extract_zip(zip_path, staging_root)
-            manifest_path = self._find_plugin_manifest(extracted_root)
-            manifest = PluginManifest.from_toml(manifest_path)
-            plugin_path = manifest_path.parent
-
-            result, msg = self.validate_plugin(plugin_path, require_signature=True)
-            if result != ValidationResult.VALID:
-                raise PluginLoadError(f"Plugin validation failed: {msg}")
-
-            installed_path, _ = self._install_plugin_path(plugin_path, manifest.id)
-            return installed_path, manifest
-        except Exception as e:
-            raise PluginLoadError(f"Failed to install plugin from zip: {e}") from e
-        finally:
-            shutil.rmtree(staging_root, ignore_errors=True)
-
     def install_from_source(
         self,
         source: Path | str,
         *,
         keep_backup: bool = False,
+        expected_manifest: PluginManifest | None = None,
+        refuse_replacement: bool = False,
     ) -> tuple[Path, PluginManifest, Path | None]:
         source_path = Path(source).expanduser()
         if source_path.is_dir():
@@ -313,9 +281,31 @@ class PluginLoader:
             if not manifest_path.exists():
                 raise PluginLoadError(f"Missing plugin.toml in directory: {source_path}")
             manifest = PluginManifest.from_toml(manifest_path)
+            self._check_expected_manifest(manifest, expected_manifest)
             result, msg = self.validate_plugin(source_path)
             if result != ValidationResult.VALID:
                 raise PluginLoadError(f"Plugin validation failed: {msg}")
+            if self._require_signature and keep_backup:
+                with tempfile.TemporaryDirectory(
+                    prefix=".loomstroke-plugin-install-", dir=self.plugins_dir.parent
+                ) as directory:
+                    staging = Path(directory)
+                    if staging.is_relative_to(source_path.resolve()):
+                        raise PluginLoadError("The plugin folder cannot contain its staging copy")
+                    copy_package(source_path, staging)
+                    self._check_expected_manifest(
+                        PluginManifest.from_toml(staging / "plugin.toml"), manifest
+                    )
+                    result, msg = self.validate_plugin(staging)
+                    if result != ValidationResult.VALID:
+                        raise PluginLoadError(f"Plugin staging copy failed validation: {msg}")
+                    installed_path, backup_path = self._install_plugin_path(
+                        staging,
+                        manifest.id,
+                        keep_backup=True,
+                        refuse_replacement=refuse_replacement,
+                    )
+                    return installed_path, manifest, backup_path
             return source_path, manifest, None
 
         if source_path.is_file():
@@ -329,6 +319,7 @@ class PluginLoader:
                 manifest_path = self._find_plugin_manifest(extracted_root)
                 manifest = PluginManifest.from_toml(manifest_path)
                 plugin_path = manifest_path.parent
+                self._check_expected_manifest(manifest, expected_manifest)
                 result, msg = self.validate_plugin(plugin_path, require_signature=True)
                 if result != ValidationResult.VALID:
                     raise PluginLoadError(f"Plugin validation failed: {msg}")
@@ -336,6 +327,7 @@ class PluginLoader:
                     plugin_path,
                     manifest.id,
                     keep_backup=keep_backup,
+                    refuse_replacement=refuse_replacement,
                 )
                 return installed_path, manifest, backup_path
             finally:
@@ -343,12 +335,24 @@ class PluginLoader:
 
         raise PluginLoadError(f"Plugin source not found: {source_path}")
 
+    @staticmethod
+    def _check_expected_manifest(manifest: PluginManifest, expected: PluginManifest | None) -> None:
+        # The signature also commits to the approved package's file bytes.
+        if expected is not None and expected != manifest:
+            raise PluginLoadError("Plugin package changed after approval. Select it again.")
+
     def _extract_zip(self, zip_path: Path, extract_root: Path) -> Path:
+        from ...io.bounded_zip import BoundedZipExtractor, validate_zip_entry  # noqa: PLC0415
+
         if not zipfile.is_zipfile(zip_path):
             raise PluginLoadError(f"Invalid zip file: {zip_path}")
 
         try:
-            with zipfile.ZipFile(zip_path, "r") as zf:
+            with BoundedZipExtractor(
+                zip_path,
+                max_read_bytes=self._zip_max_uncompressed_bytes,
+                max_member_bytes=self._zip_max_member_bytes,
+            ) as zf:
                 entries = zf.infolist()
                 if len(entries) > self._zip_max_members:
                     raise PluginLoadError(
@@ -360,7 +364,7 @@ class PluginLoader:
                 for info in entries:
                     member = info.filename
                     normalized_member = member.replace("\\", "/")
-                    if "\x00" in member or not normalized_member.strip():
+                    if not normalized_member.strip():
                         raise PluginLoadError(f"Zip contains unsafe path: {member}")
                     if (
                         os.path.splitdrive(member)[0]
@@ -394,9 +398,7 @@ class PluginLoader:
                             f"(max {self._zip_max_uncompressed_bytes})"
                         )
 
-                    mode = info.external_attr >> 16
-                    if stat.S_ISLNK(mode):
-                        raise PluginLoadError(f"Zip contains symlink entry: {member}")
+                    validate_zip_entry(info)
 
                 zf.extractall(extract_root)
         except Exception as e:
@@ -421,12 +423,16 @@ class PluginLoader:
         plugin_id: str,
         *,
         keep_backup: bool = False,
+        refuse_replacement: bool = False,
     ) -> tuple[Path, Path | None]:
         target = self.plugins_dir / plugin_id
         source_root = source_root.resolve()
         staging = target.parent / f".{plugin_id}.install_staging.{uuid.uuid4().hex}"
         backup = target.parent / f".{plugin_id}.backup.{uuid.uuid4().hex}"
         preserved_backup: Path | None = None
+
+        if refuse_replacement and (target.exists() or target.is_symlink()):
+            raise PluginLoadError(f"Plugin '{plugin_id}' is installed; use Update to replace it")
 
         try:
             # ZIP extraction and both destinations are on the same volume.
@@ -472,11 +478,14 @@ class PluginLoader:
         Returns:
             Tuple of (result, error_message)
         """
-        return self.validator.validate_plugin(
-            plugin_path,
-            check_signature=check_signature,
-            require_signature=require_signature,
-        )
+        try:
+            return self.validator.validate_plugin(
+                plugin_path,
+                check_signature=check_signature,
+                require_signature=require_signature or self._require_signature,
+            )
+        except (OSError, TypeError, ValueError, AttributeError) as exc:
+            return ValidationResult.INVALID_MANIFEST, str(exc)
 
     def load_plugin(
         self,
@@ -503,10 +512,13 @@ class PluginLoader:
             logger.info(f"Plugin {manifest.id} already loaded")
             return self.loaded_plugins[manifest.id]
 
-        # Validate first
-        result, error = self.validator.validate_plugin(plugin_path)
+        result, error = self.validate_plugin(plugin_path)
         if result != ValidationResult.VALID:
             raise PluginLoadError(f"Plugin validation failed: {error}")
+
+        self._check_expected_manifest(
+            PluginManifest.from_toml(plugin_path / "plugin.toml"), manifest
+        )
 
         # Check permissions
         result, error = self.validator.check_permissions(manifest, granted_permissions or {})
@@ -520,22 +532,41 @@ class PluginLoader:
         if warnings:
             logger.warning(f"Compatibility warnings for {manifest.id}: {warnings}")
 
-        # Load the plugin module
+        runtime_root = None
         try:
-            blocked_imports = self._get_blocked_imports(manifest)
-            self._register_import_policy(manifest.id, blocked_imports)
-            plugin_instance = self._load_plugin_module(plugin_path, manifest)
+            load_path = plugin_path
+            if manifest.signature:
+                resolved_source = plugin_path.resolve()
+                runtime_parent = self.plugins_dir.parent.resolve()
+                if runtime_parent.is_relative_to(resolved_source):
+                    raise PluginLoadError("The plugin folder cannot contain its runtime copy")
+                runtime_root = Path(
+                    tempfile.mkdtemp(prefix=".loomstroke-plugin-runtime-", dir=runtime_parent)
+                )
+                copy_package(plugin_path, runtime_root)
+                self._check_expected_manifest(
+                    PluginManifest.from_toml(runtime_root / "plugin.toml"), manifest
+                )
+                result, error = self.validate_plugin(runtime_root, require_signature=True)
+                if result != ValidationResult.VALID:
+                    raise PluginLoadError(f"Plugin runtime copy failed validation: {error}")
+                load_path = runtime_root
+                self._runtime_roots[manifest.id] = runtime_root
+            plugin_instance = self._load_plugin_module(load_path, manifest)
 
             # Store plugin
             self.loaded_plugins[manifest.id] = plugin_instance
             self.plugin_manifests[manifest.id] = manifest
+            self._package_sources[manifest.id] = plugin_path.resolve()
 
             logger.info(f"Successfully loaded plugin: {manifest.id} v{manifest.version}")
             return plugin_instance
 
         except Exception as e:
-            self._unregister_import_policy(manifest.id)
-            raise PluginLoadError(f"Failed to load plugin {manifest.id}: {e}")  # noqa: B904
+            self._forget_plugin_load(manifest.id)
+            if runtime_root is not None and runtime_root.is_dir():
+                shutil.rmtree(runtime_root, ignore_errors=True)
+            raise PluginLoadError(f"Failed to load plugin {manifest.id}: {e}") from e
 
     def _load_plugin_module(self, plugin_path: Path, manifest: PluginManifest) -> PluginBase:
         """
@@ -569,7 +600,7 @@ class PluginLoader:
                 raise PluginLoadError(f"Failed to load module spec: {manifest.module}")
 
             module = importlib.util.module_from_spec(spec)
-            module.__dict__["__builtins__"] = self._sandboxed_builtins(manifest)
+            module.__dict__["__builtins__"] = self._plugin_builtins(manifest)
 
             # Add to sys.modules to handle imports within the plugin
             sys.modules[spec.name] = module
@@ -646,35 +677,6 @@ class PluginLoader:
 
         raise PluginLoadError(f"Module not found: {module_name}")
 
-    def _register_import_policy(self, plugin_id: str, blocked_imports: set[str]) -> None:
-        """
-        Register plugin-specific import restriction policy.
-        """
-        self._plugin_import_blocks[plugin_id] = blocked_imports
-        self._update_import_guard()
-
-    def _unregister_import_policy(self, plugin_id: str) -> None:
-        """
-        Remove plugin-specific import restriction policy.
-        """
-        self._plugin_import_blocks.pop(plugin_id, None)
-        self._update_import_guard()
-
-    def _update_import_guard(self) -> None:
-        blocked = set()
-        for plugin_block in self._plugin_import_blocks.values():
-            blocked.update(plugin_block)
-
-        if blocked:
-            self._import_guard.set_blocked_roots(blocked)
-            if not self._import_guard_active:
-                sys.meta_path.insert(0, self._import_guard)
-                self._import_guard_active = True
-        elif self._import_guard_active:
-            with suppress(ValueError):
-                sys.meta_path.remove(self._import_guard)
-            self._import_guard_active = False
-
     def _get_blocked_imports(self, manifest: PluginManifest) -> set[str]:
         """
         Return the root module names blocked for the plugin.
@@ -686,9 +688,9 @@ class PluginLoader:
             blocked_imports.update(self._filesystem_only_imports)
         return blocked_imports
 
-    def _sandboxed_builtins(self, manifest: PluginManifest) -> dict[str, Any]:
+    def _plugin_builtins(self, manifest: PluginManifest) -> dict[str, Any]:
         """
-        Build a sandboxed builtins map for plugin execution.
+        Apply local import and source checks as permission guidance.
         """
         blocked_imports = self._get_blocked_imports(manifest)
 
@@ -698,8 +700,7 @@ class PluginLoader:
             for name in dir(py_builtins)
             if name in py_builtins.__dict__ and not name.startswith("__")
         )
-        # Remove dynamic introspection helpers that could bypass sandbox
-        for name in ("getattr", "delattr", "vars"):
+        for name in ("getattr", "delattr", "vars", "exec", "eval", "compile"):
             safe_builtins.pop(name, None)
         if not manifest.file_system:
             for name in ("open", "input"):
@@ -710,7 +711,7 @@ class PluginLoader:
         ):
             root = name.split(".", 1)[0]
             if root in blocked_imports:
-                raise PluginLoadError(f"Import blocked by plugin sandbox: {name}")
+                raise PluginLoadError(f"Import blocked by plugin source policy: {name}")
             return original_import(name, globals, locals, fromlist, level)
 
         safe_builtins["__import__"] = guarded_import
@@ -773,11 +774,11 @@ class PluginLoader:
                 )
 
         if os.environ.get("LOOMSTROKE_PLUGIN_SOURCE_AUDIT") == "1":
-            logger.info("Plugin source validated by sandbox policy: %s", source_file)
+            logger.info("Plugin source validated by policy: %s", source_file)
 
     def _validate_plugin_source_tree(self, plugin_path: Path, manifest: PluginManifest) -> None:
         """
-        Validate all Python sources in plugin package for sandbox compatibility.
+        Validate Python sources against the manifest's source policy.
         """
         for source_file in sorted(plugin_path.rglob("*.py")):
             parts = source_file.relative_to(plugin_path).parts
@@ -834,16 +835,25 @@ class PluginLoader:
         """Release loader-owned state after an update candidate is discarded."""
         self.loaded_plugins.pop(plugin_id, None)
         self.plugin_manifests.pop(plugin_id, None)
+        self._package_sources.pop(plugin_id, None)
+        runtime_root = self._runtime_roots.pop(plugin_id, None)
         module_prefix = f"plugins.{plugin_id}."
         other_prefixes = tuple(
             f"plugins.{loaded_id}."
             for loaded_id in self.loaded_plugins
             if loaded_id.startswith(f"{plugin_id}.")
         )
-        for name in tuple(sys.modules):
+        for name, module in tuple(sys.modules.items()):
             if name.startswith(module_prefix) and not name.startswith(other_prefixes):
                 sys.modules.pop(name, None)
-        self._unregister_import_policy(plugin_id)
+                continue
+            if runtime_root is None or not isinstance(module, ModuleType):
+                continue
+            filename = vars(module).get("__file__")
+            if isinstance(filename, str) and Path(filename).is_relative_to(runtime_root):
+                sys.modules.pop(name, None)
+        if runtime_root is not None:
+            shutil.rmtree(runtime_root, ignore_errors=True)
 
     def reload_plugin(self, plugin_id: str) -> PluginBase | None:
         """
@@ -859,21 +869,27 @@ class PluginLoader:
             logger.error(f"Cannot reload unknown plugin: {plugin_id}")
             return None
 
-        manifest = self.plugin_manifests[plugin_id]
-
         # Find plugin path
         plugin_path = None
+        manifest = None
         for item, candidate in self.discover_plugins():
             if candidate.id == plugin_id:
                 plugin_path = item
+                manifest = candidate
                 break
 
-        if not plugin_path:
+        if plugin_path is None or manifest is None:
             logger.error(f"Cannot find plugin path for: {plugin_id}")
             return None
 
+        result, message = self.validate_plugin(plugin_path)
+        if result is not ValidationResult.VALID:
+            logger.error("Failed to validate reload for %s: %s", plugin_id, message)
+            return None
+
         # Unload first
-        self.unload_plugin(plugin_id)
+        if not self.unload_plugin(plugin_id):
+            return None
 
         # Reload
         try:

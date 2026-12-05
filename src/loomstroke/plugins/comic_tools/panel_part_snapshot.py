@@ -8,7 +8,7 @@ from typing import Any
 
 from PySide6.QtGui import QImage
 
-from loomstroke.core.comic_panels.membership import FRONT_KEY, PART_KEY, SHARED_KEY
+from loomstroke.core.comic_panels.membership import FRONT_KEY, PART_KEY, SHARED_KEY, UNIT_KEY
 
 from .model import layer_comic_role
 from .raster_parts import part_layer_balloon_id
@@ -57,7 +57,8 @@ def part_snapshots(layers, *, include_layer_ids=()) -> dict[str, PanelPartSnapsh
                 return False
             seen.add(layer.id)
             if (
-                {FRONT_KEY, PART_KEY, SHARED_KEY} & (getattr(layer, "metadata", None) or {}).keys()
+                {FRONT_KEY, PART_KEY, SHARED_KEY, UNIT_KEY}
+                & (getattr(layer, "metadata", None) or {}).keys()
                 or layer_comic_role(layer)
                 or part_layer_balloon_id(layer)
             ):

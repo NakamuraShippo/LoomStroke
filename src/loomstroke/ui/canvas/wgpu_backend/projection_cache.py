@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Any
 
@@ -150,9 +151,10 @@ class WgpuProjectionCache:
             rebuild_reason=rebuild_reason or "no_cache",
         )
 
-    def release(self) -> None:
+    def release(self) -> Future[None] | None:
+        active_compile = None
         if self._style_preparation is not None:
-            self._style_preparation.close()
+            active_compile = self._style_preparation.close()
             self._style_preparation = None
         if self._target is not None:
             self._destroy_target(self._target)
@@ -162,6 +164,7 @@ class WgpuProjectionCache:
         self._last_base_signature = None
         if self._owns_compositor:
             self._compositor.release()
+        return active_compile
 
     def _rebuild_reason(
         self,

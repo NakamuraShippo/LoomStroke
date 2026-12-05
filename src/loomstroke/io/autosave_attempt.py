@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from loomstroke.core.saved_page_source import FileIdentity
 from loomstroke.host_api import LoadOptions, SaveOptions
 
 from .autosave_revision_tracker import AutosaveToken
+from .recovery_archive_validation import verified_recovery_load
 from .recovery_source_pins import RecoveryLoadContext
 
 
@@ -19,6 +21,7 @@ class AutosaveAttempt:
     service: Any
     save_path: Path
     options: SaveOptions
+    original_identity: FileIdentity | None = None
 
     def can_start(self, manager: Any) -> bool:
         return (
@@ -81,10 +84,11 @@ def load_recovery_attempt(manager: Any, recovery_info: Any) -> bool:
                 context, manager._revision_tracker.document_epoch, service
             )
             manager._recovery_document_attempt = attempt
-            success = service.load(
-                recovery_info.file_path,
-                LoadOptions(apply_ui_layout=True, strict=True, validate_manifest=True),
-            )
+            with verified_recovery_load(service, recovery_info.file_path):
+                success = service.load(
+                    recovery_info.file_path,
+                    LoadOptions(apply_ui_layout=True, strict=True, validate_manifest=True),
+                )
             if not success or manager._document_service is not service:
                 return False
             if manager._revision_tracker.document_epoch == attempt.epoch:

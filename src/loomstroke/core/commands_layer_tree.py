@@ -212,7 +212,7 @@ class RemoveLayerMaskCommand(Command):
         layer = _resolve_layer_by_id(canvas, self._layer_id)
         if layer is None:
             return False
-        layer.layer_mask = self._saved_mask
+        layer.layer_mask = _copy_mask(self._saved_mask)
         layer.mask_enabled = self._mask_enabled
         recompose = getattr(canvas, "_recompose", None)
         if callable(recompose):
@@ -597,7 +597,12 @@ class DuplicateLayerCommand(Command):
 
     @property
     def retained_bytes(self) -> int:
-        return self._created.retained_bytes
+        scene = getattr(self._created.layer, "scene_3d", None)
+        if scene is None:
+            return self._created.retained_bytes
+        from .imported_3d_layer import _retained_scene_bytes  # noqa: PLC0415
+
+        return self._created.retained_bytes + _retained_scene_bytes(scene)
 
     def apply(self, canvas: Canvas) -> bool:
         if self._created.layer is not None:
@@ -624,7 +629,7 @@ class DuplicateLayerCommand(Command):
         if not callable(add_layer):
             return False
 
-        values = duplicate_payload(source, BlendMode.NORMAL)
+        values = duplicate_payload(source, BlendMode.NORMAL, canvas)
         if self._created.supports(canvas):
             succeeded = self._created.create(canvas, f"{source_name} Copy", layer_type, values)
             if succeeded:

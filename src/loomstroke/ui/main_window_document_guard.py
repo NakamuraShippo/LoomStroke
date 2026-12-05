@@ -125,7 +125,7 @@ class DocumentReplacementGuard:
         if reply != buttons.Save:
             return False
 
-        target = window._document_path or window._prompt_save_path()
+        target = self._workflow.select_manual_save_target()
         if (
             target is None
             or self._save_in_flight()

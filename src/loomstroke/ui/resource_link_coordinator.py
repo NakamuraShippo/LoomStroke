@@ -50,6 +50,7 @@ from loomstroke.core.resource_refresh_submit import (
     _prepare_resource_refresh,
     _ResourceRefreshScope,
 )
+from loomstroke.io.photoshop_header import read_photoshop_dimensions
 
 from .document_resource_reader import DocumentResourceReader
 
@@ -413,6 +414,11 @@ class ResourceLinkCoordinator:
 
     @staticmethod
     def _probe_size(path: Path) -> tuple[int, int]:
+        if path.suffix.lower() in {".psd", ".psb"}:
+            try:
+                return read_photoshop_dimensions(path)
+            except (ImportError, OSError, ValueError):
+                return 0, 0
         reader = QImageReader(str(path))
         size = reader.size()
         if not size.isValid():

@@ -25,6 +25,9 @@ def open_image_document(workflow: Any, path: Path, *, layered: bool) -> bool:
         return False
     original = workflow._replacement_guard.capture_state()
     capture_pending = workflow._replacement_guard._capture_blocked()
+    source = "psd_import" if layered else "image_import"
+    if layered and path.suffix.lower() == ".clip":
+        source = "clip_import"
     try:
         prepared = prepare(path, layered=layered)
         if (
@@ -43,7 +46,7 @@ def open_image_document(workflow: Any, path: Path, *, layered: bool) -> bool:
                 {
                     "width": prepared.metadata.width,
                     "height": prepared.metadata.height,
-                    "source": "psd_import" if layered else "image_import",
+                    "source": source,
                     "path": str(path),
                 }
             )

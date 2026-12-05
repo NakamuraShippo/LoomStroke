@@ -191,15 +191,20 @@ class ProductionControlStore:
         *,
         key: str,
     ) -> list[dict[str, Any]]:
-        existing = {str(item.get(key)): dict(item) for item in self.read_records(name)}
+        merged = self._merged_records(name, records, key=key)
+        self.write_records(name, merged)
+        return merged
+
+    def _merged_records(
+        self, name: str, records: Iterable[Mapping[str, Any]], *, key: str
+    ) -> list[dict[str, Any]]:
+        existing = {str(item.get(key)): item for item in self._read_records_checked(name)}
         for record in records:
             record_dict = dict(record)
             record_id = str(record_dict.get(key) or "")
             if record_id:
                 existing[record_id] = record_dict
-        merged = sorted(existing.values(), key=lambda item: str(item.get(key) or ""))
-        self.write_records(name, merged)
-        return merged
+        return sorted(existing.values(), key=lambda item: str(item.get(key) or ""))
 
     def get_record(self, name: str, key: str, value: str) -> dict[str, Any] | None:
         for record in self.read_records(name):
@@ -241,7 +246,7 @@ class ProductionControlStore:
     def add_bible_entry(self, entry: Mapping[str, Any]) -> dict[str, Any]:
         record = dict(entry)
         scope = _normalize_bible_scope(str(record.get("scope") or "project"))
-        entries = self.list_bible_entries(scope)
+        entries = self._read_bible_entries_checked(scope)
         entries = [item for item in entries if item.get("entryId") != record.get("entryId")]
         entries.append(record)
         entries.sort(key=lambda item: str(item.get("entryId") or ""))
@@ -250,7 +255,7 @@ class ProductionControlStore:
 
     def remove_bible_entry(self, scope: str, entry_id: str) -> bool:
         normalized = _normalize_bible_scope(scope)
-        entries = self.list_bible_entries(normalized)
+        entries = self._read_bible_entries_checked(normalized)
         remaining = [entry for entry in entries if str(entry.get("entryId") or "") != entry_id]
         if len(remaining) == len(entries):
             return False
@@ -287,8 +292,7 @@ class ProductionControlStore:
         recipe_id = str(record.get("recipeId") or _stable_id("pct_recipe", record))
         record["recipeId"] = recipe_id
         target = self.root / "recipes" / f"{_safe_filename(recipe_id)}.lsrecipe.json"
-        self._write_json(target, record)
-        self.upsert_records(
+        index = self._merged_records(
             "recipes",
             [
                 {
@@ -300,6 +304,8 @@ class ProductionControlStore:
             ],
             key="recipeId",
         )
+        self._write_json(target, record)
+        self.write_records("recipes", index)
         return record
 
     def get_recipe(self, recipe_id: str) -> dict[str, Any] | None:
@@ -672,11 +678,13 @@ def project_generation_history(store: ProductionControlStore, history_store: Any
 
     previous_artifacts = [
         item
-        for item in store.read_records("artifacts")
+        for item in store._read_records_checked("artifacts")  # noqa: SLF001
         if _source_type(item) != "generation_history"
     ]
     previous_edges = [
-        item for item in store.read_records("edges") if _source_type(item) != "generation_history"
+        item
+        for item in store._read_records_checked("edges")  # noqa: SLF001
+        if _source_type(item) != "generation_history"
     ]
     merged_artifacts = sorted(
         [*previous_artifacts, *artifacts],

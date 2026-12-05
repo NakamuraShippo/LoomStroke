@@ -28,6 +28,15 @@ class MainWindowHistoryActionCoordinator:
         self._window._history_can_undo = None
         self._window._history_can_redo = None
         self._window._tool_can_undo = False
+        self._window._tool_can_redo = False
+        self._window._tool_owns_history = False
+
+    def update_tool_history_state(self, owns: bool, can_undo: bool, can_redo: bool) -> None:
+        window = self._window
+        window._tool_owns_history = owns
+        window._tool_can_undo = can_undo
+        window._tool_can_redo = can_redo
+        self.update_history_actions()
 
     def update_history_actions(
         self,
@@ -57,12 +66,16 @@ class MainWindowHistoryActionCoordinator:
             self._presenter.refresh_labels()
             return
 
+        if self._pending_comic.active:
+            undo_enabled, redo_enabled = True, self._pending_comic.can_redo
+        elif getattr(window, "_tool_owns_history", False):
+            undo_enabled, redo_enabled = tool_can_undo, bool(window._tool_can_redo)
+        else:
+            undo_enabled, redo_enabled = history_can_undo or tool_can_undo, history_can_redo
         if undo_action is not None:
-            undo_action.setEnabled(history_can_undo or tool_can_undo or self._pending_comic.active)
+            undo_action.setEnabled(undo_enabled)
         if redo_action is not None:
-            redo_action.setEnabled(
-                self._pending_comic.can_redo if self._pending_comic.active else history_can_redo
-            )
+            redo_action.setEnabled(redo_enabled)
         # CT-05 H5c: re-derive the candidate-aware labels/tips from the
         # current unified state — runs on every history change, after
         # menu rebuilds (build_menubar calls back in here), and after
@@ -71,36 +84,31 @@ class MainWindowHistoryActionCoordinator:
         self._presenter.refresh_labels(pending=self._pending_comic.active)
 
     def on_undo(self) -> None:
-        window = self._window
-        editor = inline_text_history_target(window)
-        if editor is not None:
-            editor.undo()
-            self.update_history_actions()
-            return
-        if hasattr(window, "_host_api") and window._host_api:
-            if self._pending_comic.defer("undo"):
-                return
-            tool_manager = getattr(window._host_api, "_tool_manager", None)
-            if tool_manager is not None and hasattr(tool_manager, "dispatch_undo"):
-                try:
-                    if tool_manager.dispatch_undo():
-                        return
-                except Exception:
-                    logger.debug("Tool undo dispatch failed", exc_info=True)
-            request_history(window, window._host_api.history, "undo")
-            return
-        window._event_bus.emit("history.undo", {})
+        self._request("undo")
 
     def on_redo(self) -> None:
+        self._request("redo")
+
+    def _request(self, direction: str) -> None:
         window = self._window
         editor = inline_text_history_target(window)
         if editor is not None:
-            editor.redo()
+            getattr(editor, direction)()
             self.update_history_actions()
             return
-        if hasattr(window, "_host_api") and window._host_api:
-            if self._pending_comic.defer("redo"):
+        host = getattr(window, "_host_api", None)
+        if host:
+            if self._pending_comic.defer(direction):
                 return
-            request_history(window, window._host_api.history, "redo")
+            tool_manager = getattr(host, "_tool_manager", None)
+            dispatch = getattr(tool_manager, f"dispatch_{direction}", None)
+            if callable(dispatch):
+                try:
+                    if dispatch():
+                        return
+                except Exception:
+                    logger.debug("Tool %s dispatch failed", direction, exc_info=True)
+            if not getattr(window, "_tool_owns_history", False):
+                request_history(window, host.history, direction)
         else:
-            window._event_bus.emit("history.redo", {})
+            window._event_bus.emit(f"history.{direction}", {})

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Mapping
-from contextlib import suppress
+from contextlib import AbstractContextManager, nullcontext, suppress
 from pathlib import Path
 from typing import Any, cast
 
@@ -31,16 +31,20 @@ from ..core.save_outcome_claim import (
     classify_save_outcome_announcement,
     evaluate_final_save_outcome,
 )
+from ..core.saved_page_source import FileIdentity
 from ..host_api import DocumentService, LoadOptions, SaveOptions
 from ..io.atomic_export_writer import write_atomically
+from ..io.lstroke_paths import document_save_path
 from ..io.raster_export import export_raster
 from .canvas.guide_canvas_bridge import guide_canvas
 from .dialogs.export_pages_dialog import ExportPagesContext, ExportPagesDialog
 from .export_pages_runner import run_export_pages
+from .interrupted_save_workflow import offer_interrupted_save_archives
 from .main_window_clipboard_document import create_clipboard_document, read_clipboard_image
 from .main_window_document_close import close_document_session
 from .main_window_document_guard import DocumentReplacementGuard, guard_document_replacement
 from .main_window_image_open import open_image_document
+from .main_window_recovery_save import RecoverySaveSession
 from .main_window_save_feedback import ManualSaveFeedback
 from .new_document_canvas_reset import reset_new_document_canvas
 from .new_document_guides import reset_new_document_guides
@@ -89,6 +93,7 @@ class MainWindowDocumentWorkflowCoordinator:
         self._last_manual_save_outcome: dict[str, Any] | None = None
         self._pending_save_claim: PendingSaveOutcomeClaim | None = None
         self._active_manual_save_feedback: ManualSaveFeedback | None = None
+        self._recovery_save: RecoverySaveSession | None = None
         self._replacement_guard = DocumentReplacementGuard(self, window, message_box)
 
     def initialize_close_save_state(self) -> None:
@@ -197,7 +202,9 @@ class MainWindowDocumentWorkflowCoordinator:
                 "Photoshop (*.psd);;"
                 "Images (*.png *.jpg *.jpeg *.bmp *.tiff *.webp);;"
                 "All Files (*.*)"
-            ),
+            ).replace("*.psd)", "*.psd *.psb)")
+            + ";;"
+            + self._window._ts("CLIP STUDIO PAINT (*.clip)"),
         )
         if path and self._window._open_path(path):
             self._window._last_file_dir = str(Path(path).parent)
@@ -256,8 +263,10 @@ class MainWindowDocumentWorkflowCoordinator:
             if self._window._load_document(resolved):
                 self._window._set_document_present(True)
                 return True
-        elif suffix == "psd":
+        elif suffix in {"psd", "psb"}:
             return bool(self._window._open_psd_as_document(resolved))
+        elif suffix == "clip":
+            return open_image_document(self, resolved, layered=True)
         elif suffix in {"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"}:
             return bool(self._window._open_image_as_document(resolved))
         if emit_event:
@@ -274,13 +283,15 @@ class MainWindowDocumentWorkflowCoordinator:
                 "Photoshop (*.psd);;"
                 "Images (*.png *.jpg *.jpeg *.bmp *.tiff *.webp);;"
                 "All Files (*.*)"
-            ),
+            ).replace("*.psd)", "*.psd *.psb)")
+            + ";;"
+            + self._window._ts("CLIP STUDIO PAINT (*.clip)"),
         )
         if path and self._window._import_image_file(Path(path)):
             self._window._last_file_dir = str(Path(path).parent)
 
     def open_psd_as_document(self, path: Path) -> bool:
-        """Prepare the complete PSD before replacing the current document."""
+        """Prepare the complete PSD or PSB before replacing the current document."""
         return open_image_document(self, path, layered=True)
 
     def open_image_as_document(self, path: Path) -> bool:
@@ -293,13 +304,15 @@ class MainWindowDocumentWorkflowCoordinator:
         if service is None:
             return False
 
-        if path.suffix.lower() == ".psd":
-            psd_importer = getattr(service, "import_psd_layers", None)
-            if callable(psd_importer):
+        suffix = path.suffix.lower()
+        if suffix in {".psd", ".psb", ".clip"}:
+            method = "import_clip_layers" if suffix == ".clip" else "import_psd_layers"
+            layered_importer = getattr(service, method, None)
+            if callable(layered_importer):
                 try:
-                    layer_ids = psd_importer(str(path))
+                    layer_ids = layered_importer(str(path))
                 except Exception as exc:
-                    logger.exception("Failed to import PSD: %s", exc)
+                    logger.exception("Failed to import layered document: %s", exc)
                     self._message_box().critical(
                         self._window, self._window._ts("Import Failed"), str(exc)
                     )
@@ -313,6 +326,9 @@ class MainWindowDocumentWorkflowCoordinator:
                         3000,
                     )
                     return True
+                if suffix == ".clip":
+                    self._warn_image_import_failed(path)
+                    return False
 
         importer = getattr(service, "import_layer", None)
         if not callable(importer):
@@ -328,17 +344,20 @@ class MainWindowDocumentWorkflowCoordinator:
             )
             return False
         if layer_id is None:
-            self._message_box().warning(
-                self._window,
-                self._window._ts("Import Failed"),
-                self._window._ts("Could not import: {path}").format(path=path.name),
-            )
+            self._warn_image_import_failed(path)
             return False
         self._window._set_document_present(True)
         self._window.statusBar().showMessage(
             self._window._ts("Imported {name}").format(name=path.name), 3000
         )
         return True
+
+    def _warn_image_import_failed(self, path: Path) -> None:
+        self._message_box().warning(
+            self._window,
+            self._window._ts("Import Failed"),
+            self._window._ts("Could not import: {path}").format(path=path.name),
+        )
 
     def open_recent_file(self, path: str) -> None:
         self._window._open_path(path)
@@ -583,10 +602,20 @@ class MainWindowDocumentWorkflowCoordinator:
         *,
         original_path: Path | None,
         recovery_path: Path,
+        original_identity: FileIdentity | None = None,
     ) -> None:
         """Mark a loaded autosave as recovered, not as the active save target."""
 
-        self._window._document_path = Path(original_path) if original_path else None
+        original = Path(original_path) if original_path else None
+        # Missing masks already require a separate copy.
+        separate_copy = getattr(self._window, "_document_load_recovered", False) is True
+        self._recovery_save = RecoverySaveSession(
+            original,
+            recovery_path,
+            original_identity=original_identity,
+            allow_original=not separate_copy,
+        )
+        self._window._document_path = None if separate_copy else original
         self._window._document_dirty = True
         self._window._update_window_title()
         self._window._set_document_present(True)
@@ -606,16 +635,65 @@ class MainWindowDocumentWorkflowCoordinator:
         )
 
     def on_save(self) -> None:
-        target = self._window._document_path or self._window._prompt_save_path()
+        target = self.select_manual_save_target()
         if target is None:
             return
         self._window._start_save_async(target)
 
     def on_save_as(self) -> None:
-        target = self._window._prompt_save_path()
+        target = self.select_manual_save_target(save_as=True)
         if target is None:
             return
         self._window._start_save_async(target)
+
+    def select_manual_save_target(self, *, save_as: bool = False) -> Path | None:
+        if getattr(self, "_offering_interrupted_saves", False):
+            return None
+        scope = self._replacement_guard.capture_state()
+        recovery = self._recovery_save
+        if recovery is not None:
+            target = recovery.select(
+                self._window, self._replacement_guard, self._message_box, save_as=save_as
+            )
+        elif save_as:
+            target = self._window._prompt_save_path()
+        else:
+            target = self._window._document_path or self._window._prompt_save_path()
+        if target is None or self._recovery_save is not recovery:
+            return None
+        if self._replacement_guard.capture_state() != scope:
+            return None
+        if self._replacement_guard._save_in_flight():
+            return target
+        normalized = document_save_path(target)
+        self._offering_interrupted_saves = True
+        try:
+            offer_interrupted_save_archives(
+                self._window, normalized, protected_paths=self._interrupted_save_sources
+            )
+        finally:
+            self._offering_interrupted_saves = False
+        return (
+            target
+            if self._replacement_guard.capture_state() == scope
+            and self._recovery_save is recovery
+            and not self._replacement_guard._save_in_flight()
+            else None
+        )
+
+    def _interrupted_save_sources(self) -> tuple[Path, ...]:
+        service = self._window._get_document_service()
+        getter = getattr(service, "_recovery_sources_in_use", None)
+        sources = getter() if callable(getter) else None
+        if sources is None:
+            raise OSError("The document's archive sources are unknown")
+        path = self._window._document_path
+        return tuple(sources) if path is None else (*sources, Path(path))
+
+    def _manual_save_context(self, service: object) -> AbstractContextManager[None]:
+        if self._recovery_save is not None:
+            return self._recovery_save.save_context(service)
+        return nullcontext()
 
     def on_export(self) -> None:
         # CT-09 §6: the Export Image dialog (format / colour profile / alpha /
@@ -641,8 +719,25 @@ class MainWindowDocumentWorkflowCoordinator:
         )
         if not path:
             return None
-        self._window._last_file_dir = str(Path(path).parent)
-        return Path(path)
+        chosen = Path(path)
+        destination = document_save_path(chosen)
+        if destination != chosen and (destination.exists() or destination.is_symlink()):
+            # The file dialog can confirm only the path that it returned.
+            box = self._message_box()
+            buttons = box.StandardButton
+            answer = box.question(
+                self._window,
+                self._window._ts("Save Project"),
+                self._window._ts("{name} already exists and will be replaced. Continue?").format(
+                    name=destination.name
+                ),
+                buttons.Yes | buttons.No,
+                buttons.No,
+            )
+            if answer != buttons.Yes:
+                return None
+        self._window._last_file_dir = str(chosen.parent)
+        return chosen
 
     def perform_save(self, target: Path) -> bool:
         service = self._window._get_document_service()
@@ -660,7 +755,8 @@ class MainWindowDocumentWorkflowCoordinator:
         previous_feedback = self._active_manual_save_feedback
         self._active_manual_save_feedback = feedback
         try:
-            saved = bool(service.save(str(target), SaveOptions()))
+            with self._manual_save_context(service):
+                saved = bool(service.save(str(target), SaveOptions()))
         except Exception as exc:  # pragma: no cover - dialog fallback
             logger.exception("Failed to save document: %s", exc)
             if not feedback.failure_notice_shown:
@@ -740,7 +836,8 @@ class MainWindowDocumentWorkflowCoordinator:
         self._active_manual_save_feedback = feedback
         try:
             try:
-                saved = bool(await service.save_async(str(target), SaveOptions()))
+                with self._manual_save_context(service):
+                    saved = bool(await service.save_async(str(target), SaveOptions()))
             except Exception as exc:  # pragma: no cover - dialog fallback
                 logger.exception("Failed to save document (async): %s", exc)
                 if not feedback.failure_notice_shown:
@@ -895,7 +992,7 @@ class MainWindowDocumentWorkflowCoordinator:
                 "PNG Image (*.png);;JPEG Image (*.jpg *.jpeg)"
                 ";;TIFF Image (*.tif *.tiff);;WebP Image (*.webp)"
                 ";;SVG Image (*.svg);;PSD Image (*.psd);;All Files (*.*)"
-            ),
+            ).replace("*.psd);;", "*.psd);;PSB (*.psb);;"),
         )
         if not path:
             return None, None
@@ -905,7 +1002,9 @@ class MainWindowDocumentWorkflowCoordinator:
         fmt = self.resolve_export_format(path, fmt_hint)
         if fmt == "SVG":
             return bool(self._window._export_svg(path))
-        if fmt == "PSD":
+        if fmt in {"PSD", "PSB"}:
+            if fmt == "PSB" and not path.suffix:
+                path = path.with_suffix(".psb")
             return bool(self._window._export_psd(path))
         pixmap = self._window._get_composited_pixmap()
         if pixmap is None:
@@ -1141,7 +1240,7 @@ class MainWindowDocumentWorkflowCoordinator:
     def _warn_svg_layout_omission(self, summary: str) -> None:
         window = self._window
         details = window._ts(
-            "The current SVG export omits groups, layer placement, enabled masks, "
+            "The current SVG export omits groups, layer placement, enabled masks, clipping masks, "
             "unsupported blend modes, and live filters."
         )
         self._message_box().warning(window, window._ts("Export SVG"), f"{summary}\n\n{details}")
@@ -1177,7 +1276,7 @@ class MainWindowDocumentWorkflowCoordinator:
         return None
 
     def export_psd(self, path: Path) -> bool:
-        """Export document as a layered PSD file."""
+        """Export document as a layered Photoshop file."""
         from ..core.commands import BlendMode  # noqa: PLC0415
         from ..io.file_io import FileIO  # noqa: PLC0415
 
@@ -1211,10 +1310,15 @@ class MainWindowDocumentWorkflowCoordinator:
     ) -> bool:
         from loomstroke.core.psd_export_service import PsdExportService  # noqa: PLC0415
 
+        from .canvas.wgpu_backend.types import WgpuBackendError  # noqa: PLC0415
+        from .psd_composite_renderer import render_psd_composite  # noqa: PLC0415
+
         del BlendMode, FileIO
         try:
-            PsdExportService.export(canvas, path)
-        except (ImportError, OSError, ValueError) as error:
+            PsdExportService.export(
+                canvas, path, render_composite=lambda: render_psd_composite(canvas)
+            )
+        except (ImportError, OSError, ValueError, WgpuBackendError) as error:
             logger.warning("PSD hierarchy export failed", exc_info=True)
             self._message_box().critical(
                 self._window, self._window._ts("Export Failed"), self._window._ts(str(error))
@@ -1254,6 +1358,7 @@ class MainWindowDocumentWorkflowCoordinator:
         suffix_formats = {
             ".svg": "SVG",
             ".psd": "PSD",
+            ".psb": "PSB",
             ".jpg": "JPG",
             ".jpeg": "JPG",
             ".png": "PNG",
@@ -1269,6 +1374,7 @@ class MainWindowDocumentWorkflowCoordinator:
         for keyword, fmt in (
             ("svg", "SVG"),
             ("psd", "PSD"),
+            ("psb", "PSB"),
             ("jpeg", "JPG"),
             ("tiff", "TIFF"),
             ("webp", "WEBP"),
@@ -1385,6 +1491,8 @@ class MainWindowDocumentWorkflowCoordinator:
             )
             return
         self._pending_save_claim = None
+        if decision.same_document and decision.covers_latest:
+            self._recovery_save = None
         self._apply_manual_save_outcome(
             Path(decision.path) if decision.path else None,
             same_document=decision.same_document,
@@ -1441,6 +1549,7 @@ class MainWindowDocumentWorkflowCoordinator:
             )
 
     def on_document_loaded_event(self, payload: Any) -> None:
+        self._recovery_save = None
         self._replacement_guard.document_replaced()
         from .document_mask_recovery import show_missing_mask_recovery  # noqa: PLC0415
 
@@ -1456,6 +1565,7 @@ class MainWindowDocumentWorkflowCoordinator:
         self._window._set_document_present(True)
 
     def on_document_created_event(self, payload: Any) -> None:
+        self._recovery_save = None
         self._replacement_guard.document_replaced()
         self._window._document_path = None
         self._window._document_dirty = False
@@ -1468,6 +1578,7 @@ class MainWindowDocumentWorkflowCoordinator:
                 self._window.statusBar().showMessage(f"New document {width}x{height}", 2000)
 
     def on_document_closed_event(self, _: Any) -> None:
+        self._recovery_save = None
         self._replacement_guard.document_replaced()
         if self._window._has_document:
             close_document_session(self._window)

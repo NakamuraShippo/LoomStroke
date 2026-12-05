@@ -2,10 +2,11 @@
 
 The balloon's text is a full Text Tool area-text object (content, writing
 mode, alignment, spacing, padding — everything the Text Tool persists), not
-a label. Sizing is a deterministic, font-metric-free estimate (same width
-model as ``mcp.comic_text_layout``) so balloon auto-size behaves identically
-in GUI, tests, and headless flows; the actual glyph layout at render time is
-done by the existing vector text pipeline.
+a label. ``estimate_text_block_size`` is a deterministic, font-metric-free
+estimate (same width model as ``mcp.comic_text_layout``). It counts one pixel
+per point, which is smaller than what the canvas draws, so the controller
+sizes balloons from ``text_fit_measurement`` (the painter's line geometry)
+and keeps this estimate only as the fallback when text cannot be measured.
 """
 
 from __future__ import annotations
@@ -188,7 +189,7 @@ def build_balloon_text_object(
     word_wrap: bool = True,
     font_size_pt: float = 20.0,
     vertical: bool = True,
-    vertical_flow: str = "right",
+    vertical_flow: str = "left",
     align: str = "center",
     line_height: float = 1.35,
     tracking: float = 0.0,

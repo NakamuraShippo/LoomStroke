@@ -494,9 +494,18 @@ def _agent_guide_resource() -> dict[str, Any]:
                 "comicWorkflow to prepare a script and use loomstroke_create_comic_page."
             ),
             (
-                "For manga/comic/4-panel/comic-page requests, the generic router uses request "
-                "as literal script; it does not invent a story or forward a separate "
-                "script/story argument. Comic tools produce a preview, not artwork generation."
+                "For manga/comic/4-panel/comic-page requests, the generic router does not "
+                "invent a story. It uses an explicit script, story, or panels argument when "
+                "given; a request alone becomes one literal draft balloon. "
+                "loomstroke_create_comic_page produces a storyboard preview, not artwork "
+                "generation and not an editable manuscript."
+            ),
+            (
+                "For an editable illustrated comic page, follow comicWorkflow.nativePanelPage: "
+                "confirm features.comicPanelEditing with loomstroke_get_capabilities, prepare "
+                "the page, then create real panels and place registered images with "
+                "loomstroke_preview_panel_edit and loomstroke_apply_panel_edit, verify, and "
+                "save with loomstroke_save_document."
             ),
             (
                 "Treat blocked=true as a completed safe partial result, not a tool-call "

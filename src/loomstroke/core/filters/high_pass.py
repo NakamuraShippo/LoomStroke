@@ -71,7 +71,9 @@ class HighPassFilter(BaseFilter):
                 choose_high = ((x * 1664525 + y * 1013904223) & 0xFFFFFFFF) < 0x80000000
                 result[:, :, :3] = np.where(choose_high[:, :, None], high_rgb, source_rgb)
             else:
-                blended = CanvasBlendService.blended_rgb_straight(high_rgb, source_rgb, mode)
+                blended = CanvasBlendService.blended_rgb_straight(
+                    high_rgb, source_rgb, mode, nonseparable_rgb_order=True
+                )
                 assert blended is not None
                 result[:, :, :3] = np.clip(blended + 0.5, 0, 255).astype(np.uint8)
         if mask is not None:

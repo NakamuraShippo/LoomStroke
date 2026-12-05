@@ -10,7 +10,7 @@ import contextlib
 import logging
 import math
 import time
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -37,6 +37,7 @@ from ...core.commands import (
 )
 from ...core.geometry import Affine2D
 from ...core.selection_clipboard import SelectionPayload
+from ...core.selection_edit_boundary import bind_selection_edit
 from ...host_api import HostAPI, StrokePoint
 from ...plugins.sdk.base import PluginBase, PluginMetadata, PluginType
 from ...plugins.sdk.tool import (
@@ -68,6 +69,7 @@ from ...plugins.vector_tools.common import (
     VectorReplaceCommand,
     copy_vector_object,
 )
+from ..common.affine_preview_source import AffinePreviewSource
 from ..common.document_capture_guard import (
     DocumentCaptureLease,
     begin_document_capture_edit,
@@ -172,11 +174,13 @@ class BasicMoveTool:
         self._vector_drag_mask_snapshot: Any | None = None
 
         self._selection_payload: SelectionPayload | None = None
+        self._selection_preview_source = AffinePreviewSource()
         self._selection_matrix: Affine2D | None = None
         self._selection_base: tuple[float, float] | None = None
         self._selection_size: tuple[float, float] = (0.0, 0.0)
         self._selection_cut_command: CutSelectionCommand | None = None
         self._selection_capture_lease: DocumentCaptureLease | None = None
+        self._unbind_selection_edit: Callable[[], None] | None = None
         self._live_capture = MoveLiveCapture()
 
     def descriptor(self) -> ToolDescriptor:
@@ -233,6 +237,11 @@ class BasicMoveTool:
 
     def activate(self, host: HostAPI) -> None:
         self.host_api = host
+        if self._unbind_selection_edit is not None:
+            self._unbind_selection_edit()
+        self._unbind_selection_edit = bind_selection_edit(
+            getattr(host, "canvas", None), self._interrupt_move_drag
+        )
         # Restore persisted grid snap settings
         settings = getattr(host, "settings", None)
         if settings is not None:
@@ -257,6 +266,9 @@ class BasicMoveTool:
 
     def deactivate(self) -> None:
         self.disable()
+        if self._unbind_selection_edit is not None:
+            self._unbind_selection_edit()
+            self._unbind_selection_edit = None
         self.host_api = None
 
     def on_pointer_down(
@@ -402,8 +414,8 @@ class BasicMoveTool:
         if not pressed:
             return False
         if key.lower() in {"esc", "escape"}:
-            self._cancel_drag()
-            self._finish_pointer()
+            if self._cancel_drag():
+                self._finish_pointer()
             return True
         return False
 
@@ -2571,59 +2583,13 @@ class BasicMoveTool:
 
         dest_x, dest_y, dest_w, dest_h = clipped_bounds
 
-        # --- Build masked preview image (only selected pixels visible) ---
-        import numpy as np  # noqa: PLC0415
         from PySide6.QtCore import Qt  # noqa: PLC0415
 
-        image_source = payload.image
-        if image_source.format() != QImage.Format.Format_ARGB32_Premultiplied:
-            image_source = image_source.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-
-        # Read mask as numpy
-        mask_src = payload.mask
-        if mask_src.format() != QImage.Format.Format_Alpha8:
-            mask_src = mask_src.convertToFormat(QImage.Format.Format_Alpha8)
-        mw, mh = mask_src.width(), mask_src.height()
-        mbpl = mask_src.bytesPerLine()
-        mptr = mask_src.bits()
-        if mptr is not None:
-            if hasattr(mptr, "setsize"):
-                mptr.setsize(mbpl * mh)
-            mask_arr = np.frombuffer(bytes(mptr), dtype=np.uint8).reshape(mh, mbpl)[:, :mw].copy()
-        else:
-            mask_arr = np.full((mh, mw), 255, dtype=np.uint8)
-
-        # Read image as numpy (BGRA premultiplied)
-        iw, ih = image_source.width(), image_source.height()
-        ibpl = image_source.bytesPerLine()
-        iptr = image_source.bits()
-        if iptr is not None:
-            if hasattr(iptr, "setsize"):
-                iptr.setsize(ibpl * ih)
-            img_arr = np.frombuffer(bytes(iptr), dtype=np.uint8).reshape(ih, ibpl)
-            img_arr = img_arr[:, : iw * 4].reshape(ih, iw, 4).copy()
-        else:
-            img_arr = np.zeros((ih, iw, 4), dtype=np.uint8)
-
-        # Multiply all BGRA channels by mask/255 (premultiplied format)
-        ch = min(ih, mh)
-        cw = min(iw, mw)
-        mask_f = mask_arr[:ch, :cw].astype(np.float32) * (1.0 / 255.0)
-        img_arr[:ch, :cw] = (
-            img_arr[:ch, :cw].astype(np.float32) * mask_f[:, :, np.newaxis]
-        ).astype(np.uint8)
-        if ih > ch:
-            img_arr[ch:, :, :] = 0
-        if iw > cw:
-            img_arr[:, cw:, :] = 0
-
-        masked_source = QImage(
-            img_arr.data,
-            iw,
-            ih,
-            iw * 4,
-            QImage.Format.Format_ARGB32_Premultiplied,
-        ).copy()
+        masked_source, mask_source = self._selection_preview_source.get(payload)
+        if masked_source.devicePixelRatio() != 1:
+            # A selection's dimensions and position are expressed in document pixels.
+            masked_source = QImage(masked_source)
+            masked_source.setDevicePixelRatio(1)
 
         # Draw masked source into destination-sized preview
         preview_image = QImage(dest_w, dest_h, QImage.Format.Format_ARGB32_Premultiplied)
@@ -2644,9 +2610,6 @@ class BasicMoveTool:
         painter.end()
 
         # --- Update marching-ants mask at the new position ---
-        mask_source = payload.mask
-        if mask_source.format() != QImage.Format.Format_Alpha8:
-            mask_source = mask_source.convertToFormat(QImage.Format.Format_Alpha8)
         mask_full = QImage(width, height, QImage.Format.Format_Alpha8)
         mask_full.fill(0)
         painter = QPainter(mask_full)
@@ -2693,6 +2656,14 @@ class BasicMoveTool:
         if not release_document_capture_edit(self._selection_capture_lease):
             return False
         self._selection_capture_lease = None
+        return True
+
+    def _interrupt_move_drag(self) -> bool:
+        if self._mode is None:
+            return True
+        if not self._cancel_drag() or self._selection_capture_lease is not None:
+            return False
+        self._finish_pointer()
         return True
 
     def _selection_exists(self) -> bool:
@@ -2796,17 +2767,17 @@ class BasicMoveTool:
             return (round(dx), round(dy))
         return (math.floor(dx), math.floor(dy))
 
-    def _cancel_drag(self) -> None:
+    def _cancel_drag(self) -> bool:
         if self._mode == "comic_balloon":
             self._comic_balloon_move.cancel()
         elif self._mode == "comic_panel":
             self._comic_panel_move.cancel()
         elif self._mode == "selection":
             if self._selection_cut_command is not None and not self._restore_selection_cut():
-                return
+                return False
             self._cancel_selection_preview()
         elif self._mode in {"vector_object", "vector_transform"}:
-            self._restore_vector_drag_originals()
+            return self._restore_vector_drag_originals()
         elif self._mode == "layer_transform":
             state = self._layer_transform_state
             if state is not None:
@@ -2822,7 +2793,8 @@ class BasicMoveTool:
                 self._restore_layer_drag_originals()
             self._set_layer_transform_payload(self._layer_bounds0)
             self._recompose_canvas()
-            self._live_capture.finish_restore()
+            return self._live_capture.finish_restore()
+        return True
 
     def _finish_pointer(self) -> None:
         if self.host_api:
@@ -2855,6 +2827,7 @@ class BasicMoveTool:
         self._vector_transform_state = None
         self._vector_transform_last_key = None
         self._selection_payload = None
+        self._selection_preview_source.clear()
         self._selection_matrix = None
         self._selection_base = None
         self._selection_cut_command = None

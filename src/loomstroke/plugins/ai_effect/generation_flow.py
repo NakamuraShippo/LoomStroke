@@ -18,7 +18,7 @@ Wiring:
         ├── async for event in handle.progress():
         │     state machine: queued/generating/done
         ├── handle.wait()                       → JobResult
-        ├── recompute param_hash (seed -1 → resolved)
+        ├── build Gallery record from the submitted inputs
         ├── gallery.append(record)
         └── return GenerationOutcome.success
 
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import logging
 import time
 import uuid
@@ -222,8 +223,9 @@ class AIEffectGenerationController:
         Returns True iff at least one not-yet-done Task was cancelled.
 
         The awaiting caller sees ``asyncio.CancelledError`` after an acquired
-        job's stop request finishes. Until then its per-gateway Semaphore and
-        per-layer Lock remain held. No handle exists while queued/submitting.
+        job's stop request finishes or reaches its deadline. Until then its
+        per-gateway Semaphore and per-layer Lock remain held. No handle exists
+        while queued/submitting.
         """
         tasks = self._inflight_tasks.get(layer_id)
         if not tasks:
@@ -390,13 +392,28 @@ class AIEffectGenerationController:
             self._state_machine.force_error(layer_id, validation_err, state=state)
             return GenerationOutcome(status="error", layer_id=layer_id, error=validation_err)
 
-        # --- Compute pre-resolve param_hash (wrap KeyError: code review #5) ---
+        # The live layer may be edited while the backend runs. Preserve the
+        # submitted inputs for the request, its hash, and the Gallery record.
+        submitted_state = AIEffectState(
+            preset_id=state.preset_id,
+            gateway_file_hash=state.gateway_file_hash,
+            gateway_id=state.gateway_id,
+            preset_snapshot=copy.deepcopy(state.preset_snapshot),
+            param_values=copy.deepcopy(state.param_values),
+            slot_refs=copy.deepcopy(state.slot_refs),
+            trigger=state.trigger,
+            target_server_id=getattr(state, "target_server_id", None),
+            last_result=copy.copy(state.last_result),
+        )
+        layer_versions = dict(layer_versions)
+
+        # --- Compute param_hash (wrap KeyError: code review #5) ---
         try:
-            pre_hash = compute_param_hash(
-                preset_id=state.preset_id,
-                gateway_file_hash=state.gateway_file_hash,
-                param_values=state.param_values,
-                slot_refs=state.slot_refs,
+            param_hash = compute_param_hash(
+                preset_id=submitted_state.preset_id,
+                gateway_file_hash=submitted_state.gateway_file_hash,
+                param_values=submitted_state.param_values,
+                slot_refs=submitted_state.slot_refs,
                 layer_versions=layer_versions,
             )
         except KeyError as exc:
@@ -416,9 +433,9 @@ class AIEffectGenerationController:
             and not self._prefs.cache.disable_cache_for_manual_regen
             and self._gallery is not None
         ):
-            cached = self._gallery.get_by_param_hash(pre_hash)
-            if cached is not None and matches_param_hash(cached, pre_hash):
-                logger.info("AI Effect cache hit for layer %s param_hash=%s", layer_id, pre_hash)
+            cached = self._gallery.get_by_param_hash(param_hash)
+            if cached is not None and matches_param_hash(cached, param_hash):
+                logger.info("AI Effect cache hit for layer %s param_hash=%s", layer_id, param_hash)
                 # Cache hit: update last_result without touching Gateway.
                 # Phase 8c-1: ``execute`` pre-dispatches QUEUED before the
                 # semaphore acquire so the UI can surface the queue wait.
@@ -426,12 +443,12 @@ class AIEffectGenerationController:
                 # DONE (a cached result IS a successful prior generation)
                 # via force_done — QUEUED → DONE is not a defined
                 # transition.
-                self._apply_cache_hit_to_state(state, cached, pre_hash)
+                self._apply_cache_hit_to_state(state, cached, param_hash)
                 self._state_machine.force_done(layer_id, state=state)
                 return GenerationOutcome(
                     status="cache_hit",
                     layer_id=layer_id,
-                    param_hash=pre_hash,
+                    param_hash=param_hash,
                     cached_record=cached,
                 )
 
@@ -446,19 +463,19 @@ class AIEffectGenerationController:
         # dict, so ComfyUIGateway.submit always tripped its
         # "missing workflow" validation guard — the real workflow
         # content was never handed to the backend.
-        gateway_file_source = state.preset_snapshot.get("gateway_file", {})
+        gateway_file_source = submitted_state.preset_snapshot.get("gateway_file", {})
         gateway_file = dict(gateway_file_source) if isinstance(gateway_file_source, dict) else {}
-        state_target_server_id = getattr(state, "target_server_id", None)
+        state_target_server_id = submitted_state.target_server_id
         if isinstance(state_target_server_id, str) and state_target_server_id.strip():
             gateway_file["target_server_id"] = state_target_server_id.strip()
             gateway_file.pop("endpoint_url", None)
-        manifest = state.preset_snapshot.get("manifest", {})
+        manifest = submitted_state.preset_snapshot.get("manifest", {})
         request = ExecutionRequest(
             gateway_file=gateway_file,
             manifest=manifest if isinstance(manifest, dict) else {},
-            param_values=dict(state.param_values),
+            param_values=dict(submitted_state.param_values),
             slot_images=dict(slot_images),
-            param_hash=pre_hash,
+            param_hash=param_hash,
             layer_id=layer_id,
             request_id=str(uuid.uuid4()),
         )
@@ -467,11 +484,11 @@ class AIEffectGenerationController:
         outcome = await self._submit_with_retry(
             layer_id=layer_id,
             state=state,
+            submitted_state=submitted_state,
             gateway=gateway,
             request=request,
             layer_versions=layer_versions,
             source_page_id=source_page_id,
-            pre_hash=pre_hash,
         )
         return outcome
 
@@ -484,15 +501,15 @@ class AIEffectGenerationController:
         *,
         layer_id: str,
         state: AIEffectState,
+        submitted_state: AIEffectState,
         gateway: AIGateway,
         request: ExecutionRequest,
         layer_versions: dict[str, int],
         source_page_id: str | None,
-        pre_hash: str,
     ) -> GenerationOutcome:
         max_retries = (
             self._prefs.retry.max_retries_on_change
-            if state.trigger != "manual"
+            if submitted_state.trigger != "manual"
             else self._prefs.retry.max_retries_manual
         )
         retry_delay_s = max(0.0, float(self._prefs.retry.retry_delay_ms) / 1000.0)
@@ -503,17 +520,17 @@ class AIEffectGenerationController:
                 outcome = await self._run_once(
                     layer_id=layer_id,
                     state=state,
+                    submitted_state=submitted_state,
                     gateway=gateway,
                     request=request,
                     layer_versions=layer_versions,
                     source_page_id=source_page_id,
-                    pre_hash=pre_hash,
                 )
             except AIGatewayError as exc:
                 outcome = GenerationOutcome(
                     status="error",
                     layer_id=layer_id,
-                    param_hash=pre_hash,
+                    param_hash=request.param_hash,
                     error=exc.error,
                 )
             except (RuntimeError, OSError, TimeoutError) as exc:
@@ -535,7 +552,7 @@ class AIEffectGenerationController:
                 outcome = GenerationOutcome(
                     status="error",
                     layer_id=layer_id,
-                    param_hash=pre_hash,
+                    param_hash=request.param_hash,
                     error=AIError(
                         class_=ErrorClass.BACKEND,
                         title="Generation failed",
@@ -585,11 +602,11 @@ class AIEffectGenerationController:
         *,
         layer_id: str,
         state: AIEffectState,
+        submitted_state: AIEffectState,
         gateway: AIGateway,
         request: ExecutionRequest,
         layer_versions: dict[str, int],
         source_page_id: str | None,
-        pre_hash: str,
     ) -> GenerationOutcome:
         # Dependency precheck. Only catch I/O-shaped failures; let
         # AIGatewayError propagate so the retry envelope can handle it,
@@ -612,7 +629,7 @@ class AIEffectGenerationController:
                 raw={"missing": [dep.__dict__ for dep in dep_report.missing]},
             )
             return GenerationOutcome(
-                status="error", layer_id=layer_id, param_hash=pre_hash, error=err
+                status="error", layer_id=layer_id, param_hash=request.param_hash, error=err
             )
 
         # Use local-time-with-offset to match the ComfyUI panel
@@ -642,7 +659,7 @@ class AIEffectGenerationController:
                 return GenerationOutcome(
                     status="cancelled",
                     layer_id=layer_id,
-                    param_hash=pre_hash,
+                    param_hash=request.param_hash,
                     observed_progress=observed,
                 )
 
@@ -661,7 +678,7 @@ class AIEffectGenerationController:
             return GenerationOutcome(
                 status="cancelled",
                 layer_id=layer_id,
-                param_hash=pre_hash,
+                param_hash=request.param_hash,
                 observed_progress=observed,
             )
 
@@ -673,27 +690,18 @@ class AIEffectGenerationController:
             return GenerationOutcome(
                 status="error",
                 layer_id=layer_id,
-                param_hash=pre_hash,
+                param_hash=request.param_hash,
                 error=err,
                 observed_progress=observed,
             )
-
-        # Recompute param_hash in case the Gateway resolved seed=-1
-        post_hash = compute_param_hash(
-            preset_id=state.preset_id,
-            gateway_file_hash=state.gateway_file_hash,
-            param_values=state.param_values,
-            slot_refs=state.slot_refs,
-            layer_versions=layer_versions,
-        )
 
         record = build_generation_record(
             job_id=handle.job_id,
             gateway_id=gateway.gateway_id,
             gateway_display_name=gateway.display_name,
-            state=state,
+            state=submitted_state,
             result=result,
-            param_hash=post_hash,
+            param_hash=request.param_hash,
             layer_versions=layer_versions,
             source_layer_id=layer_id,
             source_page_id=source_page_id,
@@ -712,7 +720,8 @@ class AIEffectGenerationController:
                 state=state,
                 result=result,
                 record=record,
-                post_hash=post_hash,
+                param_hash=request.param_hash,
+                register_in_gallery=self._should_register_in_gallery(submitted_state),
                 completed_at=completed_at,
                 handle_job_id=handle.job_id,
             )
@@ -724,7 +733,7 @@ class AIEffectGenerationController:
         return GenerationOutcome(
             status="success",
             layer_id=layer_id,
-            param_hash=post_hash,
+            param_hash=request.param_hash,
             result=result,
             record=record,
             observed_progress=observed,
@@ -741,7 +750,8 @@ class AIEffectGenerationController:
         state: AIEffectState,
         result: JobResult,
         record: GenerationRecord,
-        post_hash: str,
+        param_hash: str,
+        register_in_gallery: bool,
         completed_at: datetime,
         handle_job_id: str,
     ) -> None:
@@ -751,7 +761,7 @@ class AIEffectGenerationController:
         of the outer Task does not abort gallery persistence + state
         transition halfway through.
         """
-        if self._gallery is not None and self._should_register_in_gallery(state):
+        if self._gallery is not None and register_in_gallery:
             images_bytes = [img.png_bytes for img in result.output_images]
             try:
                 self._gallery.append(record, images_bytes)
@@ -759,7 +769,7 @@ class AIEffectGenerationController:
                 logger.exception("Gallery append failed for job %s", handle_job_id)
 
         state.last_result = LastResult(
-            param_hash=post_hash,
+            param_hash=param_hash,
             finished_at=completed_at,
             mode=record.service_snapshot["ai_effect"].get("mode", "self"),
         )

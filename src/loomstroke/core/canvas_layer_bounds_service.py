@@ -38,6 +38,13 @@ class CanvasLayerBoundsService:
         self.ensure_layer_image_bounds(layer, QRect(int(x), int(y), int(w), int(h)))
 
     def ensure_layer_image_bounds(self, layer: Any, rect: QRect) -> None:
+        if not rect.isEmpty():
+            canvas_rect = QRect(0, 0, self._owner._width, self._owner._height)
+            self.expand_to_rect(layer, rect.united(canvas_rect))
+
+    @staticmethod
+    def expand_to_rect(layer: Any, rect: QRect) -> None:
+        """Keep placement while expanding a live layer or a detached preview frame."""
         if getattr(layer, "layer_type", "raster") == "vector" or layer.image is None:
             return
         if rect.isEmpty():
@@ -45,8 +52,7 @@ class CanvasLayerBoundsService:
         offset_x = int(layer.offset_x)
         offset_y = int(layer.offset_y)
         layer_rect = QRect(offset_x, offset_y, layer.image.width(), layer.image.height())
-        canvas_rect = QRect(0, 0, self._owner._width, self._owner._height)
-        target_rect = layer_rect.united(rect).united(canvas_rect)
+        target_rect = layer_rect.united(rect)
         if target_rect == layer_rect:
             return
         new_image = QImage(
@@ -65,7 +71,7 @@ class CanvasLayerBoundsService:
         layer.image = new_image
         layer.offset_x = int(target_rect.x())
         layer.offset_y = int(target_rect.y())
-        self._sync_transform_after_expansion(
+        CanvasLayerBoundsService._sync_transform_after_expansion(
             layer,
             shift_x=offset_x - int(target_rect.x()),
             shift_y=offset_y - int(target_rect.y()),

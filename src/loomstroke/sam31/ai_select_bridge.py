@@ -27,6 +27,7 @@ import io
 import logging
 import re
 import shutil
+import threading
 import uuid
 from contextlib import nullcontext
 from pathlib import Path
@@ -87,6 +88,8 @@ class Sam31BridgeWorkerClient:
         self._object_registry: dict[str, tuple[str, int]] = {}
         self._point_history: dict[str, tuple[tuple[float, float, int], ...]] = {}
         self._session_tokens: dict[str, str] = {}
+        self._continuity_lock = threading.Lock()
+        self._continuity_generation = 0
 
     # ── protocol: readiness / lifecycle ────────────────────────────────
 
@@ -105,9 +108,11 @@ class Sam31BridgeWorkerClient:
     async def close(self) -> None:
         # The worker is shared and owned by Sam31ServerManager; releasing a
         # bridge must never stop it. Only the refine continuity is dropped.
-        self._object_registry.clear()
-        self._point_history.clear()
-        self._session_tokens.clear()
+        with self._continuity_lock:
+            self._continuity_generation += 1
+            self._object_registry.clear()
+            self._point_history.clear()
+            self._session_tokens.clear()
 
     def terminate_sync(self) -> None:
         """Legacy tool teardown hook — intentionally a no-op (shared worker)."""
@@ -203,6 +208,8 @@ class Sam31BridgeWorkerClient:
     # ── segment ────────────────────────────────────────────────────────
 
     def _segment_sync(self, request: Sam3SegmentRequest) -> MaskCandidateSet:
+        with self._continuity_lock:
+            generation = self._continuity_generation
         prompt = request.prompt
         mode, prompt_warnings = validate_prompt(prompt)
         text = prompt_text(prompt)
@@ -272,6 +279,7 @@ class Sam31BridgeWorkerClient:
                 image_path=str(image_path),
                 prefix=f"sam31-seg-{_safe_id(request.request_id)}",
                 warnings=warnings,
+                generation=generation,
             )
             return MaskCandidateSet(
                 set_id=f"sam31-seg-set-{_safe_id(request.request_id)}",
@@ -288,6 +296,11 @@ class Sam31BridgeWorkerClient:
     # ── refine ─────────────────────────────────────────────────────────
 
     def _refine_sync(self, request: Sam3RefineRequest) -> MaskCandidateSet:
+        with self._continuity_lock:
+            generation = self._continuity_generation
+            registry_entry = self._object_registry.get(request.base_mask_asset_id)
+            base_history = self._point_history.get(request.base_mask_asset_id, ())
+            session_token = self._session_tokens.get(request.base_mask_asset_id)
         _mode, prompt_warnings = validate_prompt(request.prompt, refine=True)
         self._ensure_worker_and_model()
         image_path = self._source_image_path(request.source_ref)
@@ -297,13 +310,11 @@ class Sam31BridgeWorkerClient:
         output_dir = self._worker_tmp_dir(request.request_id)
         warnings = list(prompt_warnings)
         try:
-            registry_entry = self._object_registry.get(request.base_mask_asset_id)
             base = {"imagePath": str(image_path), "outputDir": str(output_dir)}
             try:
                 base_asset = self._asset_store.load_mask_asset(request.base_mask_asset_id)
             except (OSError, ValueError):
                 base_asset = None
-            base_history = self._point_history.get(request.base_mask_asset_id, ())
             if not base_history and base_asset is not None:
                 base_history = saved_history(base_asset)
             recovered = False
@@ -326,15 +337,7 @@ class Sam31BridgeWorkerClient:
                             "baseMaskBbox": list(base_asset.bbox),
                             "basePoints": [[x, y] for x, y, _label in base_history],
                             "baseLabels": [label for _x, _y, label in base_history],
-                            **(
-                                {
-                                    "imageSessionToken": self._session_tokens[
-                                        request.base_mask_asset_id
-                                    ]
-                                }
-                                if request.base_mask_asset_id in self._session_tokens
-                                else {}
-                            ),
+                            **({"imageSessionToken": session_token} if session_token else {}),
                         },
                     )
                 except AiSelectionWorkerUnavailable as exc:
@@ -395,6 +398,7 @@ class Sam31BridgeWorkerClient:
                 prefix=f"sam31-refine-{_safe_id(request.request_id)}",
                 warnings=warnings,
                 primary_object_id=result.get("primaryObjectId"),
+                generation=generation,
             )
             return MaskCandidateSet(
                 set_id=f"sam31-refine-set-{_safe_id(request.request_id)}",
@@ -415,7 +419,7 @@ class Sam31BridgeWorkerClient:
         if isinstance(token, str):
             self._session_tokens[asset_id] = token
 
-    def _materialize_candidates(  # noqa: PLR0912
+    def _materialize_candidates(  # noqa: PLR0912, PLR0915 - image and asset materialization
         self,
         result: dict[str, Any],
         *,
@@ -424,10 +428,14 @@ class Sam31BridgeWorkerClient:
         prefix: str,
         warnings: list[Sam3Warning],
         primary_object_id: int | None = None,
+        generation: int | None = None,
     ) -> list[MaskCandidate]:
         import numpy as np  # noqa: PLC0415
         from PIL import Image  # noqa: PLC0415
 
+        if generation is None:
+            with self._continuity_lock:
+                generation = self._continuity_generation
         entries = list(result.get("objects") or [])
         if primary_object_id is not None:
             entries = [
@@ -444,7 +452,8 @@ class Sam31BridgeWorkerClient:
             mask_path = entry.get("maskPath")
             if not mask_path or not Path(mask_path).is_file():
                 continue
-            full = np.asarray(Image.open(mask_path).convert("L"))
+            with Image.open(mask_path) as image:
+                full = np.asarray(image.convert("L"))
             # Different scopes of one clicked object are not separate instances.
             components = self._components(full, split_enabled and not entry.get("pointVariant"), np)
             for component_mask, bbox in components:
@@ -479,7 +488,12 @@ class Sam31BridgeWorkerClient:
                 buffer, format="PNG"
             )
             base_id = getattr(request, "base_mask_asset_id", "")
-            previous = self._point_history.get(base_id, ())
+            with self._continuity_lock:
+                previous = (
+                    self._point_history.get(base_id, ())
+                    if generation == self._continuity_generation
+                    else ()
+                )
             previous_text = ""
             if base_id:
                 try:
@@ -515,9 +529,11 @@ class Sam31BridgeWorkerClient:
             )
             worker_object_id = entry.get("objectId")
             if worker_object_id is not None:
-                self._object_registry[asset_id] = (image_path, int(worker_object_id))
-                self._point_history[asset_id] = point_history
-                self._remember_session_token(asset_id, result)
+                with self._continuity_lock:
+                    if generation == self._continuity_generation:
+                        self._object_registry[asset_id] = (image_path, int(worker_object_id))
+                        self._point_history[asset_id] = point_history
+                        self._remember_session_token(asset_id, result)
             candidates.append(
                 MaskCandidate(
                     candidate_id=candidate_id,

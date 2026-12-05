@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, cast
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
 from loomstroke.core.appearance.live_styles import style_signature
 from loomstroke.core.canvas_blend_service import CanvasBlendService
 from loomstroke.core.canvas_invalidation import RenderInvalidation
+from loomstroke.core.command_layer_helpers import mask_size_matches_layer_image
 from loomstroke.core.commands import BlendMode
+from loomstroke.core.filters.levels import has_channel_levels
 from loomstroke.core.mask_coverage import mask_coverage_alpha8
 from loomstroke.ui.canvas.render_scene import RenderSceneSnapshot
 
+from .bitmap_layer_placement import paint_bitmap_layer
 from .encoder_scratch import EncoderScratchTargets
 from .filter_prefix_renderer import WgpuFilterPrefixRenderer
 from .filter_processor import WgpuFilterProcessor, WgpuFilterResult
@@ -26,6 +31,7 @@ from .group_region import document_group_view, group_region_view, group_target_r
 from .layer_style_processor import WgpuLayerStyleProcessor, finish_render_caches
 from .mask_texture_manager import WgpuMaskTextureManager
 from .mask_upload_region import nearest_mask_upload_region
+from .pass_through_group import initialize_group_target, uses_parent_backdrop
 from .shader_library import WgpuShaderLibrary
 from .style_backdrop import backdrop_keys, backdrop_region, clip_backdrop_scope, style_backdrop
 from .target_reuse import (
@@ -47,6 +53,16 @@ from .vector.renderer import WgpuVectorRenderer, lod_bucket_for_scale
 # AI Effect layers keep a distinct layer_type for state/persistence, but their
 # committed preview is an image-backed layer and must follow normal z-order.
 _RASTER_LIKE_LAYER_TYPES = frozenset({"raster", "text", "vector", "ai_effect"})
+
+
+def _uses_source_mask(layer: Any, canvas_size: tuple[int, int]) -> bool:
+    """A raster-sized mask can follow the raster without moving its pixels."""
+    mask = getattr(layer, "layer_mask", None)
+    return (
+        getattr(layer, "layer_type", "raster") == "raster"
+        and mask_size_matches_layer_image(layer, mask)
+        and (mask.width(), mask.height()) != canvas_size
+    )
 
 
 def is_cpu_only_filter_layer(layer: Any) -> bool:
@@ -148,6 +164,7 @@ class WgpuCompositor:
         self.transform_processor = transform_processor or WgpuTransformProcessor()
         self.three_d_renderer = three_d_renderer or Wgpu3DLayerRenderer(bundle)
         self.vector_renderer = vector_renderer or WgpuVectorRenderer(bundle)
+        self._preview_vector_renderer: WgpuVectorRenderer | None = None
         self._retired_target_batches: list[list[WgpuRenderTargetHandle]] = []
         self._encoder_scratch: EncoderScratchTargets | None = None
         self._alpha8_masks: dict[str, tuple[int, QImage]] = {}
@@ -181,6 +198,22 @@ class WgpuCompositor:
 
     def set_three_d_display_scale(self, scale: float) -> None:
         self.three_d_display_scale = self._clamped_three_d_display_scale(scale)
+
+    @contextmanager
+    def preview_layer_renderers(self) -> Iterator[None]:
+        """Share layer uploads without replacing display-resolution vector or 3D targets."""
+        if self._preview_vector_renderer is None:
+            self._preview_vector_renderer = WgpuVectorRenderer(self._bundle)
+        display_vector = self.vector_renderer
+        display_scale = self.three_d_display_scale
+        self.vector_renderer = self._preview_vector_renderer
+        self.set_three_d_display_scale(1.0)
+        try:
+            with self.three_d_renderer.preview_targets():
+                yield
+        finally:
+            self.vector_renderer = display_vector
+            self.three_d_display_scale = display_scale
 
     def render(
         self,
@@ -253,6 +286,7 @@ class WgpuCompositor:
             raise
         finally:
             self._encoder_scratch = None
+            self.vector_renderer.finish_frame()
         finish_render_caches(self, active_layer_ids, submitted=True)
 
         self._retire_targets(
@@ -647,23 +681,33 @@ class WgpuCompositor:
 
         composite_width, composite_height = self._composite_size(scene)
         region = group_target_region(self, scene, children)
-        if style_signature(layer):
+        has_styles = bool(style_signature(layer))
+        if has_styles:
             region = (0, 0, scene.width, scene.height)
-        cache_key = group_composite_key(
-            self, layer, scene, region, depth=depth, mask_upload_policy=nearest_mask_upload_region
+        use_backdrop = uses_parent_backdrop(
+            layer, self._blend_mode_name, remaining_depth=self.MAX_WGPU_GROUP_DEPTH - depth
+        )
+        cache_key = (
+            None
+            if use_backdrop
+            else group_composite_key(
+                self,
+                layer,
+                scene,
+                region,
+                depth=depth,
+                mask_upload_policy=nearest_mask_upload_region,
+            )
         )
         group_result = (
             self._group_composite_cache.lookup(cache_key) if cache_key is not None else None
         )
         if group_result is None:
-            group_initial = self.create_target(region[2], region[3])
-            try:
-                self._clear_target(encoder, group_initial, (0, 0, 0, 0))
-            except Exception:
-                self._destroy_target(group_initial)
-                raise
+            group_initial = initialize_group_target(
+                self, encoder, current_target, region, use_backdrop=use_backdrop
+            )
             with (
-                document_group_view(self, bool(style_signature(layer))),
+                document_group_view(self, has_styles),
                 group_region_view(self, region, scene),
             ):
                 group_result = self._draw_layer_passes(
@@ -721,10 +765,12 @@ class WgpuCompositor:
                 atop_composite=bool(getattr(layer, "wgpu_atop_composite", False)),
                 # Group results are composite render targets: premultiplied.
                 src_premultiplied=group_texture is group_result.current_target,
+                # A pass-through result already includes the parent pixels.
+                src_replace=use_backdrop,
                 # Group results live in the composite target's own space.
                 **dict(
                     self._view_blend_kwargs(scene),
-                    src_in_target_space=backdrop is not None or not bool(style_signature(layer)),
+                    src_in_target_space=backdrop is not None or not has_styles,
                 ),
             )
             self._draw_blend_pass(encoder, pipeline, spare_target, bind_group)
@@ -813,9 +859,11 @@ class WgpuCompositor:
         )
         if backdrop is not None:
             region = backdrop_region(backdrop)
-        if bool(getattr(layer, "mask_nearest", False)) and backdrop is None:
+        canvas_size = (scene.width, scene.height)
+        source_mask = backdrop is None and _uses_source_mask(layer, canvas_size)
+        if bool(getattr(layer, "mask_nearest", False)) and backdrop is None and not source_mask:
             mask_texture, mask_report = self._sync_mask_texture(
-                layer, region=region, canvas_size=(scene.width, scene.height)
+                layer, region=region, canvas_size=canvas_size
             )
         else:
             mask_texture, mask_report = self._sync_mask_texture(layer)
@@ -828,6 +876,7 @@ class WgpuCompositor:
             return self._unchanged_draw(
                 current_target,
                 spare_target,
+                owned_targets=list(filter_result.owned_targets),
                 current_ids=current_ids,
                 reports=reports,
                 warnings=list(upload_warnings),
@@ -853,6 +902,7 @@ class WgpuCompositor:
             mask_texture=mask_texture,
             mask_nearest=bool(getattr(layer, "mask_nearest", False)),
             atop_composite=bool(getattr(layer, "wgpu_atop_composite", False)),
+            mask_in_source_space=source_mask,
             # Raster textures stay canvas-resolution; placement math runs in
             # canvas space via the view inverse.
             src_prescaled=prescale > 1 and backdrop is None,
@@ -1003,7 +1053,11 @@ class WgpuCompositor:
 
         source_texture = result.texture
         filter_result = self._apply_layer_filters(
-            encoder, source_texture, layer, document_dpi=self._scene_document_dpi(scene)
+            encoder,
+            source_texture,
+            layer,
+            document_dpi=self._scene_document_dpi(scene),
+            source_version=result.source_version,
         )
         source_texture = filter_result.texture
 
@@ -1071,6 +1125,7 @@ class WgpuCompositor:
         *,
         document_dpi: float | None = None,
         raster_context: FilterRasterContext = DEFAULT_FILTER_RASTER_CONTEXT,
+        source_version: int | None = None,
     ) -> WgpuFilterResult:
         """Apply the layer's own filter, then chain its child filter layers.
 
@@ -1089,6 +1144,7 @@ class WgpuCompositor:
             texture,
             layer,
             create_target=self.create_target,
+            source_version=source_version,
             document_dpi=document_dpi,
             layer_origin=layer_origin,
             raster_context=raster_context,
@@ -1098,9 +1154,12 @@ class WgpuCompositor:
         # A child filter can move between equally sized layers whose texture
         # versions match. Include the carrier identity so its cached output
         # cannot be reused for the new parent's pixels.
-        chain_version = hash(
-            (str(getattr(layer, "id", "")), int(getattr(texture, "texture_version", -1)))
+        input_version = (
+            int(getattr(texture, "texture_version", -1))
+            if source_version is None
+            else source_version
         )
+        chain_version = hash((str(getattr(layer, "id", "")), input_version))
         for child in self._visible_child_filters(layer):
             child_result = self.filter_processor.apply_layer_filter(
                 encoder,
@@ -1138,9 +1197,13 @@ class WgpuCompositor:
 
         composite_width, composite_height = self._composite_size(scene)
         mode = self._blend_mode_name(getattr(layer, "blend_mode", "normal"))
+        filter_type = getattr(layer, "filter_type", getattr(layer, "effect_type", None))
+        filter_params = getattr(layer, "filter_params", getattr(layer, "effect_params", None))
         filter_source = current_target
         converted_source = None
-        if mode not in ("normal", "pass_through"):
+        if mode not in ("normal", "pass_through") or (
+            filter_type == "levels" and has_channel_levels(filter_params or {})
+        ):
             converted_source = self.filter_processor.filter_blend_processor.convert_alpha(
                 encoder,
                 current_target,
@@ -1658,35 +1721,13 @@ class WgpuCompositor:
             return None
 
         canvas = self._transparent_canvas(canvas_size)
-        painter = QPainter(canvas)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-        offset_x = int(getattr(layer, "offset_x", 0))
-        offset_y = int(getattr(layer, "offset_y", 0))
-        prescale = max(1, int(getattr(layer, "vector_raster_scale", 1) or 1))
-        raster_origin = tuple(getattr(layer, "vector_raster_origin", (0, 0)) or (0, 0))
-        if prescale != 1 or raster_origin != (0, 0):
-            # Prescaled / tight-region raster (view compositing C2, live-edit
-            # bypass): draw at the logical size shifted by the region origin.
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-            painter.drawImage(
-                QRectF(
-                    float(offset_x + raster_origin[0]),
-                    float(offset_y + raster_origin[1]),
-                    source.width() / prescale,
-                    source.height() / prescale,
-                ),
-                source,
-            )
-        else:
-            painter.drawImage(offset_x, offset_y, source)
-        painter.end()
-
-        mask = getattr(layer, "layer_mask", None)
-        if mask is not None and bool(getattr(layer, "mask_enabled", True)):
-            painter = QPainter(canvas)
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-            painter.drawImage(0, 0, mask_coverage_alpha8(mask))
-            painter.end()
+        paint_bitmap_layer(
+            canvas,
+            source,
+            layer,
+            self.transform_processor,
+            source_sized_mask=_uses_source_mask(layer, canvas_size),
+        )
         return canvas
 
     def _source_image_for_layer(
@@ -1837,8 +1878,9 @@ class WgpuCompositor:
         kwargs: dict[str, Any] = {
             "canvas_dims": (float(scene.width), float(scene.height)),
         }
-        if self._view_inverse is not None:
+        if self._view is not None and self._view_inverse is not None:
             kwargs["view_inverse"] = self._view_inverse
+            kwargs["view_origin"] = self._view.affine[4:]
             kwargs["src_in_target_space"] = src_in_target_space
         return kwargs
 
@@ -1868,6 +1910,8 @@ class WgpuCompositor:
                     getattr(layer, "id", ""),
                     getattr(layer, "texture_version", 0),
                     image.cacheKey() if image is not None and not image.isNull() else 0,
+                    getattr(layer, "transform_version", 0),
+                    getattr(layer, "_preview_transform_version", 0),
                     getattr(layer, "offset_x", 0),
                     getattr(layer, "offset_y", 0),
                     getattr(layer, "opacity", 1.0),
@@ -1934,6 +1978,9 @@ class WgpuCompositor:
         self.filter_processor.release()
         self.three_d_renderer.release()
         self.vector_renderer.release()
+        if self._preview_vector_renderer is not None:
+            self._preview_vector_renderer.release()
+            self._preview_vector_renderer = None
 
 
 # Saved layer_type="effect" remains stable; only the runtime vocabulary changes.

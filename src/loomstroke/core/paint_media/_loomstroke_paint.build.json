@@ -1,7 +1,7 @@
 {
-  "sources_sha256": "d097bd74c8dbdd7edd0dc168fe9eb0d65ee6c0f8bf2e1dc859189151a7a9f583",
+  "sources_sha256": "dcb14b75fb19ca57ce5737b63b648b2c09f4dd921bc12e2107bc7e010d4a4037",
   "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
   "binaries": {
-    "_loomstroke_paint.cp313-win_amd64.pyd": "253211ea2fc655a7c42e357085e452c3c453b0cc0c3936864bbed5ea9ee2ef0e"
+    "_loomstroke_paint.cp313-win_amd64.pyd": "433aa96aad4989adf6070b801e5c971215ff12be443fd496b251e74cf39e28e1"
   }
 }

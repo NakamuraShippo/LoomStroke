@@ -67,6 +67,7 @@ def submit_rgb_layer_import(canvas, command: ImportIntoLayerCommand) -> bool:
     batch = notifier.batch() if notifier is not None else nullcontext()
     capture = canvas._begin_transient_document_edit()
     committed, recovered = False, False
+    applied_image = None
     command._submitting = True
     try:
         with batch:
@@ -74,6 +75,7 @@ def submit_rgb_layer_import(canvas, command: ImportIntoLayerCommand) -> bool:
                 if not command.apply(canvas):
                     recovered = True
                     return False
+                applied_image = layer.image
                 if not scope.current():
                     return False
                 canvas._record_history_command("Import", command)
@@ -81,7 +83,11 @@ def submit_rgb_layer_import(canvas, command: ImportIntoLayerCommand) -> bool:
                     raise RuntimeError("Imported image history was not recorded")
                 committed = True
             except Exception:
-                if history.can_rollback(command) and layer.image is command._image:
+                if (
+                    applied_image is not None
+                    and layer.image is applied_image
+                    and history.can_rollback(command)
+                ):
                     layer.image, layer.texture_version = previous, version
                     command._executed = False
                     history.restore()

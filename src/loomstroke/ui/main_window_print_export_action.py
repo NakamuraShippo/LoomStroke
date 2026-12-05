@@ -26,6 +26,7 @@ from ..io.layer_io import DocumentMetadata
 from ..io.print_page_converter import PrintPageConverter
 from .dialogs.export_print_dialog import ExportPrintContext, ExportPrintDialog, ExportPrintPlan
 from .preflight_export_gate import PreflightExportGate
+from .print_native_fill_warning import empty_native_fill_names
 from .print_pdf_export import export_print_pdf
 from .print_sequence_export import export_print_sequence
 from .translations import translate_with_fallback
@@ -109,7 +110,10 @@ class MainWindowPrintExportAction:
                 self._warn("Not available: no PDF/X backend is installed.")
             return False
         # CT-16: fatal preflight issues need one explicit confirmation.
-        if not self._export_gate.allow("Export for Print"):
+        if not self._export_gate.allow("Export for Print") or (
+            plan.output in {"cmyk_tiff", "pdfx1a", "pdfx4"}
+            and not self._confirm_native_fills(pages, plan, names_by_id)
+        ):
             return False
         if plan.is_sequence:
             return self._export_sequence(pages, plan, names_by_id)
@@ -118,6 +122,40 @@ class MainWindowPrintExportAction:
             if plan.output == "pdf"
             else self._export_pdfx(pages, plan)
         )
+
+    def _confirm_native_fills(
+        self, pages: Any, plan: ExportPrintPlan, names_by_id: dict[str, str]
+    ) -> bool:
+        canvas = getattr(self._window._host_api, "canvas", None)
+        native_service = getattr(canvas, "native_cmyk", None)
+        if callable(native_service) and native_service().profile() is None:
+            return True
+        persist = getattr(pages, "persist_active_page", None)
+        if callable(persist):
+            persist()
+        evict = getattr(pages, "evict_pages_to_budget", None)
+        empty_fills = []
+        for page_id in plan.page_ids:
+            page = pages.get_page_snapshot(page_id)
+            empty_fills.extend(
+                f"{names_by_id.get(page_id, page_id)} / {layer_name}"
+                for layer_name in empty_native_fill_names(page)
+            )
+            if callable(evict):
+                evict()
+        if not empty_fills:
+            return True
+        message = _ts(
+            "Some fill layers have no visible CMYK pixels. Continue exporting?\n\n{layers}"
+        )
+        answer = self._message_box().question(
+            self._window,
+            _ts("Export for Print"),
+            message.format(layers="\n".join(empty_fills)),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     # -- PDF ------------------------------------------------------------------------
 
@@ -205,7 +243,7 @@ class MainWindowPrintExportAction:
                 )
             return True
         if result.get("status") == "failed":
-            self._warn("The PDF could not be written.")
+            self._warn(result.get("color_error") or "The PDF could not be written.")
         return False
 
     # -- TIFF sequences -------------------------------------------------------------

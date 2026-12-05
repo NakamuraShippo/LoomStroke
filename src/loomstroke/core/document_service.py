@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 else:
     from ..host_api import DocumentService as DocumentServiceBase
 
+from ..io.atomic_export_writer import write_atomically
 from ..io.file_io import ColorProfile, FileFormat, FileIO, ImageMetadata
 from ..io.layer_io import (
     CanvasSpec,
@@ -73,6 +74,7 @@ from .layout_serialization import payload_to_snapshot, snapshot_to_payload
 from .page_service import PageServiceImpl
 from .resource_place_command import import_prepared_rgb_image, supports_prepared_rgb_import
 from .rgb_layer_import import import_rgb_into_layer
+from .selection_edit_boundary import interrupt_selection_edit
 
 UILayoutPayload = dict[str, Any]
 
@@ -370,8 +372,12 @@ class DocumentServiceImpl(DocumentServiceBase):
         if metadata:
             meta.extra = dict(metadata)
 
+        def encode(temporary: Path) -> None:
+            if not self._file_io.write(temporary, image, meta, file_format):
+                raise OSError(f"Could not encode layer export for {target.name}")
+
         try:
-            self._file_io.write(target, image, meta, file_format)
+            write_atomically(target, encode)
 
             return True
 
@@ -412,6 +418,7 @@ class DocumentServiceImpl(DocumentServiceBase):
 
     def import_psd_layers(self, path: str | Path) -> list[str] | None:
         """Import a nested PSD hierarchy as one undoable operation."""
+        from ..io.psd_layer_effects import UsePsdMergedAppearance  # noqa: PLC0415
         from .canvas_service_simple import SimpleCanvasService  # noqa: PLC0415
         from .psd_import_service import PsdImportService  # noqa: PLC0415
 
@@ -419,12 +426,46 @@ class DocumentServiceImpl(DocumentServiceBase):
         if isinstance(self._canvas, SimpleCanvasService):
             try:
                 return PsdImportService(self._canvas, self._file_io).import_layers(psd_path)
+            except UsePsdMergedAppearance:
+                raise
             except (ImportError, OSError, ValueError):
                 self._logger.warning(
                     "Layered PSD import failed; trying the composite", exc_info=True
                 )
         lid = self.import_layer(psd_path)
         return [lid] if lid else None
+
+    def import_clip_layers(self, path: str | Path) -> list[str] | None:
+        """Append a CLIP document in one undoable operation."""
+        from .clip_comic_panel_import import (  # noqa: PLC0415
+            allows_clip_panel_import,
+            build_clip_panel_layers,
+        )
+        from .clip_document_import import prepare_clip_import  # noqa: PLC0415
+        from .image_document_preparation import _source_identity  # noqa: PLC0415
+
+        source = Path(path)
+        if not isinstance(self._canvas, SimpleCanvasService):
+            layer_id = self.import_layer(source)
+            return [layer_id] if layer_id else None
+
+        identity = _source_identity(source)
+        size = self._canvas.get_canvas_size()
+        clip, command = prepare_clip_import(
+            source,
+            validate_image=self._file_io._validate_import_image,
+            mask_canvas_size=size,
+        )
+        if allows_clip_panel_import(self._canvas):
+            command.layers = build_clip_panel_layers(
+                clip.data.layers,
+                command.layers,
+                size,
+                source_size=(clip.data.width, clip.data.height),
+            )
+        if _source_identity(source) != identity:
+            raise ValueError("The CLIP document changed while it was being prepared")
+        return command.created_ids if self._canvas.submit(command) else None
 
     def _prepare_image_document(self, path: str | Path, *, layered: bool = False) -> Any:
         from .image_document_preparation import prepare_image_document  # noqa: PLC0415
@@ -554,14 +595,18 @@ class DocumentServiceImpl(DocumentServiceBase):
         metadata: DocumentMetadata,
     ) -> None:
 
+        q_layers = self._snapshots_to_layers(layers, metadata)
+        if not interrupt_selection_edit(canvas):
+            raise RuntimeError(
+                "Selection preview could not be restored before document replacement"
+            )
         canvas.update_canvas_config(width=metadata.width, height=metadata.height)
 
         background_color = metadata.background_color
 
         canvas._background = QColor(background_color[0], background_color[1], background_color[2])
 
-        q_layers = self._snapshots_to_layers(layers, metadata)
-
+        canvas._selection_state().clear_selection_state()
         canvas.replace_layers(q_layers)
 
     def _snapshots_to_layers(
@@ -608,6 +653,11 @@ class DocumentServiceImpl(DocumentServiceBase):
 
             new_layers.append(layer)
 
+        if not interrupt_selection_edit(canvas):
+            raise RuntimeError(
+                "Selection preview could not be restored before document replacement"
+            )
+        canvas.set_selection_mask(None, None)
         canvas.layers = new_layers
 
         canvas.config.width = metadata.width

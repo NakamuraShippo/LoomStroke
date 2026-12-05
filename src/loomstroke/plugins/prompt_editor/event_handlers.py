@@ -7,6 +7,7 @@ and ComfyUI integration.
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from typing import Any, TypedDict
 
 from loomstroke.core.event_bus import EventToken
@@ -199,7 +200,7 @@ class PromptEditorEventHandler:
         self.event_bus = event_bus
         self.composer = composer
         self._request_tokens: list[tuple[str, EventToken]] = []
-        self._subscription_tokens: list[EventToken] = []
+        self._subscriptions: list[tuple[EventToken, Callable[[PluginEvent], Awaitable[None]]]] = []
         self._register_handlers()
 
     def _register_handlers(self) -> None:
@@ -211,10 +212,9 @@ class PromptEditorEventHandler:
         self._request_tokens.append((EventTypes.PROMPTEDITOR_COMPOSE_REQUEST, token))
 
         # Register notification handlers
-        token = self.event_bus.on(
-            EventTypes.PROMPTEDITOR_PROMPT_SENT_TO_COMFYUI, self._handle_send_to_comfyui
-        )
-        self._subscription_tokens.append(token)
+        handler = self._handle_send_to_comfyui
+        token = self.event_bus.on(EventTypes.PROMPTEDITOR_PROMPT_SENT_TO_COMFYUI, handler)
+        self._subscriptions.append((token, handler))
 
         logger.info("PromptEditor event handlers registered")
 
@@ -264,6 +264,8 @@ class PromptEditorEventHandler:
         """
         try:
             payload: SendToComfyUIPayload = event.payload  # type: ignore[assignment]  # TypedDict runtime cast from event.payload
+            if event.source_plugin == "prompt_editor" and "prompt_data" not in payload:
+                return  # The completion notification uses the same event name.
             prompt_data = payload.get("prompt_data")
             comfyui_params = payload.get("comfyui_params", {})
 
@@ -366,7 +368,7 @@ class PromptEditorEventHandler:
                     event_type,
                     exc_info=True,
                 )
-        for token in self._subscription_tokens:
+        for token, _handler in self._subscriptions:
             try:
                 self.event_bus.off(token.event, token)
             except Exception:
@@ -376,5 +378,5 @@ class PromptEditorEventHandler:
                     exc_info=True,
                 )
         self._request_tokens.clear()
-        self._subscription_tokens.clear()
+        self._subscriptions.clear()
         logger.info("PromptEditor event handlers cleaned up")

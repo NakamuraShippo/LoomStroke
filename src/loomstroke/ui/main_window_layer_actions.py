@@ -230,13 +230,6 @@ class MainWindowLayerActionsCoordinator:
             self._message_box().warning(self._window, "Layer Merge Down", "Target layer is locked.")
             return
 
-        source_type = str(getattr(source_layer, "layer_type", "raster"))
-        target_type = str(getattr(target_layer, "layer_type", "raster"))
-        rasterize = getattr(canvas_any, "rasterize_layer", None)
-        if source_type == "vector" and callable(rasterize) and not bool(rasterize(source_id)):
-            return
-        if target_type == "vector" and callable(rasterize) and not bool(rasterize(target_id)):
-            return
         merger = getattr(canvas_any, "merge_layer_down", None)
         if callable(merger) and merger(source_id, target_id):
             if hasattr(canvas_any, "set_active_layer"):
@@ -254,15 +247,6 @@ class MainWindowLayerActionsCoordinator:
         layers = self.get_canvas_layers()
         if not layers:
             return
-
-        rasterize = getattr(canvas_any, "rasterize_layer", None)
-        for layer in layers:
-            if (
-                getattr(layer, "visible", False)
-                and str(getattr(layer, "layer_type", "raster")) == "vector"
-                and callable(rasterize)
-            ):
-                rasterize(getattr(layer, "id", ""))
 
         merger = getattr(canvas_any, "merge_visible_layers", None)
         if callable(merger):

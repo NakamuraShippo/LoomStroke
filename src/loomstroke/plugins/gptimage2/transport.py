@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 import aiohttp
 
+from loomstroke.plugins.common.image_generation_auth import ImageGenerationAuthenticationError
 from loomstroke.plugins.common.layer_bridge import LayerTransferBridge
 
 from .input_images import normalize_input_pngs
@@ -72,6 +73,21 @@ def _extract_openai_error(status: int, text: str) -> str:
         if message:
             return f"OpenAI image generation failed: {message}"
     return f"OpenAI image generation failed with HTTP {status}"
+
+
+async def _read_image_response(response: aiohttp.ClientResponse) -> Any:
+    status = response.status
+    if status in {401, 403}:
+        raise ImageGenerationAuthenticationError(
+            f"OpenAI image generation failed with HTTP {status}."
+        )
+    text = await response.text()
+    if status >= 400:
+        raise RuntimeError(_extract_openai_error(status, text))
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("OpenAI image generation returned invalid JSON") from exc
 
 
 def _ensure_png_bytes(image_bytes: bytes, *, source_format: str) -> bytes:
@@ -243,13 +259,7 @@ class OpenAIImageTransport(IGPTImage2Transport):
                 **request_kwargs,
             ) as response,
         ):
-            text = await response.text()
-            if response.status >= 400:
-                raise RuntimeError(_extract_openai_error(response.status, text))
-            try:
-                data = json.loads(text)
-            except json.JSONDecodeError as exc:
-                raise RuntimeError("OpenAI image generation returned invalid JSON") from exc
+            data = await _read_image_response(response)
 
         if cancelled():
             raise asyncio.CancelledError()

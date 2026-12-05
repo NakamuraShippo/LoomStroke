@@ -31,7 +31,9 @@ class WgpuDeviceManager:
         runtime: GpuRuntime | None = None,
     ) -> None:
         self.power_preference = power_preference
-        self._runtime = runtime or GpuRuntime(power_preference=power_preference)
+        self._runtime = (
+            runtime if runtime is not None else GpuRuntime(power_preference=power_preference)
+        )
         self._owns_runtime = runtime is None
         self._bundle: WgpuDeviceBundle | None = None
 
@@ -67,7 +69,7 @@ class WgpuDeviceManager:
         return self._bundle
 
     def release(self) -> None:
-        """Drop Python references to wgpu handles."""
+        """Drop the bundle and release the runtime only if this manager created it."""
 
         self._bundle = None
         if self._owns_runtime:

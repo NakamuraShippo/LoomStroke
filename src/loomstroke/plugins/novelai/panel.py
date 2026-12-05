@@ -9,6 +9,7 @@ from typing import Any
 from PySide6.QtCore import QEvent, QMetaObject, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -31,12 +32,27 @@ from loomstroke.plugins.common.outbound_policy import is_external_services_allow
 from loomstroke.plugins.novelai.ai_settings_widget import AISettingsWidget
 from loomstroke.plugins.novelai.collapsible_section import CollapsibleSection
 from loomstroke.plugins.novelai.image_settings_widget import ImageSettingsWidget
+from loomstroke.plugins.novelai.model_features import (
+    IMAGE_GENERATION_KINDS,
+    OUTFIT_PREFERENCE_TYPES,
+    PRECISE_REFERENCE_TYPES,
+    V5_CURATED,
+    V5_FULL,
+    V5_MEDIUM,
+    V5_MODELS,
+    V45_MODELS,
+    base_model,
+    supports_reference,
+    supports_transparency,
+)
+from loomstroke.plugins.novelai.precise_references_widget import PreciseReferencesWidget
 from loomstroke.plugins.novelai.vibe_references_widget import VibeReferencesWidget
 from loomstroke.plugins.prompt_editor.resizable_prompt_area import ResizableTextEditArea
 from loomstroke.ui._dock_safe import is_valid
 from loomstroke.ui.translations import translated_literal_domain
 
-_REFERENCE_AND_VARIETY_MODELS = frozenset({"nai-diffusion-4-5-full", "nai-diffusion-4-5-curated"})
+_REFERENCE_MODES = (("None", "none"), ("Vibe Transfer", "vibe"), *PRECISE_REFERENCE_TYPES)
+_MEDIUM_MODEL_LABEL = "NovelAI Diffusion V5 Full (Medium Effort)"
 _MODES = (
     ("Image Generation", "generate", "Generate"),
     ("Image2Image", "img2img", "i2i"),
@@ -62,6 +78,7 @@ class NovelAIPanel(QWidget):
         self._busy = False
         self._settings = getattr(host, "settings", None) or get_settings_manager()
         self._last_seed: int | None = None
+        self._reference_strength_by_maximum = {1.0: 0.5, 5.0: 1.0}
         self._layer_event_tokens: list[tuple[str, object]] = []
         self._layer_unsubscribe_name: str | None = None
         self._layer_event_handler = self._on_layer_event
@@ -115,8 +132,9 @@ class NovelAIPanel(QWidget):
         self.model = QComboBox(self)
         self.model.setEditable(True)
         for label, value in (
-            ("NovelAI Diffusion V5 Full", "nai-diffusion-5-full"),
-            ("NovelAI Diffusion V5 Curated", "nai-diffusion-5-curated"),
+            ("NovelAI Diffusion V5 Full", V5_FULL),
+            ("NovelAI Diffusion V5 Curated", V5_CURATED),
+            (self.tr(_MEDIUM_MODEL_LABEL), V5_MEDIUM),
             ("NovelAI Diffusion V4.5 Full", "nai-diffusion-4-5-full"),
             ("NovelAI Diffusion V4.5 Curated", "nai-diffusion-4-5-curated"),
         ):
@@ -209,13 +227,7 @@ class NovelAIPanel(QWidget):
         self.reference.currentIndexChanged.connect(self._update_reference_summary)
         self._add_form_row(reference_form, "Reference layer", self.reference)
         self.reference_mode = QComboBox(self)
-        for label, value in (
-            ("None", "none"),
-            ("Vibe Transfer", "vibe"),
-            ("Character Reference", "character"),
-            ("Style Reference", "style"),
-            ("Character and Style", "character&style"),
-        ):
+        for label, value in _REFERENCE_MODES:
             self.reference_mode.addItem(self.tr(label), value)
         self.reference_mode.currentIndexChanged.connect(self._update_reference_controls)
         self._add_form_row(reference_form, "Reference mode", self.reference_mode)
@@ -224,6 +236,8 @@ class NovelAIPanel(QWidget):
         self.reference_strength.setSingleStep(0.05)
         self.reference_strength.setValue(0.5)
         self._add_form_row(reference_form, "Reference strength", self.reference_strength)
+        self.prefer_same_outfit = QCheckBox(self.tr("Prefer same outfit"), self)
+        reference_form.addRow(self.prefer_same_outfit)
         for combo in (
             self.model,
             self.source,
@@ -237,6 +251,9 @@ class NovelAIPanel(QWidget):
         self.vibes = VibeReferencesWidget(self.tr, self)
         self.vibes.changed.connect(self._update_reference_summary)
         self.reference_section.content_layout.addWidget(self.vibes)
+        self.precise_references = PreciseReferencesWidget(self.tr, self)
+        self.precise_references.changed.connect(self._update_reference_summary)
+        self.reference_section.content_layout.addWidget(self.precise_references)
         layout.addWidget(self.reference_section)
 
         self.ai_settings = AISettingsWidget(self.tr, self)
@@ -257,7 +274,8 @@ class NovelAIPanel(QWidget):
         self.ai_settings.advanced_button.setChecked(
             self._saved_section_state("ui/novelai/ai_advanced_open", False)
         )
-        self._update_model_options()
+        self.transparent_background = QCheckBox(self.tr("Transparent Background"), self)
+        layout.addWidget(self.transparent_background)
 
         self.negative_label = QLabel(self.tr("Undesired Content"), self)
         layout.addWidget(self.negative_label)
@@ -341,12 +359,12 @@ class NovelAIPanel(QWidget):
         self.source.setCurrentIndex(max(0, self.source.findData(old_source)))
         self.reference.setCurrentIndex(max(0, self.reference.findData(old_reference)))
         self.target.setCurrentIndex(max(0, self.target.findData(old_target)))
-        self.vibes.set_layers(
-            [
-                (self.source.itemText(index), str(self.source.itemData(index)))
-                for index in range(1, self.source.count())
-            ]
-        )
+        layers = [
+            (self.source.itemText(index), str(self.source.itemData(index)))
+            for index in range(1, self.source.count())
+        ]
+        self.vibes.set_layers(layers)
+        self.precise_references.set_layers(layers)
         self._update_batch_target()
 
     def refresh_variations(self) -> None:
@@ -400,7 +418,7 @@ class NovelAIPanel(QWidget):
         self.advanced_label.setVisible(generates)
         self.advanced_label.setEnabled(generates)
         self.advanced_parameters.setEnabled(generates)
-        self._update_reference_controls()
+        self._update_model_options()
         self.prompt.setEnabled(mode != "upscale")
         self.prompt_area.setVisible(mode != "upscale")
         self.composer.setEnabled(mode != "upscale")
@@ -418,30 +436,57 @@ class NovelAIPanel(QWidget):
     def _update_reference_controls(self) -> None:
         if not hasattr(self, "reference_strength"):
             return
-        model = self._selected_model()
-        generates = self.mode.currentData() in {"generate", "img2img", "inpaint"}
-        available = generates and model in _REFERENCE_AND_VARIETY_MODELS
+        model = base_model(self._selected_model())
+        kind = self.mode.currentData()
+        reference_type = self.reference_mode.currentData()
+        available = supports_reference(model, kind, "character")
+        is_v5 = model in V5_MODELS
+        for index in range(1, self.reference_mode.count()):
+            item = self.reference_mode.model().item(index)
+            item.setEnabled(supports_reference(model, kind, self.reference_mode.itemData(index)))
         self.reference_section.setVisible(available)
         self.reference_mode.setEnabled(available)
-        enabled = generates and self._reference_mode_available()
+        enabled = self._reference_mode_available()
+        maximum = 5.0 if is_v5 else 1.0
+        old_maximum = self.reference_strength.maximum()
+        if maximum != old_maximum:
+            self._reference_strength_by_maximum[old_maximum] = self.reference_strength.value()
+            self.reference_strength.setMaximum(maximum)
+            self.reference_strength.setValue(self._reference_strength_by_maximum[maximum])
         self.reference.setEnabled(enabled)
         self.reference_strength.setEnabled(enabled)
-        self.vibes.setEnabled(enabled and self.reference_mode.currentData() == "vibe")
         self._set_row_visible(self.reference, enabled)
         self._set_row_visible(self.reference_strength, enabled)
-        self.vibes.setVisible(enabled and self.reference_mode.currentData() == "vibe")
+        outfit = enabled and is_v5 and reference_type in OUTFIT_PREFERENCE_TYPES
+        self.prefer_same_outfit.setEnabled(outfit)
+        self.prefer_same_outfit.setVisible(outfit)
+        self.vibes.setEnabled(enabled and reference_type == "vibe")
+        self.vibes.setVisible(enabled and reference_type == "vibe")
+        self.precise_references.setEnabled(enabled and is_v5)
+        self.precise_references.setVisible(enabled and is_v5)
         self._update_reference_summary()
 
     def _reference_mode_available(self) -> bool:
-        model = self._selected_model()
-        mode = self.reference_mode.currentData()
-        return mode != "none" and model in _REFERENCE_AND_VARIETY_MODELS
+        return supports_reference(
+            self._selected_model(), self.mode.currentData(), self.reference_mode.currentData()
+        )
 
     def _update_model_options(self) -> None:
-        if not hasattr(self, "ai_settings"):
+        if not hasattr(self, "negative_prompt"):
             return
-        model = self._selected_model()
-        self.ai_settings.set_variety_available(model in _REFERENCE_AND_VARIETY_MODELS)
+        model = base_model(self._selected_model())
+        kind = self.mode.currentData()
+        generates = kind in IMAGE_GENERATION_KINDS
+        medium = model == V5_MEDIUM
+        self.ai_settings.set_medium_effort(medium)
+        self.ai_settings.noise_schedule.setEnabled(model not in V5_MODELS)
+        self.ai_settings.noise_schedule_label.setEnabled(model not in V5_MODELS)
+        self.ai_settings.set_variety_available(model in V45_MODELS)
+        self.negative_label.setEnabled(generates and not medium)
+        self.negative_prompt.setEnabled(generates and not medium)
+        transparency = supports_transparency(model, kind)
+        self.transparent_background.setEnabled(transparency)
+        self.transparent_background.setVisible(transparency)
         self._update_reference_controls()
 
     def _saved_section_state(self, key: str, default: bool) -> bool:
@@ -464,6 +509,8 @@ class NovelAIPanel(QWidget):
             count = int(self.reference.currentData() is not None)
             if self.reference_mode.currentData() == "vibe":
                 count += len(self.vibes.values())
+            elif self.precise_references.isEnabled():
+                count += len(self.precise_references.values())
         self.reference_section.set_title(
             f"{self.tr('References')} ({self.tr('{count} items').format(count=count)})"
         )
@@ -574,6 +621,12 @@ class NovelAIPanel(QWidget):
                 else "none"
             ),
             "reference_strength": self.reference_strength.value(),
+            "prefer_same_outfit": (
+                self.prefer_same_outfit.isEnabled() and self.prefer_same_outfit.isChecked()
+            ),
+            "additional_precise_references": (
+                self.precise_references.values() if self.precise_references.isEnabled() else []
+            ),
             "vibes": self.vibes.values() if self.vibes.isEnabled() else [],
             "target_layer_id": self.target.currentData(),
             "prompt": prompt,
@@ -587,6 +640,9 @@ class NovelAIPanel(QWidget):
             "sampler": self.ai_settings.sampler.currentData(),
             "cfg_rescale": self.ai_settings.cfg_rescale.value(),
             "noise_schedule": self.ai_settings.noise_schedule.currentData(),
+            "transparent_background": (
+                self.transparent_background.isEnabled() and self.transparent_background.isChecked()
+            ),
             "variety": (
                 self.ai_settings.variety.isEnabled() and self.ai_settings.variety.isChecked()
             ),
@@ -603,6 +659,9 @@ class NovelAIPanel(QWidget):
                 target_layer_id=None,
                 seed=None,
                 reference_mode="none",
+                additional_precise_references=[],
+                variety=False,
+                transparent_background=False,
                 vibes=[],
                 advanced_parameters="{}",
             )
@@ -645,13 +704,7 @@ class NovelAIPanel(QWidget):
             ),
             (
                 self.reference_mode,
-                (
-                    "None",
-                    "Vibe Transfer",
-                    "Character Reference",
-                    "Style Reference",
-                    "Character and Style",
-                ),
+                tuple(label for label, _value in _REFERENCE_MODES),
             ),
             (self.tool, ("Remove Background", "Line Art", "Sketch", "Colorize", "Emotion")),
         ):
@@ -669,6 +722,10 @@ class NovelAIPanel(QWidget):
         self.generate_button.setText(self.tr("Generate"))
         self.variation_button.setText(self.tr("Create variation from Gallery image"))
         self.vibes.retranslate()
+        self.precise_references.retranslate()
+        self.prefer_same_outfit.setText(self.tr("Prefer same outfit"))
+        self.transparent_background.setText(self.tr("Transparent Background"))
+        self.model.setItemText(self.model.findData(V5_MEDIUM), self.tr(_MEDIUM_MODEL_LABEL))
         self.tag_button.setText(self.tr("Suggest tags"))
         self.prompt.setPlaceholderText(self.tr("Enter prompt text..."))
         self.negative_label.setText(self.tr("Undesired Content"))

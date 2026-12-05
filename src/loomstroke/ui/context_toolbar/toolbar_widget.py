@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from loomstroke.plugins.sdk.tool import PropertySpec
 from loomstroke.ui.context_toolbar.sam_select_presentation import SamSelectToolbarPresentation
+from loomstroke.ui.translations import translate_runtime_text
 from loomstroke.ui.widgets.property_widget_factory import (
     create_context_widget,
     create_widget_for_spec,
@@ -255,7 +256,7 @@ class ContextToolbar(QWidget):
                 parent=self,
                 on_changed=on_changed,
                 compact=True,
-                translate_fn=translate_fn,
+                translate_fn=translate_fn or translate_runtime_text,
             )
             row_layout.addWidget(widget)
             self._bindings[ps.key] = (widget, setter, getter)

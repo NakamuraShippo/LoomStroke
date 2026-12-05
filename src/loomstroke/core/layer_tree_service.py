@@ -821,6 +821,10 @@ class LayerCreationService:
         advance_replacement_versions(self._canvas._layers, new_layers)
         self._canvas._pending_panel_drawing = None
         self._canvas._layers = new_layers
+        if clear_history:
+            from .depth_surface import empty_depth_surface_state  # noqa: PLC0415
+
+            self._canvas.__dict__.update(empty_depth_surface_state())
         self._canvas._vector_raster_cache.clear()
         self._canvas._active_index = len(self._canvas._layers) - 1
         if previous_active_id is not None:

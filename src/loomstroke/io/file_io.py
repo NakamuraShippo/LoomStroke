@@ -20,6 +20,8 @@ from numpy.typing import NDArray
 from PIL import Image, ImageCms
 from PySide6.QtCore import QObject, Signal
 
+from .photoshop_header import read_photoshop_dimensions
+
 logger = logging.getLogger(__name__)
 
 
@@ -45,6 +47,7 @@ class FileFormat(Enum):
     EXR = "exr"  # Future OpenEXR support
     PSD = "psd"  # Future Photoshop support
     KRA = "kra"  # Future Krita support
+    CLIP = "clip"  # Import only
 
 
 @dataclass
@@ -190,7 +193,7 @@ class FileIO(QObject):
             return False
 
         suffix = path.suffix.lower().lstrip(".")
-        return suffix in {"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp", "psd"}
+        return suffix in {"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp", "psd", "psb", "clip"}
 
     def can_write(self, format: FileFormat) -> bool:
         """Check if format can be written.
@@ -216,23 +219,29 @@ class FileIO(QObject):
 
         try:
             suffix = path.suffix.lower().lstrip(".")
-            if suffix == "psd":
+            if suffix in {"psd", "psb"}:
                 return self._read_psd(path)
+            if suffix == "clip":
+                return self._read_clip(path)
 
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 # Open with PIL
-                image = Image.open(path)
-                try:
+                with Image.open(path) as image:
                     self._validate_import_image(path, image.width, image.height)
 
                     # Extract metadata
                     metadata = self._extract_metadata(image)
 
                     # Convert to numpy array
-                    data = self._image_to_array(image, metadata.bit_depth)
-                finally:
-                    image.close()
+                    if image.mode == "CMYK":
+                        rgb, metadata.color_profile = self._cmyk_to_rgb(
+                            image, metadata.color_profile
+                        )
+                        with rgb:
+                            data = self._image_to_array(rgb, metadata.bit_depth)
+                    else:
+                        data = self._image_to_array(image, metadata.bit_depth)
 
             # Emit signal
             self.file_loaded.emit(str(path), data, metadata)
@@ -321,7 +330,7 @@ class FileIO(QObject):
         bit_depth = 8
         if image.mode in ("I", "F"):
             bit_depth = 32
-        elif image.mode in ("I;16", "I;16L", "I;16B"):
+        elif image.mode in ("I;16", "I;16L", "I;16B", "I;16N"):
             bit_depth = 16
         elif hasattr(image, "bits"):
             bit_depth = image.bits
@@ -368,20 +377,24 @@ class FileIO(QObject):
             Numpy array
         """
         # Ensure RGBA mode for consistency
+        if image.mode in ("I;16", "I;16L", "I;16B", "I;16N"):
+            gray = np.asarray(image, dtype=np.uint16)
+            rgba = np.empty((*gray.shape, 4), dtype=np.uint16)
+            rgba[:, :, :3] = gray[:, :, None]
+            rgba[:, :, 3] = 65535
+            return rgba if target_bit_depth == 16 else (rgba // 257).astype(np.uint8)
+        if image.mode in ("I", "F"):
+            # Retain the existing normalization for true 32-bit gray sources.
+            arr = np.array(image)
+            arr_norm = arr / arr.max() if arr.max() > 0 else arr
+            rgba = np.zeros((*arr.shape, 4), dtype=np.float32)
+            rgba[:, :, :3] = arr_norm[:, :, np.newaxis]
+            rgba[:, :, 3] = 1.0
+            dtype = np.uint16 if target_bit_depth == 16 else np.uint8
+            return (rgba * (2**target_bit_depth - 1)).astype(dtype)
         if image.mode not in ("RGBA", "RGB"):
-            if image.mode in {"P", "L"}:
-                image = image.convert("RGBA")
-            elif image.mode in ("I", "F"):
-                # High bit depth grayscale
-                arr = np.array(image)
-                # Normalize to 0-1 and convert to RGBA
-                arr_norm = arr / arr.max() if arr.max() > 0 else arr
-                rgba = np.zeros((*arr.shape, 4), dtype=np.float32)
-                rgba[:, :, :3] = arr_norm[:, :, np.newaxis]
-                rgba[:, :, 3] = 1.0
-                dtype = np.uint16 if target_bit_depth == 16 else np.uint8
-                converted = (rgba * (2**target_bit_depth - 1)).astype(dtype)
-                return np.asarray(converted)
+            with image.convert("RGBA") as converted:
+                return self._image_to_array(converted, target_bit_depth)
 
         # Convert to array
         arr = np.array(image)
@@ -400,6 +413,25 @@ class FileIO(QObject):
             arr = (arr / 257).astype(np.uint8)
 
         return arr
+
+    @staticmethod
+    def _cmyk_to_rgb(
+        image: Image.Image, source: ColorProfile | None
+    ) -> tuple[Image.Image, ColorProfile]:
+        profile = ColorProfile.srgb()
+        if source is None or not source.data or source.colorspace.strip() != "CMYK":
+            return image.convert("RGB"), profile
+        target = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB"))
+        rgb = ImageCms.profileToProfile(
+            image,
+            ImageCms.ImageCmsProfile(BytesIO(source.data)),
+            target,
+            outputMode="RGB",
+            renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+            flags=ImageCms.Flags.BLACKPOINTCOMPENSATION,
+        )
+        profile.data = target.tobytes()
+        return rgb, profile
 
     def _array_to_image(
         self,
@@ -536,7 +568,7 @@ class FileIO(QObject):
         return {str(key): value for key, value in raw.items() if key in allowed}
 
     # ------------------------------------------------------------------
-    # PSD reading
+    # Native document reading
     # ------------------------------------------------------------------
     def _validate_import_image(self, path: Path, width: int, height: int) -> None:
         file_size = path.stat().st_size
@@ -566,8 +598,22 @@ class FileIO(QObject):
                 f"{_format_bytes(self._MAX_IMPORTED_IMAGE_BYTES)}"
             )
 
+    def _preflight_photoshop(self, path: Path) -> None:
+        """Check the header and import budget before reading Photoshop file sections."""
+        width, height = read_photoshop_dimensions(path)
+        self._validate_import_image(path, width, height)
+
+    def _read_clip(self, path: Path) -> tuple[NDArray[Any], ImageMetadata]:
+        from .clip_document_reader import read_clip_composite  # noqa: PLC0415
+
+        data, dpi = read_clip_composite(path, validate_image=self._validate_import_image)
+        height, width = data.shape[:2]
+        metadata = ImageMetadata(width, height, channels=4, bit_depth=8, dpi=(dpi, dpi))
+        self.file_loaded.emit(str(path), data, metadata)
+        return data, metadata
+
     def _read_psd(self, path: Path) -> tuple[NDArray[Any], ImageMetadata] | None:
-        """Read a PSD file using psd-tools, returning the composite image."""
+        """Read a PSD or PSB file using psd-tools, returning the composite image."""
         try:
             from psd_tools import PSDImage  # noqa: PLC0415
         except ImportError:
@@ -576,6 +622,7 @@ class FileIO(QObject):
             return None
 
         try:
+            self._preflight_photoshop(path)
             psd = PSDImage.open(path)
         except Exception as e:
             error_msg = f"Failed to read PSD {path}: {e}"
@@ -666,6 +713,7 @@ class FileIO(QObject):
         }
 
         try:
+            self._preflight_photoshop(path)
             psd = PSDImage.open(path)
             self._validate_import_image(path, int(psd.width), int(psd.height))
             layers: list[tuple[str, NDArray[Any], int, int, str, float, bool]] = []
@@ -760,7 +808,7 @@ class FileIO(QObject):
         *,
         groups: list[tuple[str, list[int], str, float, bool]] | None = None,
     ) -> bool:
-        """Write a PSD file with layer structure.
+        """Write a PSD or PSB file with layer structure.
 
         Args:
             path: Destination file path.
@@ -791,6 +839,8 @@ class FileIO(QObject):
 
         try:
             psd = PSDImage.new("RGB", (canvas_width, canvas_height))
+            if path.suffix.lower() == ".psb":
+                psd._record.header.version = 2
 
             # Build pixel layers (bottom-to-top order preserved)
             psd_layers: list[Any] = []

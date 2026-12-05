@@ -301,6 +301,7 @@ class LoomStrokeAppEnhanced:
             width=1920,
             height=1080,
             background=QColor(255, 255, 255),
+            max_history_steps=self.settings_manager.get_int("performance/max_undo_steps", 50),
         )
         if hasattr(canvas_service, "set_event_bus"):
             canvas_service.set_event_bus(self.event_bus)

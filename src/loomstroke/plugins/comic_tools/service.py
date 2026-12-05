@@ -43,7 +43,7 @@ from .model import (
 from .panel_content_snapshot import PanelContentUnit, content_units
 from .panel_frame_state import read_panel_sources
 from .panel_part_snapshot import PanelPartSnapshot, part_snapshots
-from .text_frames import autosize_body_rect, build_balloon_text_object
+from .text_frames import TextBlockSize, autosize_body_rect, build_balloon_text_object
 from .text_update import update_existing_balloon_text
 
 if TYPE_CHECKING:
@@ -60,7 +60,8 @@ class TextProps:
     word_wrap: bool = True
     font_size_pt: float = 20.0
     vertical: bool = True
-    vertical_flow: str = "right"
+    # Columns advance leftward: read from the right, as Japanese vertical text is.
+    vertical_flow: str = "left"
     align: str = "center"
     line_height: float = 1.35
     tracking: float = 0.0
@@ -182,7 +183,8 @@ def text_props_from_object(obj: Any) -> TextProps:
         vertical=bool(_first_present(payload.get("vertical"), style.get("vertical"), True)),
         vertical_flow=normalize_vertical_flow(
             _first_present(payload.get("vertical_flow"), paragraph.get("vertical_flow")),
-            default="right",
+            # Same fallback as the painter, so an unset flow is read as it is drawn.
+            default="left",
         ),
         align=_normalize_align(
             _first_present(payload.get("align"), paragraph.get("align")),
@@ -433,34 +435,99 @@ class ComicPageController:
         kind: str = "speech_round",
         text: str = "",
         vertical: bool = True,
+        body_rect: tuple[float, float, float, float] | None = None,
+        tail_target: tuple[float, float] | None = None,
+        font_size_pt: float = 20.0,
+        speaker: str = "",
+        guarded: bool = True,
+        text_block: TextBlockSize | None = None,
+        vertical_flow: str = "left",
+        tail_enabled: bool = True,
+        font_family: str = "",
+        padding_px: float = BalloonRecord.padding_px,
     ) -> tuple[Command, BalloonRecord]:
+        """Build one balloon with its dialogue.
+
+        An explicit ``body_rect`` is kept as given (no auto-size) and replaces
+        ``center``; an explicit ``tail_target`` replaces the default tip below
+        the body. ``guarded=False`` lets a caller batch several balloons behind
+        its own single source guard. ``text_block`` is an already measured text
+        size that auto-size uses instead of its character-count estimate.
+        ``vertical_flow`` is the direction vertical columns advance toward;
+        "left" (the default) reads from the right-hand column.
+        """
+
         balloon_id = f"b{uuid.uuid4().hex[:8]}"
-        width, height = 220.0, 150.0
-        body_rect = (center[0] - width / 2, center[1] - height / 2, width, height)
+        explicit_rect = body_rect is not None
+        if body_rect is None:
+            width, height = 220.0, 150.0
+            body_rect = (center[0] - width / 2, center[1] - height / 2, width, height)
+        else:
+            body_rect = (
+                float(body_rect[0]),
+                float(body_rect[1]),
+                float(body_rect[2]),
+                float(body_rect[3]),
+            )
+            center = (body_rect[0] + body_rect[2] / 2, body_rect[1] + body_rect[3] / 2)
+        if tail_target is None:
+            tail_target = (center[0], center[1] + body_rect[3] * 0.85)
         record = BalloonRecord(
             balloon_id=balloon_id,
             panel_id=panel_id or self._panel_at(state, center),
             kind=kind,
             body_rect=body_rect,
-            tail=BalloonTail(target=(center[0], center[1] + height * 0.85)),
+            tail=BalloonTail(
+                enabled=tail_enabled, target=(float(tail_target[0]), float(tail_target[1]))
+            ),
             text_object_id=f"comic-text-{balloon_id}",
+            auto_size=not explicit_rect,
+            speaker_name=speaker,
+            padding_px=padding_px,
         )
         if record.auto_size and text:
+            from .text_fit_measurement import new_text_block  # noqa: PLC0415
+
+            # Size from the canvas layout; the character-count estimate is only the
+            # fallback when the text cannot be measured (no Qt application).
             record = replace(
                 record,
-                body_rect=autosize_body_rect(record, text, font_size_pt=20.0, vertical=vertical),
+                body_rect=autosize_body_rect(
+                    record,
+                    text,
+                    font_size_pt=font_size_pt,
+                    vertical=vertical,
+                    measured_block=text_block
+                    or new_text_block(
+                        text,
+                        vertical=vertical,
+                        font_size_pt=font_size_pt,
+                        vertical_flow=vertical_flow,
+                        font_family=font_family,
+                    ),
+                ),
             )
         from .balloon_objects import build_balloon_object  # noqa: PLC0415
 
         balloon_obj = build_balloon_object(record)
-        text_obj = build_balloon_text_object(record, text, vertical=vertical)
+        text_obj = build_balloon_text_object(
+            record,
+            text,
+            vertical=vertical,
+            font_size_pt=font_size_pt,
+            vertical_flow=vertical_flow,
+            font_family=font_family,
+        )
         if (
             record.panel_id in state.panel_records
             and "frame_layer" in state.panel_records[record.panel_id].metadata
         ):
             from .panel_balloon_create_plan import create_panel_balloon_command  # noqa: PLC0415
 
-            return create_panel_balloon_command(state, record, balloon_obj, text_obj), record
+            command = create_panel_balloon_command(
+                state, record, balloon_obj, text_obj, guarded=guarded
+            )
+            return command, record
         command = ComicEditCommand(
             label="comic_balloon_create",
             ensure_layers=self._ensure_balloon_layers(state),
@@ -484,9 +551,11 @@ class ComicPageController:
         text: str | None = None,
         label: str = "comic_balloon_update",
         text_props: TextProps | None = None,
+        text_block: TextBlockSize | None = None,
     ) -> ComicEditCommand:
         """Regenerate the balloon body (and text object when ``text`` given
-        or auto-size applies). The tail target is preserved as stored."""
+        or auto-size applies). The tail target is preserved as stored.
+        ``text_block`` is an already measured text size for auto-size."""
 
         previous_text_obj = state.text_objects.get(record.balloon_id)
         props = text_props or (
@@ -517,8 +586,9 @@ class ComicPageController:
             # unselectable — never resize it from text.
             # Linked stories also need fixed frame capacities to flow to the next frame.
             record = replace(record, auto_size=False)
-        elif record.auto_size:
+        elif record.auto_size and (text is not None or effective_text):
             from .rich_text_measurement import rich_text_block  # noqa: PLC0415
+            from .text_fit_measurement import edited_text_block  # noqa: PLC0415
 
             record = replace(
                 record,
@@ -528,8 +598,12 @@ class ComicPageController:
                     font_size_pt=props.font_size_pt,
                     vertical=props.vertical,
                     line_height=props.line_height,
-                    measured_block=rich_text_block(
+                    measured_block=text_block
+                    or rich_text_block(
                         previous_text_obj, effective_text, property_changes=property_changes
+                    )
+                    or edited_text_block(
+                        previous_text_obj, effective_text, props, property_changes
                     ),
                 ),
             )

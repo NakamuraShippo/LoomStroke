@@ -52,7 +52,8 @@ from .document_history_router import (
 from .document_history_sequence import DocumentHistorySequence
 from .document_history_state_notifier import DocumentHistoryStateNotifier
 from .document_save_canvas import apply_save_canvas, select_document_canvas
-from .document_snapshot_builder import DocumentSnapshotBuilder
+from .document_snapshot_builder import DocumentSnapshotBuilder, copy_save_page
+from .drawing_figures.guide_links import remap_guide_source
 from .events import DocumentChangeEvent, Events, HistoryResetEvent, build_error_payload
 from .history_failure_reporting import install_history_failure_reporter
 from .layer import Layer
@@ -88,6 +89,7 @@ from .page_switch_request import _request_page_switch
 from .page_switch_transaction import _supports_page_recovery, _switch_with_recovery
 from .page_template_manager import PageTemplateManager
 from .page_templates import PageTemplateStore
+from .selection_edit_boundary import interrupt_selection_edit
 
 logger = logging.getLogger(__name__)
 
@@ -224,6 +226,7 @@ class PageServiceImpl(PageService):
         # CT-08 V2: single-page content loader (persistence binds it).
         self._page_hydration_loader: Callable[[str], PageSnapshot | None] | None = None
         self._page_hydration_source: Path | None = None
+        self._page_hydration_binding = object()
         self._page_residency = PageResidencyGuard()
         self._page_access_counter: int = 0
         from .japanese_text.document_story import DocumentStoryService  # noqa: PLC0415
@@ -311,10 +314,10 @@ class PageServiceImpl(PageService):
         The persistence layer owns the source path and its external-change
         token; this service only asks for "the content of page X".
         """
+        source_path = Path(source).resolve() if source is not None and loader is not None else None
         self._page_hydration_loader = loader
-        self._page_hydration_source = (
-            Path(source).resolve() if source is not None and loader is not None else None
-        )
+        self._page_hydration_source = source_path
+        self._page_hydration_binding = object()
 
     def _hold_page_residency(self) -> PageResidencyLease:
         return self._page_residency.acquire()
@@ -1070,14 +1073,14 @@ class PageServiceImpl(PageService):
                 dirty=True,
                 document_canvas=canvas_spec,
             )
-            return [page], page.id
+            return [copy_save_page(page)], page.id
 
         active_id = self.get_active_page_id()
         state = self._find_page_state(active_id)
         if state is not None:
             state.page.layers = list(active_layers)
         self._reindex_pages()
-        return [state.page for state in self._pages], active_id
+        return [copy_save_page(state.page) for state in self._pages], active_id
 
     def mark_all_clean(self) -> None:
         for state in self._pages:
@@ -1814,8 +1817,7 @@ class PageServiceImpl(PageService):
                 close_pending()
             self._persist_active_page()
         state = self._pages[index]
-        command.page = state.page
-        command.dirty = state.dirty
+        command._capture_removed_page(state, self._page_hydration_binding)
         command.index = index
         command.prev_anchor_page_id = self._pages[index - 1].page.id if index > 0 else None
         command.next_anchor_page_id = (
@@ -1875,7 +1877,8 @@ class PageServiceImpl(PageService):
         else:
             target = int(command.index)
         target = max(0, min(target, len(self._pages)))
-        self._pages.insert(target, _PageState(page=page, dirty=command.dirty))
+        dirty = command._restored_page_is_dirty(self._page_hydration_binding)
+        self._pages.insert(target, _PageState(page=page, dirty=dirty))
         self._reindex_pages()
         if command.thumbnail_png:
             self._page_thumbnail_pngs[page_id] = command.thumbnail_png
@@ -1977,6 +1980,11 @@ class PageServiceImpl(PageService):
             canvas_spec = self._resolve_canvas_spec(active_page, document_canvas=document_canvas)
             prepared_layers = self._prepare_page_layers(active_page, canvas_spec)
 
+        if apply_active and not interrupt_selection_edit(self._canvas):
+            raise RuntimeError(
+                "Selection preview could not be restored before document replacement"
+            )
+
         # PHASE 2 -- commit.  Everything below is a plain assignment or a list
         # swap; the work that could fail has already succeeded.
         #
@@ -2004,6 +2012,8 @@ class PageServiceImpl(PageService):
             if apply_active and self._active_page_id:
                 active_state = self._find_page_state(self._active_page_id)
                 if active_state is not None:
+                    if isinstance(self._canvas, SimpleCanvasService):
+                        self._canvas._selection_state().clear_selection_state()
                     # Reuses the layers converted in phase 1, so this cannot
                     # fail on the document's content; anything that does raise
                     # here propagates rather than being reported as success.
@@ -2081,6 +2091,9 @@ class PageServiceImpl(PageService):
         page-local object payloads.
         """
 
+        layer_ids: dict[str, str] = {}
+        copies_with_metadata: list[LayerSnapshot] = []
+
         def clone_image(value: Any, *, clear: bool = False) -> NDArray[np.uint8] | None:
             if value is None:
                 return None
@@ -2093,8 +2106,10 @@ class PageServiceImpl(PageService):
             image = clone_image(layer.image, clear=blank)
             if image is None:
                 raise ValueError(f"layer {layer.id!r} has no image data")
-            return LayerSnapshot(
-                id=self._new_layer_id(),
+            layer_id = self._new_layer_id()
+            layer_ids[layer.id] = layer_id
+            copied = LayerSnapshot(
+                id=layer_id,
                 name=layer.name,
                 image=image,
                 visible=layer.visible,
@@ -2125,8 +2140,14 @@ class PageServiceImpl(PageService):
                 # The snapshot is immutable; applying it copies the live ink/alpha buffers.
                 native_cmyk=layer.native_cmyk if not blank else None,
             )
+            if copied.metadata:
+                copies_with_metadata.append(copied)
+            return copied
 
-        return [clone_layer(layer) for layer in layers]
+        copied_layers = [clone_layer(layer) for layer in layers]
+        for copied in copies_with_metadata:
+            remap_guide_source(copied, layer_ids)
+        return copied_layers
 
     def _blank_image(self, width: int, height: int) -> NDArray[np.uint8]:
         return np.zeros((height, width, 4), dtype=np.uint8)

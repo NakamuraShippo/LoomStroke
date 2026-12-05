@@ -11,10 +11,11 @@ from .relief_style_parameters import IDENTITY_PROFILE, evaluate_profile, relief_
 from .style_blending import style_blend
 
 
-def gaussian(values: np.ndarray, radius: int) -> np.ndarray:
+def gaussian(values: np.ndarray, radius: int, *, sigma: float | None = None) -> np.ndarray:
     if radius <= 0:
         return values.copy()
-    sigma = max(radius / 3.0, 1.0 / 3.0)
+    if sigma is None:
+        sigma = max(radius / 3.0, 1.0 / 3.0)
     offsets = np.arange(-radius, radius + 1, dtype=np.float32)
     weights = np.exp(-0.5 * (offsets / sigma) ** 2)
     weights /= weights.sum()

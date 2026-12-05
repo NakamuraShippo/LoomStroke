@@ -84,6 +84,7 @@ KNOWN_CONTENT_LABELS: tuple[str, ...] = (
     "Flatten All",
     "Image Size",
     "Create Screentone",
+    "Replace Smart Object Contents",
     "Layer Visibility",
     "Text",
     "Shape",
@@ -207,20 +208,19 @@ class HistoryActionPresenter:
             return
         history = self._history_service()
         inline_editing = inline_text_history_target(window) is not None
+        local_history = pending or inline_editing or getattr(window, "_tool_owns_history", False)
         if undo_action is not None:
             # While a tool-specific Undo is available it wins the actual
             # dispatch, and ToolManager exposes no operation metadata —
             # showing the document candidate would mislabel the action.
-            if pending or inline_editing or bool(getattr(window, "_tool_can_undo", False)):
+            if local_history or bool(getattr(window, "_tool_can_undo", False)):
                 candidate = None
             else:
                 candidate = self._peek_candidate(history, "_peek_undo_candidate")
             self._apply(undo_action, "edit.undo", "undo", candidate, history)
         if redo_action is not None:
             candidate = (
-                None
-                if pending or inline_editing
-                else self._peek_candidate(history, "_peek_redo_candidate")
+                None if local_history else self._peek_candidate(history, "_peek_redo_candidate")
             )
             self._apply(redo_action, "edit.redo", "redo", candidate, history)
 

@@ -406,6 +406,11 @@ _JA_FALLBACK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "話者欄で話者書式を変更、ページ・フキダシ欄で該当箇所へ移動します。",
     },
     "MainWindow": {
+        "The original AI Effect layer is not on the current page.": "元のAI Effectレイヤーが現在のページにありません。",
+        "The original AI Effect preset no longer matches this history entry.": "元のAI Effectプリセットが履歴の内容と一致しません。",
+        "Wait for the AI Effect layer to finish generating before restoring settings.": "AI Effectの生成が終わってから設定を復元してください。",
+        "Could not restore AI Effect settings.": "AI Effectの設定を復元できませんでした。",
+        "An AI Effect input layer is not available on the current page.": "AI Effectの入力レイヤーが現在のページにありません。",
         "Perspective Ruler...": "パース定規...",
         "Rotate Straight Ruler Left": "直線定規を左に回転",
         "Rotate Straight Ruler Right": "直線定規を右に回転",
@@ -417,6 +422,7 @@ _JA_FALLBACK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "Binding Margin...": "ノド余白...",
         "Grid Settings...": "グリッド設定...",
         "Select Guide Cell": "ガイドのセルを選択",
+        "Invert Selection": "選択範囲を反転",
         "Guide Templates...": "ガイドテンプレート...",
         "Snap to Canvas Edges": "キャンバス端に吸着",
         "Snap to Canvas Center": "キャンバス中央に吸着",
@@ -495,6 +501,7 @@ _JA_FALLBACK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "Merge Down": "下のレイヤーと結合",
         "Merge Visible": "表示レイヤーを結合",
         "Flatten All": "画像を統合",
+        "Replace Smart Object Contents": "スマートオブジェクトの内容の置き換え",
         "Layer Visibility": "レイヤーの表示切替",
         "Text": "テキスト",
         "Shape": "シェイプ",
@@ -1414,6 +1421,14 @@ _JA_FALLBACK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "Add Candidate to Existing Mask": "既存マスクに候補を追加",
         "Toggle Candidate Overlay": "候補オーバーレイを切り替え",
         "Rename Layer": "レイヤー名の変更",
+        "Export Smart Object Contents…": "スマートオブジェクトの内容を書き出す…",
+        "Replace Smart Object Contents…": "スマートオブジェクトの内容を置き換える…",
+        "Photoshop (*.psd *.psb)": "Photoshop 文書 (*.psd *.psb)",
+        "The smart object changed while the dialog was open. Select it again and retry.": "ダイアログを開いている間にスマートオブジェクトが変わりました。選び直してやり直してください。",
+        "Choose a filename ending in {extension}.": "{extension} で終わるファイル名を選んでください。",
+        "Could not export the smart object contents. Choose a writable location and retry.": "スマートオブジェクトの内容を書き出せませんでした。書き込み可能な保存先を選んでやり直してください。",
+        "Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.": "スマートオブジェクトの内容を置き換えられませんでした。元と同じキャンバスサイズの対応するPSDまたはPSBを選んでやり直してください。",
+        "Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.": "Photoshopでスマートオブジェクトのプレビューを更新できませんでした。Photoshopを利用できる状態か確認して、やり直してください。",
     },
 }
 
@@ -1739,7 +1754,19 @@ _JA_FALLBACK_TRANSLATIONS["ShapeManagerPlugin"].update(
     }
 )
 _JA_FALLBACK_TRANSLATIONS["ExportPrintDialog"] = {
+    "An RGB ICC profile is required for an RGB PDF/X page.": (
+        "RGB の PDF/X ページには RGB ICC プロファイルが必要です。"
+    ),
+    "The selected ICC profiles could not convert this page.": (
+        "選択した ICC プロファイルでこのページを変換できませんでした。"
+    ),
+    "16-bit CMYK output requires the document ICC profile.": (
+        "16 ビット CMYK の出力には原稿と同じ ICC プロファイルが必要です。"
+    ),
     "Export for Print": "印刷用に書き出し",
+    "Some fill layers have no visible CMYK pixels. Continue exporting?\n\n{layers}": (
+        "CMYK の画素がすべて透明な塗りつぶしレイヤーがあります。書き出しを続けますか?\n\n{layers}"
+    ),
     "Preset:": "プリセット:",
     "Output:": "出力:",
     "Standard PDF": "標準 PDF",
@@ -1970,6 +1997,8 @@ _JA_FALLBACK_TRANSLATIONS["AppearancePanel"] = {
     "Adjustment Layer": "調整レイヤー",
     "Live Filter Layer": "ライブフィルターレイヤー",
     "Fill Layer": "塗りつぶしレイヤー",
+    "The fill layer could not be created.": "塗りつぶしレイヤーを作成できませんでした。",
+    "The fill layer could not be updated.": "塗りつぶしレイヤーを更新できませんでした。",
     "No effects available": "利用できるエフェクトがありません",
     "Layer Styles...": "レイヤースタイル...",
     "Edit Fill...": "塗りつぶしを編集...",
@@ -2092,6 +2121,13 @@ _JA_FALLBACK_TRANSLATIONS["EffectPanelPlugin"] = FILTER_PANEL_PLUGIN_JA
 _JA_FALLBACK_TRANSLATIONS["LayerPanel"].update(FILTER_LAYER_JA)
 _JA_FALLBACK_TRANSLATIONS["AppearancePanel"].update(FILTER_APPEARANCE_JA)
 _JA_FALLBACK_TRANSLATIONS["MainWindow"].update(FILTER_EXPORT_JA)
+_JA_FALLBACK_TRANSLATIONS["MainWindow"][
+    "The current SVG export omits groups, layer placement, enabled masks, clipping masks, "
+    "unsupported blend modes, and live filters."
+] = (
+    "現在のSVG書き出しには、グループ、レイヤーの配置、有効なマスク、"
+    "クリッピングマスク、未対応の合成モード、ライブフィルターは含まれません。"
+)
 _JA_FALLBACK_TRANSLATIONS["DrawingAssistPanel"] = {
     "Angle": "角度",
     "Drawing Assist Panel": "作画補助パネル",
@@ -2178,6 +2214,28 @@ _JA_FALLBACK_TRANSLATIONS["ActionsPanel"] = {
     "Run": "実行",
     "Cancel": "キャンセル",
 }
+_JA_FALLBACK_TRANSLATIONS["RecoveryDialog"] = {
+    "Interrupted Save": "中断された保存",
+    "A possible interrupted save file was found for this document.\n\n{file_name}": (
+        "この原稿の保存中断時に残った可能性があるファイルを見つけました。\n\n{file_name}"
+    ),
+    "Later": "後で",
+    "Delete the interrupted save file {file_name}? This cannot be undone.": (
+        "保存中断時のファイル「{file_name}」を削除しますか? この操作は元に戻せません。"
+    ),
+    "Could not verify the interrupted save file {file_name}. It was kept.": (
+        "保存中断時のファイル「{file_name}」を確認できなかったため、そのまま残しました。"
+    ),
+    "Could not save a copy of {file_name}. The interrupted save file was kept.": (
+        "「{file_name}」のコピーを保存できなかったため、保存中断時のファイルをそのまま残しました。"
+    ),
+    "Could not delete the interrupted save file {file_name}.": (
+        "保存中断時のファイル「{file_name}」を削除できませんでした。"
+    ),
+}
+_JA_FALLBACK_TRANSLATIONS["MainWindow"][
+    "LoomStroke Project (*.lstroke)"
+] = "LoomStroke プロジェクト (*.lstroke)"
 _JA_FALLBACK_TRANSLATIONS["PackageProjectDialog"] = {
     "Package Project": "プロジェクトをパッケージ",
     "Destination folder:": "出力フォルダー:",
@@ -2731,6 +2789,36 @@ _JA_FALLBACK_TRANSLATIONS["BasicSelectionRectTool"].update(
         "Skew": "傾き",
         "Perspective": "遠近",
         "Mesh Transform": "メッシュ変形",
+        "Ribbon Warp": "リボンワープ",
+        "Rotate Ribbon Axis": "リボンの軸を90°回転",
+        "Wrap into Ring": "帯を円環に巻く",
+        "Unwrap Ring": "円環を帯に展開",
+        "Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.": "リボンワープと極座標変形には、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。",
+        "The ribbon folds or overlaps itself.": "リボンが折れ返っているか、重なっています。",
+        "Cage Warp": "ケージ変形",
+        "Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.": "ケージ変形には、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。",
+        "Cage edges must not cross or collapse.": "ケージの辺の交差またはつぶれを直してください。",
+        "The cage reads outside the original rectangle, folds, or compresses part of the selection.": "ケージの一部が元の矩形の外を参照しているか、裏返ったり強く縮んだりしています。",
+        "Set Depth Source": "高さの参照元に設定",
+        "Depth Wrap": "深度ラップ",
+        "Clip to Depth": "高さ0に貼らない",
+        "Tile Pattern": "繰り返し貼り付け",
+        "Depth Strength": "立体の強さ",
+        "Depth Perspective": "遠近感",
+        "Depth source set to the active layer.": "アクティブレイヤーを高さの参照元に設定しました。",
+        "Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.": "深度ラップには、整数座標に配置され、回転・拡大縮小していない RGB ラスターレイヤーが必要です。",
+        "Choose a layer to use as the depth source.": "高さの参照元にするレイヤーを選んでください。",
+        "Choose a height layer before using Depth Wrap.": "深度ラップを使う前に、高さの参照元を設定してください。",
+        "The height layer is not on this page.": "高さの参照元のレイヤーが現在のページにありません。",
+        "The height layer must be a raster layer.": "高さの参照元にはラスターレイヤーを指定してください。",
+        "The height layer requires integer-pixel placement with no rotation or scaling.": "高さの参照元には、整数座標に配置され、回転・拡大縮小していないレイヤーを指定してください。",
+        "Choose a different layer for the height source.": "高さの参照元には、変形するレイヤーとは別のレイヤーを指定してください。",
+        "Depth Surface": "深度サーフェス",
+        "Create Depth Paint Layer": "深度ペイント用レイヤーを作成",
+        "Paint on Depth Surface": "深度サーフェスに連動",
+        "Depth paint layer created and linked to the depth source.": "深度マップに連動したペイント用レイヤーを作成しました。",
+        "Layer linked to the depth surface for painting.": "レイヤーを深度サーフェスに連動させました。",
+        "Unlinked layer from the depth surface.": "深度サーフェスとの連動を解除しました。",
         "Mesh Divisions": "メッシュ分割数",
         "Liquify Brush": "ゆがみブラシ",
         "Liquify Size": "ゆがみブラシサイズ",
@@ -3098,6 +3186,11 @@ _JA_FALLBACK_TRANSLATIONS["NovelAIPanel"] = {
     "Reference layer": "参照レイヤー",
     "Reference mode": "参照モード",
     "Reference strength": "参照強度",
+    "NovelAI Diffusion V5 Full (Medium Effort)": "NovelAI Diffusion V5 Full (節約モード)",
+    "Outfit Reference": "衣装参照",
+    "Prefer same outfit": "衣装も参照する",
+    "Add precise reference": "精密参照を追加",
+    "Transparent Background": "背景を透明にする",
     "NovelAI Potion (Vibe Transfer)": "NovelAIポーション (Vibe Transfer)",
     "Add potion": "ポーションを追加",
     "Information Extracted": "抽出する情報量",

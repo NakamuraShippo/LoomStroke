@@ -12,6 +12,7 @@ import numpy as np
 from loomstroke.core.native_cmyk.color_transform import CmykColorTransform
 from loomstroke.core.native_cmyk.pixels import NativeCmykPixels
 
+from .bounded_zip import read_zip_member, read_zip_prefix
 from .native_cmyk_manifest_schema import NativeCmykManifestSchema
 from .native_cmyk_plane_codec import NativeCmykPlaneCodec
 
@@ -107,7 +108,7 @@ class NativeCmykArchiveCodec:
             raise ValueError("Native ICC profile is missing from the archive") from exc
         if profile_info.file_size > 4 * 1024 * 1024:
             raise ValueError("Native ICC profile exceeds its budget")
-        profile = archive.read(profile_info)
+        profile = read_zip_member(archive, profile_info, max_bytes=4 * 1024 * 1024)
         if hashlib.sha256(profile).hexdigest() != native["profile_sha256"]:
             raise ValueError("Native ICC profile digest mismatch")
         CmykColorTransform.validate_profile(profile)
@@ -164,12 +165,11 @@ class NativeCmykArchiveCodec:
                 raise ValueError("Native plane is missing from the archive") from exc
             if info.file_size > owner._MAX_LAYER_IMAGE_BYTES:
                 raise ValueError("Encoded native plane exceeds its budget")
-            with archive.open(info) as stream:
-                header = stream.read(33)
+            header = read_zip_prefix(archive, info, 33)
             if len(header) < 33 or header[24] != bits or header[25] != 0:
                 raise ValueError("Native PNG sample format mismatch")
             channels[channel] = NativeCmykPlaneCodec.decode(
-                archive.read(info),
+                read_zip_member(archive, info, max_bytes=owner._MAX_LAYER_IMAGE_BYTES),
                 width=entry["width"],
                 height=entry["height"],
                 bits=bits,

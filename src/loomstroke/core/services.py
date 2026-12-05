@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from contextlib import nullcontext
 from typing import Any, cast
 
@@ -528,13 +528,16 @@ class MinimalSettingsService:
 class MinimalUIService:
     """Minimal implementation of UIService."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self, *, layout_service_factory: Callable[[Any], UILayoutService] | None = None
+    ) -> None:
         """Initialize UI service."""
         self._main_window: Any | None = None
         self._dock_widgets: list[tuple[Any, str]] = []
         self._tool_widgets: dict[str, Any] = {}
         self._progress_handlers: list[Any] = []
         self._layout_service: UILayoutService | None = None
+        self._layout_service_factory = layout_service_factory
         self._pending_panel_ops: deque[tuple[str, tuple[Any, ...], dict[str, Any]]] = deque()
 
     def get_main_window(self) -> Any:
@@ -548,23 +551,16 @@ class MinimalUIService:
     def set_main_window(self, window: Any) -> None:
         """Set the main window reference."""
         self._main_window = window
+        self._layout_service = None
         try:
-            from ..ui.layout_service import QtUILayoutService  # noqa: PLC0415
-
-            panel_provider: Callable[[], Iterable[Any]] | None = None
-            if hasattr(window, "iter_panels") and callable(window.iter_panels):
-                panel_provider = window.iter_panels
-            settings_guard = getattr(window, "freeze_layout_settings", None)
-            if settings_guard is not None and not callable(settings_guard):
-                settings_guard = None
-            self._layout_service = QtUILayoutService(
-                window,
-                panel_provider=panel_provider,
-                settings_guard=settings_guard,
-            )
+            if window is not None and self._layout_service_factory is not None:
+                self._layout_service = self._layout_service_factory(window)
+            else:
+                create_layout = getattr(window, "create_layout_service", None)
+                if callable(create_layout):
+                    self._layout_service = create_layout()
         except Exception as exc:
             logger.debug("Failed to initialise UILayoutService: %s", exc)
-            self._layout_service = None
         self._flush_pending_panel_ops()
 
     def _flush_pending_panel_ops(self) -> None:

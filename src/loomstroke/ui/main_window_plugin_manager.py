@@ -322,6 +322,7 @@ class MainWindowPluginManagerCoordinator:
             plugin_id = registry.load_from_module(
                 source_path,
                 granted_permissions=granted_permissions,
+                approved_manifest=manifest,
             )
         except Exception as exc:
             self.append_plugin_audit_record(
@@ -348,6 +349,8 @@ class MainWindowPluginManagerCoordinator:
                         "Permission check failed. Please grant all required permissions."
                     ),
                 )
+            else:
+                self._warning("Plugin Import Failed", str(exc))
             return
         self.append_plugin_audit_record(
             action="import",
@@ -538,6 +541,7 @@ class MainWindowPluginManagerCoordinator:
                     source_path,
                     plugin_id=plugin_id,
                     granted_permissions=granted_permissions,
+                    approved_manifest=manifest,
                 )
         except Exception as exc:
             panels.after_failure(registry.get(plugin_id))
@@ -807,6 +811,9 @@ class MainWindowPluginManagerCoordinator:
             if plugin is not None
             else None
         )
+        panels = PluginUpdatePanelRefresh(
+            self._window, plugin_id, plugin, self._resync_updated_plugin_panel
+        )
         unsync_error: str | None = None
         unsync_count = 0
         try:
@@ -819,8 +826,11 @@ class MainWindowPluginManagerCoordinator:
                 exc,
             )
         try:
-            registry.unregister(plugin_id)
+            registry.remove_installed_plugin(plugin_id)
         except Exception as exc:
+            panels.after_failure(
+                registry.get(plugin_id), panels_removed=bool(unsync_count or unsync_error)
+            )
             self.append_plugin_audit_record(
                 action="remove",
                 plugin_id=plugin_id,

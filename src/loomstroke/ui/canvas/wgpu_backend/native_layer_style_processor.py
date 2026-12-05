@@ -17,6 +17,7 @@ from loomstroke.core.native_cmyk.color_transform import CmykColorTransform
 
 from .layer_style_evaluator import evaluate_styles
 from .native_layer_style_shader import NATIVE_LAYER_STYLE_WGSL
+from .psd_stroke_shader import psd_stroke_uniforms
 from .relief_style_uniforms import EMPTY_RELIEF
 from .style_backdrop import needs_backdrop
 
@@ -204,10 +205,25 @@ class NativeLayerStyleProcessor:
 
             accumulator = dispatch(base, 13) if document else target()
 
-            def dilate(src: Any, radius: int, *, erosion: bool = False) -> Any:
+            def dilate(
+                src: Any,
+                radius: int,
+                *,
+                erosion: bool = False,
+                psd_stroke: bool = False,
+                underlay: bool = False,
+            ) -> Any:
+                uniforms = psd_stroke_uniforms(radius, underlay=underlay) if psd_stroke else None
                 for level in range((2 * radius + 1).bit_length()):
                     dispatch(src, 1, mode=int(erosion), level=level, output=accumulator)
-                return dispatch(src, 2, radius, mode=int(erosion))
+                return dispatch(
+                    src,
+                    2,
+                    radius,
+                    mode=int(erosion),
+                    geometry=(int(uniforms is not None), int(underlay), 0, 0),
+                    relief=uniforms or EMPTY_RELIEF,
+                )
 
             accumulator = evaluate_styles(
                 stack,

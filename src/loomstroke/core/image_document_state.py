@@ -7,6 +7,7 @@ from typing import Any
 
 from .canvas_history_restore_state import HistoryRestoreOwner
 from .canvas_invalidation import GpuResourceInvalidation
+from .depth_surface import empty_depth_surface_state
 from .document_metadata_service import DocumentMetadataService
 from .page_residency import PageResidencyGuard
 from .page_service import _PageState
@@ -92,6 +93,7 @@ def image_document_state_bundles(owner: Any, prepared: Any) -> list[ImageDocumen
     """Allocate the entire assignment plan before replacing any live field."""
     canvas, stage = owner._canvas, prepared.canvas
     values = {name: getattr(stage, name) for name in _CANVAS_FIELDS}
+    values.update(empty_depth_surface_state())
     values.update(
         _layer_cache_version=canvas._layer_cache_version + 1,
         _gpu_full_recompose=True,

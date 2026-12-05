@@ -74,7 +74,9 @@ class SecurityConfig:
     platform-specific secure storage integration.
     """
 
-    def __init__(self, app_name: str = "LoomStroke"):
+    _keyring_only = False
+
+    def __init__(self, app_name: str = "LoomStroke", *, keyring_only: bool = False):
         """Initialize security configuration.
 
         Args:
@@ -90,12 +92,15 @@ class SecurityConfig:
         cleanup.
         """
         self.app_name = app_name
+        self._keyring_only = keyring_only
         self._fernet: Fernet | None = None
         self._legacy_key_origin = "unpersisted"
         self._keyring_backend: Any | None = None
 
         # Probe the OS keyring first.
         self._initialize_keyring()
+        if keyring_only:
+            return
 
         # Initialize the legacy encryption helper. It no longer acts
         # as the normal credential store; paid API keys require the OS
@@ -261,7 +266,8 @@ class SecurityConfig:
                     logger.info("SecretService not available")
 
             if self._keyring_backend:
-                keyring.set_keyring(self._keyring_backend)
+                if not self._keyring_only:
+                    keyring.set_keyring(self._keyring_backend)
                 logger.info(f"Keyring backend initialized: {type(self._keyring_backend).__name__}")
 
         except ImportError:
@@ -379,12 +385,15 @@ class SecurityConfig:
             try:
                 import keyring  # noqa: PLC0415
 
-                keyring.set_password(f"{self.app_name}.{service}", username, password)
+                backend = self._keyring_backend if self._keyring_only else keyring
+                backend.set_password(f"{self.app_name}.{service}", username, password)
                 logger.info(f"Credential stored for {service}")
                 stored_in_keyring = True
             except Exception:
                 logger.error("Failed to store credential in keyring")
 
+        if stored_in_keyring and self._keyring_only:
+            return True
         if stored_in_keyring:
             # Keyring (DPAPI / Keychain / Secret Service) now owns the
             # value; remove any stale Fernet fallback entry so the same
@@ -396,7 +405,7 @@ class SecurityConfig:
                 preserve_legacy_credentials(self.app_name, "cleanup_failed")
             return True
 
-        if _file_credential_fallback_allowed() and self._fernet:
+        if not self._keyring_only and _file_credential_fallback_allowed() and self._fernet:
             return self._store_credential_fallback(service, username, password)
         logger.error(
             "Cannot store credential for %s/%s: OS keyring is required",
@@ -427,13 +436,14 @@ class SecurityConfig:
             try:
                 import keyring  # noqa: PLC0415
 
-                password = keyring.get_password(f"{self.app_name}.{service}", username)
+                backend = self._keyring_backend if self._keyring_only else keyring
+                password = backend.get_password(f"{self.app_name}.{service}", username)
                 return cast("str | None", password) if password else None
-            except Exception as e:
-                logger.error(f"Failed to get credential: {e}")
+            except Exception:
+                logger.error("Failed to get credential from the OS store")
                 return None
 
-        if _file_credential_fallback_allowed():
+        if not self._keyring_only and _file_credential_fallback_allowed():
             return self._get_credential_fallback(service, username)
         return None
 
@@ -463,7 +473,8 @@ class SecurityConfig:
             try:
                 import keyring  # noqa: PLC0415
 
-                password = keyring.get_password(f"{self.app_name}.{service}", username)
+                backend = self._keyring_backend if self._keyring_only else keyring
+                password = backend.get_password(f"{self.app_name}.{service}", username)
                 present = bool(password)
                 # Drop the local binding immediately so the caller
                 # cannot inadvertently retain the secret. Python str
@@ -471,14 +482,14 @@ class SecurityConfig:
                 # until GC, but no Python-level reference remains.
                 del password
                 return present
-            except Exception as e:
-                logger.debug(f"has_credential keyring lookup failed: {e}")
+            except Exception:
+                logger.debug("Credential lookup in the OS store failed")
                 # Don't fall through to the Fernet fallback when
                 # keyring is the primary store — a stale fallback
                 # entry could shadow a cleared keyring credential.
                 return False
 
-        if _file_credential_fallback_allowed():
+        if not self._keyring_only and _file_credential_fallback_allowed():
             return self._has_credential_fallback(service, username)
         return False
 
@@ -507,7 +518,7 @@ class SecurityConfig:
             logger.error(f"Failed to list credentials for {service}: {e}")
             return set()
 
-    def delete_credential(self, service: str, username: str) -> bool:
+    def delete_credential(self, service: str, username: str) -> bool:  # noqa: PLR0911
         """Delete credential from system keyring.
 
         Args:
@@ -517,6 +528,8 @@ class SecurityConfig:
         Returns:
             True if successful
         """
+        if self._keyring_only:
+            return self._delete_os_credential(service, username)
         # Do not clear the primary value if its legacy copy could later be
         # migrated back. An unknown/failed cleanup leaves both stores intact.
         fallback_deleted = False
@@ -549,6 +562,19 @@ class SecurityConfig:
             if self._fernet
             else fallback_deleted
         )
+
+    def _delete_os_credential(self, service: str, username: str) -> bool:
+        backend = self._keyring_backend
+        if backend is None:
+            return False
+        name = f"{self.app_name}.{service}"
+        try:
+            if backend.get_password(name, username):
+                backend.delete_password(name, username)
+            return True
+        except Exception:
+            logger.warning("Failed to remove credential from the OS store")
+            return False
 
     # Fallback Methods
 

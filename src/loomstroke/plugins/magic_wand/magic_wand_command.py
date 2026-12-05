@@ -20,10 +20,13 @@ from ...core.raster_selection_reference import (
     image_rgba_copy,
     raster_selection_reference,
 )
+from .refinement_context import selection_key
 
 
 class MagicWandCommand(Command):
     """Select contiguous colour region using flood fill algorithm."""
+
+    _selection_only = True
 
     def __init__(
         self,
@@ -35,6 +38,7 @@ class MagicWandCommand(Command):
         *,
         contiguous: bool = True,
         merge_key: str | None = None,
+        capture_refinement: bool = False,
     ) -> None:
         super().__init__(merge_key=merge_key)
         self._layer_id = layer_id
@@ -47,6 +51,8 @@ class MagicWandCommand(Command):
         )
         self._before_mask: QImage | None = None
         self._before_bounds: tuple[int, int, int, int] | None = None
+        self.refinement_key: int | None = None
+        self._capture_refinement = capture_refinement
 
     def apply(self, canvas: Any) -> bool:
         width, height = self._canvas_size(canvas)
@@ -92,6 +98,9 @@ class MagicWandCommand(Command):
             qmask = self._numpy_to_qimage(composed)
             self._set_selection(canvas, qmask, bounds)
 
+        if self._capture_refinement:
+            self.refinement_key = selection_key(canvas)
+            self._capture_refinement = False
         self._dirty_region = DirtyRegion(0, 0, width, height)
         self._executed = True
         return True
@@ -101,6 +110,7 @@ class MagicWandCommand(Command):
             return False
         width, height = self._canvas_size(canvas)
         self._set_selection(canvas, self._before_mask, self._before_bounds)
+        self.refinement_key = None
         self._dirty_region = DirtyRegion(0, 0, width, height)
         self._executed = False
         return True

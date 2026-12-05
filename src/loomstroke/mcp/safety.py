@@ -24,6 +24,7 @@ CONSENT_SETTING_KEY = "privacy/allow_external_services"
 
 _EXTERNAL_QUEUE_CONFIRMATION_OPERATIONS = frozenset(
     {
+        "loomstroke_generate_panel_images",
         "loomstroke_run_production_recipe",
         "loomstroke_submit_generation",
     }

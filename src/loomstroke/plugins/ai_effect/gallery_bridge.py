@@ -60,8 +60,7 @@ def build_generation_record(
         state: AIEffectState snapshot at submit time (for preset_snapshot +
             gateway_file_hash + slot_refs + param_values).
         result: Terminal JobResult returned by the Gateway.
-        param_hash: Pre-computed param_hash (gallery_integration.md §2.4 —
-            callers pass the *post-resolve* hash after seed=-1 handling).
+        param_hash: Hash of the submitted parameters and input layer versions.
         layer_versions: layer_id → texture_version snapshot used when
             computing param_hash. Copied into service_snapshot for audit.
         source_layer_id: UUID of the AIEffectLayer that triggered this job.

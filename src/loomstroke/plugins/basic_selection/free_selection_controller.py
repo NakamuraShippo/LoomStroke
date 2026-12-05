@@ -35,6 +35,10 @@ class FreeSelectionController:
     def enabled(self) -> bool:
         return self._tool.settings.selection_mode in self.MODES
 
+    @property
+    def has_pending_edit(self) -> bool:
+        return self._session is not None or self._delegating or self._preparation.busy
+
     def reset(self) -> None:
         self._assist.end()
         self._preparation.cancel()

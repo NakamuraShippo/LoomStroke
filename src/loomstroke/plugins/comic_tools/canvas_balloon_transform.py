@@ -106,6 +106,18 @@ def _transform_axis_offsets(record, mode):
     # Across-axis offsets change handedness under a reflection, not a rotation.
     reflected = mode in {"flip_h", "flip_v"}
     if reflected:
+        from .balloon_objects import CLIP_STROKE_WIDTH_KEY  # noqa: PLC0415
+        from .clip_balloon_outline import CLIP_TAIL_CURVE_KEY, clip_tail_curve  # noqa: PLC0415
+
+        # CLIP's ellipse attachment is an angular offset from the tail tip.
+        metadata = record.get("metadata") or {}
+        if CLIP_STROKE_WIDTH_KEY in metadata:
+            record["tail_base_offset"] = -float(record.get("tail_base_offset") or 0)
+        curve = clip_tail_curve(metadata)
+        if curve is not None:
+            metadata[CLIP_TAIL_CURVE_KEY] = [
+                [[along, -across] for along, across in side] for side in reversed(curve)
+            ]
         if record.get("tail_bend") is not None:
             along, across = record["tail_bend"]
             record["tail_bend"] = [along, -across]

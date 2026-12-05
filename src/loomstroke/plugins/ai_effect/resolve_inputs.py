@@ -30,6 +30,7 @@ from PySide6.QtGui import QColor, QImage, QPainter
 from loomstroke.core.appearance.input_styles import render_input_styles
 from loomstroke.core.appearance.live_styles import style_signature
 from loomstroke.core.comic_panels.ai_image_context import panel_input_image, panel_input_version
+from loomstroke.core.drawing_figures.guide_links import guide_link
 from loomstroke.plugins.ai_effect.errors import AIError, AIGatewayError, ErrorClass
 from loomstroke.plugins.ai_effect.gateway_protocol import AIGateway, SlotImage
 
@@ -77,6 +78,7 @@ class HostResolveInputs:
         slot_images: dict[str, SlotImage] = {}
         encoded_inputs: dict[str, bytes] = {}
         referenced_ids: list[str] = []
+        input_layers: list[tuple[str, Any, bool]] = []
         for internal_id, ref in slot_refs.items():
             if ref is None:
                 continue
@@ -92,21 +94,31 @@ class HostResolveInputs:
                     target_id,
                 )
                 continue
+            input_layers.append((internal_id, layer, bool(getattr(ref, "exclude_blend", False))))
+
+        guide_sync = getattr(self._canvas_service, "_figure_guide_sync", None)
+        guide_images = (
+            await guide_sync.capture([layer for _, layer, _ in input_layers])
+            if guide_sync is not None
+            else {}
+        )
+        for internal_id, layer, exclude_blend in input_layers:
             slot_image = _encode_layer_as_slot_image(
                 layer,
-                exclude_blend=bool(getattr(ref, "exclude_blend", False)),
+                exclude_blend=exclude_blend,
                 canvas_service=self._canvas_service,
+                image=guide_images.get(layer.id),
             )
             if slot_image is None:
                 logger.warning(
                     "resolve_inputs: slot %s source layer %s not encodable (type=%s)",
                     internal_id,
-                    target_id,
+                    layer.id,
                     getattr(layer, "layer_type", "?"),
                 )
                 continue
             slot_images[str(internal_id)] = slot_image
-            encoded_inputs[target_id] = slot_image.png_bytes
+            encoded_inputs[layer.id] = slot_image.png_bytes
 
         layer_versions = self._collect_layer_versions(referenced_ids, encoded_inputs)
         return gateway, layer_versions, slot_images, None
@@ -135,18 +147,18 @@ class HostResolveInputs:
                 continue
             ver = getattr(layer, "texture_version", None)
             if isinstance(ver, int):
+                linked_guide = guide_link(layer) is not None
+                encoded = (encoded_inputs or {}).get(lid)
                 version = panel_input_version(
-                    self._canvas_service, layer, ver, (encoded_inputs or {}).get(lid)
+                    self._canvas_service, layer, 0 if linked_guide and encoded else ver, encoded
                 )
-                if str(getattr(layer, "layer_type", "")) == "3d":
-                    # The old unsupported path could cache a generation with
-                    # no 3D image. Include the rendered pixels to invalidate it
-                    # and observe camera/lighting edits without a version bump.
-                    content = hashlib.sha256((encoded_inputs or {}).get(lid, b"")).digest()
+                is_3d = str(getattr(layer, "layer_type", "")) == "3d"
+                if is_3d or linked_guide:
+                    # A live capture can be newer than the canvas texture.
+                    content = hashlib.sha256(encoded or b"").digest()
+                    tag = "wgpu-3d-input-v1" if is_3d else "drawing-figure-guide-v1"
                     version = int.from_bytes(
-                        hashlib.sha256(
-                            repr((version, "wgpu-3d-input-v1", content)).encode()
-                        ).digest()[:8],
+                        hashlib.sha256(repr((version, tag, content)).encode()).digest()[:8],
                         "big",
                     )
                 styles = style_signature(layer)
@@ -170,6 +182,7 @@ def _encode_layer_as_slot_image(
     *,
     exclude_blend: bool,
     canvas_service: Any | None = None,
+    image: QImage | None = None,
 ) -> SlotImage | None:
     """Turn a pixel-bearing source layer into a :class:`SlotImage` payload.
 
@@ -211,7 +224,8 @@ def _encode_layer_as_slot_image(
     log confirmed), but the payload was invisible once ComfyUI
     discarded the alpha channel.
     """
-    image = _resolve_layer_image(layer, canvas_service)
+    if image is None:
+        image = _resolve_layer_image(layer, canvas_service)
     if image is None:
         return None
     image = render_input_styles(image, layer)

@@ -45,7 +45,9 @@ class SelectionStateService:
     def clear_selection_state(self) -> None:
         self._canvas._selection_mask = None
         self._canvas._selection_bounds = None
+        self._canvas._selection_bounds_full = None
         self._canvas._selection_mask_full = None
+        self._canvas._vector_selection = None
         self._canvas._selection_preview_image = None
         self._canvas._selection_preview_bounds = None
         self._canvas._native_selection_preview = None
@@ -244,8 +246,10 @@ class SelectionStateService:
         painter.end()
 
 
-def build_selection_state_snapshot(canvas: Any) -> SelectionStateSnapshot:
-    """Build a deep-copied selection snapshot from a canvas facade."""
+def build_selection_state_snapshot(
+    canvas: Any, *, share_images: bool = False
+) -> SelectionStateSnapshot:
+    """Copy selection state, optionally sharing Qt-owned image storage for display."""
 
     return SelectionStateSnapshot.from_parts(
         selection_id=str(getattr(canvas, "_selection_id", "selection-mask")),
@@ -254,4 +258,5 @@ def build_selection_state_snapshot(canvas: Any) -> SelectionStateSnapshot:
         preview_image=getattr(canvas, "_selection_preview_image", None),
         preview_bounds=getattr(canvas, "_selection_preview_bounds", None),
         mask_full=getattr(canvas, "_selection_mask_full", None),
+        share_images=share_images,
     )

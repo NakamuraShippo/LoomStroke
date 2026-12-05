@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .model_features import MEDIUM_SAMPLER, MEDIUM_STEPS
+
 
 class AISettingsWidget(QGroupBox):
     """Show NovelAI's basic sliders, seed/sampler, and advanced controls."""
@@ -39,6 +41,7 @@ class AISettingsWidget(QGroupBox):
         self, translate: Callable[[str], str], parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
+        self._unlocked_sampling: tuple[int, int] | None = None
         self._tr = translate
         self.setObjectName("novelaiAISettings")
         layout = QVBoxLayout(self)
@@ -161,16 +164,41 @@ class AISettingsWidget(QGroupBox):
         return value
 
     def reset(self) -> None:
-        self.steps.setValue(20)
+        if self._unlocked_sampling is None:
+            self.steps.setValue(20)
+            self.sampler.setCurrentIndex(self.sampler.findData(MEDIUM_SAMPLER))
+        else:
+            self._unlocked_sampling = (20, self.sampler.findData(MEDIUM_SAMPLER))
         self.scale.setValue(5.0)
         self.seed.clear()
-        self.sampler.setCurrentIndex(self.sampler.findData("k_euler_ancestral"))
         self.cfg_rescale.setValue(0)
         self.noise_schedule.setCurrentIndex(self.noise_schedule.findData("karras"))
         self.variety.setChecked(False)
 
     def set_variety_available(self, available: bool) -> None:
         self.variety.setEnabled(available)
+
+    def set_medium_effort(self, medium: bool) -> None:
+        if medium and self._unlocked_sampling is None:
+            self._unlocked_sampling = (self.steps.value(), self.sampler.currentIndex())
+            self.steps.setValue(MEDIUM_STEPS)
+            self.sampler.setCurrentIndex(self.sampler.findData(MEDIUM_SAMPLER))
+        elif not medium and self._unlocked_sampling is not None:
+            steps, sampler = self._unlocked_sampling
+            self._unlocked_sampling = None
+            self.steps.setValue(steps)
+            self.sampler.setCurrentIndex(sampler)
+        for control in (
+            self.steps,
+            self.steps_slider,
+            self.steps_label,
+            self.sampler,
+            self.sampler_label,
+            self.cfg_rescale,
+            self.cfg_rescale_slider,
+            self.cfg_rescale_label,
+        ):
+            control.setEnabled(not medium)
 
     def retranslate(self) -> None:
         self.setTitle(self._tr("AI Settings"))

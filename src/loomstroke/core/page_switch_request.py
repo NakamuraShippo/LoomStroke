@@ -18,6 +18,7 @@ from .page_switch_transaction import (
     _supports_page_recovery,
     _switch_with_recovery,
 )
+from .selection_edit_boundary import interrupt_selection_edit
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,12 @@ def _request_page_switch(  # noqa: PLR0911, PLR0912, PLR0915
         )
         if not current(outgoing_id):
             return _PageSwitchOutcome.SUPERSEDED
+        restored = interrupt_selection_edit(service._canvas)
+        if not current(outgoing_id):
+            return _PageSwitchOutcome.SUPERSEDED
+        if not restored:
+            report("selection preview could not be restored")
+            return _PageSwitchOutcome.REFUSED
         checked_preparation = _checked_switch_preparation(service, scope)
         recovered_switch = checked_preparation and _supports_page_recovery(service._canvas)
         legacy_switch = _supports_legacy_page_switch(service, scope)

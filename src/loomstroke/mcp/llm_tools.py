@@ -22,6 +22,7 @@ from .types import McpStructuredError, McpToolSpec, ReasonCode
 
 _TEXT = {"type": "string", "minLength": 1}
 _JOB = {"jobId": _TEXT}
+_PROVIDERS = ("openai", "anthropic", "gemini", "local")
 
 
 def _tool(name, description, properties, required=(), *, read_only=False):
@@ -56,7 +57,7 @@ TOOLS = (
                     {"type": "array", "minItems": 1, "items": {"type": "object"}},
                 ]
             },
-            "provider": {"enum": ["openai", "anthropic", "gemini"]},
+            "provider": {"enum": list(_PROVIDERS)},
             "model": _TEXT,
             "system": {"type": "string"},
             "responseFormat": {"enum": ["text", "json"]},
@@ -147,6 +148,8 @@ def _params(service: Any, args: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(prompt, str | list) or not prompt:
         raise invalid("'prompt' requires text or a non-empty message list.", "prompt")
     result = {"prompt": prompt}
+    if "provider" in args and args["provider"] not in _PROVIDERS:
+        raise invalid("Unknown LLM provider.", "provider")
     for source, target in (
         ("provider", "provider"),
         ("model", "model"),
@@ -211,12 +214,12 @@ async def dispatch(service: Any, name: str, arguments: Mapping[str, Any]) -> dic
                         dict.fromkeys([resolve_model(config, key, None), *known_models(key)])
                     ),
                 }
-                for key in ("openai", "anthropic", "gemini")
+                for key in _PROVIDERS
             ],
         }
     if name == "loomstroke_submit_llm":
         service.safety.require_external_services()
-        params = _params(service, args)
+        params = await asyncio.to_thread(_params, service, args)
         gateway = require_service(service, "llm_gateway")
         # Reuse the existing external queue operation policy, without including prompt/images.
         await service.safety.require_confirmation(

@@ -24,14 +24,16 @@ def align_bytes_per_row(value: int, alignment: int = 256) -> int:
 
 
 class WgpuReadback:
-    """Read an offscreen texture into straight-alpha RGBA bytes."""
+    """Read an offscreen texture into RGBA bytes, with straight alpha by default."""
 
     def __init__(self, bundle: Any) -> None:
         self._bundle = bundle
         self._service = GpuReadbackService(bundle.queue)
 
-    def read_rgba(self, target: WgpuRenderTargetHandle) -> np.ndarray:
-        return self._service.read_rgba(cast(Any, target))
+    def read_rgba(
+        self, target: WgpuRenderTargetHandle, *, premultiplied: bool = False
+    ) -> np.ndarray:
+        return self._service.read_rgba(cast(Any, target), premultiplied=premultiplied)
 
     def read_rgba_region(
         self,

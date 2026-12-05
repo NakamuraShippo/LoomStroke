@@ -9,7 +9,7 @@ from typing import Any
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
-from .command_types import Command
+from .command_types import Command, LayerTransform
 from .commands_layer_lookup import find_layer
 from .linked_assets.resource_layer_metadata_codec import ResourceLayerMetadataCodec
 from .page_history_memory import estimate_metadata_payload_bytes
@@ -47,23 +47,59 @@ def refreshable_layer(layer: Any) -> bool:
 class _ImageAndMetadata:
     image: QImage | None
     metadata: dict[str, Any] | None
+    placement: tuple[LayerTransform | None, int, int] | None = None
+
+
+def _raster_placement(layer: Any) -> tuple[LayerTransform | None, int, int]:
+    return (
+        getattr(layer, "transform", None),
+        getattr(layer, "offset_x", 0),
+        getattr(layer, "offset_y", 0),
+    )
 
 
 class _ResourceRefreshCommand(Command):
-    def __init__(self, scope, image: QImage | None, record: Any, label: str, *, codec=None) -> None:
+    def __init__(
+        self,
+        scope,
+        image: QImage | None,
+        record: Any,
+        label: str,
+        *,
+        codec=None,
+        replacements: tuple[_ImageAndMetadata, ...] | None = None,
+    ) -> None:
         super().__init__()
         self.label = label
         self.scope = scope
-        self.changes_pixels = image is not None
+        self.changes_pixels = image is not None or replacements is not None
         self.layer_ids = tuple(layer.id for layer in scope.layers)
-        self.before = tuple(
-            _ImageAndMetadata(QImage(layer.image) if self.changes_pixels else None, layer.metadata)
-            for layer in scope.layers
+        placements = (
+            tuple(value.placement for value in replacements)
+            if replacements is not None
+            else (None,) * len(scope.layers)
         )
+        self.before = tuple(
+            _ImageAndMetadata(
+                QImage(layer.image) if self.changes_pixels else None,
+                layer.metadata,
+                _raster_placement(layer) if placement is not None else None,
+            )
+            for layer, placement in zip(scope.layers, placements, strict=True)
+        )
+        self.after = (
+            replacements
+            if replacements is not None
+            else self._prepare_shared_image(scope.layers, image, record, codec)
+        )
+        self.installed: tuple[_ImageAndMetadata, ...] = ()
+
+    @staticmethod
+    def _prepare_shared_image(layers, image, record, codec) -> tuple[_ImageAndMetadata, ...]:
         codec = codec or ResourceLayerMetadataCodec()
         sizes: dict[tuple[int, int], QImage] = {}
         prepared = []
-        for layer in scope.layers:
+        for layer in layers:
             replacement = None
             if image is not None:
                 key = (layer.image.width(), layer.image.height())
@@ -76,8 +112,7 @@ class _ResourceRefreshCommand(Command):
                 metadata = codec.write(layer.metadata, record)
                 metadata[codec.NAMESPACE] = deepcopy(metadata[codec.NAMESPACE])
             prepared.append(_ImageAndMetadata(replacement, metadata))
-        self.after = tuple(prepared)
-        self.installed: tuple[_ImageAndMetadata, ...] = ()
+        return tuple(prepared)
 
     @property
     def retained_bytes(self) -> int:
@@ -100,7 +135,9 @@ class _ResourceRefreshCommand(Command):
         # history; the pixels themselves are shared until a later edit.
         replacements = tuple(
             _ImageAndMetadata(
-                QImage(value.image) if value.image is not None else None, value.metadata
+                QImage(value.image) if value.image is not None else None,
+                value.metadata,
+                value.placement,
             )
             for value in values
         )
@@ -108,6 +145,9 @@ class _ResourceRefreshCommand(Command):
             if value.image is not None:
                 layer.image = value.image
                 layer.texture_version += 1
+            if value.placement is not None:
+                layer.transform, layer.offset_x, layer.offset_y = value.placement
+                layer.transform_version += 1
             layer.metadata = value.metadata
         if self.scope is not None:
             self.installed = replacements

@@ -26,6 +26,7 @@ from .settings_schema import (
     DEFAULT_COMFYUI_URL,
     DEFAULT_COMFYUI_WS,
     DEFAULT_SETTINGS,
+    MCP_LIVE_HTTP_SESSION_TOKEN_KEY,
     CanvasSettings,
     ConnectionSettings,
     MutableSettingsScope,
@@ -38,6 +39,21 @@ from .user_dirs import default_layout_directory, default_user_root
 logger = logging.getLogger(__name__)
 
 PROTECTED_SETTINGS = frozenset({"plugins/trusted_keys"})
+_LOCAL_IMPORT_PREFIXES = ("mcp/", "privacy/", "plugins/permissions/")
+_LOCAL_IMPORT_SETTINGS = PROTECTED_SETTINGS | {
+    "comfyui.auto_start",
+    "comfyui.external_servers",
+    "comfyui.external_url",
+    "comfyui.host",
+    "comfyui.local_folder",
+    "comfyui.local_url",
+    "comfyui.port",
+    "comfyui.use_ssl",
+    "connection/base_url",
+    "connection/verify_tls",
+    "connection/ws_url",
+    "gptimage2/use_openai_api_key",
+}
 _MENU_DEFAULT_PROFILE_KEY = "ui/menus/default_profile"
 _MENU_DEFAULT_PROFILE_VERSION = "view_layer_filter_v1"
 _DIRECT_VECTOR_KEY = "performance/direct_vector_rendering_enabled"
@@ -204,6 +220,8 @@ class SettingsManager(QObject):
         self.settings.begin_batch()
         try:
             for key, value in DEFAULT_SETTINGS.items():
+                if key == MCP_LIVE_HTTP_SESSION_TOKEN_KEY:
+                    continue  # The old key is read only to migrate existing installations.
                 if not self.settings.contains(key):
                     self.set(key, value)
             self._migrate_optional_menu_defaults()
@@ -843,7 +861,7 @@ class SettingsManager(QObject):
 
     def export_settings(self, file_path: str) -> None:
         """
-        Export all settings to a JSON file.
+        Export settings to a JSON file without the local MCP session token.
 
         Args:
             file_path: Path to export file
@@ -851,6 +869,8 @@ class SettingsManager(QObject):
         all_settings: MutableSettingsScope = {}
 
         for key in self.settings.allKeys():
+            if key == MCP_LIVE_HTTP_SESSION_TOKEN_KEY:
+                continue
             all_settings[key] = cast(SettingsValue, self.settings.value(key))
 
         with open(file_path, "w") as f:
@@ -860,7 +880,7 @@ class SettingsManager(QObject):
 
     def import_settings(self, file_path: str) -> None:
         """
-        Import settings from a JSON file.
+        Import settings from a JSON file while preserving local approval settings.
 
         Args:
             file_path: Path to import file
@@ -873,6 +893,8 @@ class SettingsManager(QObject):
         self.settings.begin_batch()
         try:
             for key, value in all_settings.items():
+                if key in _LOCAL_IMPORT_SETTINGS or key.startswith(_LOCAL_IMPORT_PREFIXES):
+                    continue
                 self.set(key, value)
         finally:
             self.settings.end_batch()

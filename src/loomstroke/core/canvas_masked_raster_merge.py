@@ -1,9 +1,10 @@
-"""Prepare and record Merge Down for ordinary RGB rasters with layer masks."""
+"""Prepare and record RGB Merge Down while keeping an editable Undo payload."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from PySide6.QtCore import QRect, Qt
@@ -31,48 +32,60 @@ def supports_masked_raster_merge(source: Any, target: Any) -> bool:
 
 @dataclass(frozen=True)
 class _RasterState:
-    image: QImage
+    image: QImage | None
     offset: tuple[int, int] = (0, 0)
     transform: LayerTransform = field(default_factory=LayerTransform.identity)
     opacity: float = 1.0
     mask: QImage | None = None
     mask_enabled: bool = True
     mask_edit_mode: bool = False
+    layer_type: str = "raster"
+    vector_objects: tuple[Any, ...] = ()
 
     @classmethod
     def capture(cls, layer: Any) -> _RasterState:
         return cls(
-            QImage(layer.image),
+            QImage(layer.image) if layer.image is not None else None,
             (layer.offset_x, layer.offset_y),
             layer.transform,
             layer.opacity,
             QImage(layer.layer_mask) if layer.layer_mask is not None else None,
             layer.mask_enabled,
             layer.mask_edit_mode,
+            layer.layer_type,
+            tuple(deepcopy(layer.vector_objects)),
         )
 
     def install(self, layer: Any) -> None:
         # A new QImage handle keeps subsequent edits from mutating the history.
-        layer.image = QImage(self.image)
+        layer.image = QImage(self.image) if self.image is not None else None
         layer.offset_x, layer.offset_y = self.offset
         layer.transform, layer.opacity = self.transform, self.opacity
         layer.layer_mask = QImage(self.mask) if self.mask is not None else None
         layer.mask_enabled, layer.mask_edit_mode = self.mask_enabled, self.mask_edit_mode
+        layer.layer_type = self.layer_type
+        layer.vector_objects = list(deepcopy(self.vector_objects))
         layer.texture_version += 1
         layer.transform_version += 1
 
 
-class _MaskedRasterMerge(Command):
+class _PreparedMergeDown(Command):
     def __init__(
-        self, canvas: Any, source: Any, target: Any, result: QImage, region: QRect
+        self, canvas: Any, source: Any, target: Any, after: _RasterState, region: QRect
     ) -> None:
         super().__init__()
         self.source = source
         self.target_id = target.id
         self.before = _RasterState.capture(target)
-        self.after = _RasterState(result, offset=(region.x(), region.y()))
+        self.after = after
         self.region = region
         self.active_before = canvas._active_index, canvas._active_layer_id
+        self.vector_ids = {layer.id for layer in (source, target) if layer.layer_type == "vector"}
+        selection = getattr(canvas, "_vector_selection", None)
+        self.vector_selection = deepcopy(selection) if self._owns_selection(selection) else None
+
+    def _owns_selection(self, selection: Any) -> bool:
+        return isinstance(selection, Mapping) and selection.get("layer_id") in self.vector_ids
 
     @property
     def retained_bytes(self) -> int:
@@ -93,6 +106,8 @@ class _MaskedRasterMerge(Command):
         # Keep the original source object and all its edit data for Undo.
         self.source = layers.pop(index + 1)
         canvas._active_index, canvas._active_layer_id = index, target.id
+        if self._owns_selection(getattr(canvas, "_vector_selection", None)):
+            canvas._vector_selection = None
         self._executed = True
         canvas._invalidate_layer_cache()
         return target
@@ -108,6 +123,8 @@ class _MaskedRasterMerge(Command):
         self.before.install(target)
         layers.insert(index + 1, self.source)
         canvas._active_index, canvas._active_layer_id = self.active_before
+        if self.vector_selection is not None and getattr(canvas, "_vector_selection", None) is None:
+            canvas._vector_selection = deepcopy(self.vector_selection)
         self._executed = False
         canvas._invalidate_layer_cache()
         return target
@@ -146,6 +163,8 @@ def submit_masked_raster_merge(
     target: Any,
     canvas_image: Callable[[Any, QRect], QImage | None],
     layer_bounds: Callable[[Any], tuple[int, int, int, int] | None],
+    *,
+    editable_layers: tuple[Any, Any] | None = None,
 ) -> bool:
     # Use committed images and placement. A missing image must not delete a layer.
     layers = (target, source)
@@ -179,13 +198,99 @@ def submit_masked_raster_merge(
     finally:
         painter.end()
 
-    command = _MaskedRasterMerge(canvas, source, target, result, region)
+    original_source, original_target = editable_layers or (source, target)
+    return _commit_merge_down(
+        canvas,
+        original_source,
+        original_target,
+        _RasterState(result, offset=(left, top)),
+        region,
+    )
+
+
+def submit_vector_merge_down(
+    canvas: Any,
+    source: Any,
+    target: Any,
+    canvas_image: Callable[[Any, QRect], QImage | None],
+    layer_bounds: Callable[[Any], tuple[int, int, int, int] | None],
+) -> bool:
+    if getattr(canvas, "_in_transaction", False) or getattr(canvas, "_vector_preview", None):
+        return False
+    editable = (source, target)
+    if any(layer.locked or layer._preview_transform is not None for layer in editable):
+        return False
+    prepared = []
+    for layer in editable:
+        prepared_layer = layer
+        if layer.layer_type == "vector":
+            # Render a detached view, leaving the editable layer untouched.
+            prepared_layer = replace(
+                layer,
+                image=canvas._rasterize_vector_layer(layer),
+                layer_type="raster",
+                vector_objects=[],
+                offset_x=0,
+                offset_y=0,
+            )
+        if prepared_layer.image is None or prepared_layer.image.isNull():
+            return False
+        prepared.append(prepared_layer)
+    rendered_source, rendered_target = prepared
+    if supports_masked_raster_merge(rendered_source, rendered_target):
+        return submit_masked_raster_merge(
+            canvas,
+            rendered_source,
+            rendered_target,
+            canvas_image,
+            layer_bounds,
+            editable_layers=editable,
+        )
+    image = QImage(rendered_target.image)
+    blend_merge_images(canvas, rendered_source, rendered_target, image)
+    after = replace(_RasterState.capture(rendered_target), image=image)
+    return _commit_merge_down(
+        canvas, source, target, after, QRect(0, 0, canvas._width, canvas._height)
+    )
+
+
+def blend_merge_images(canvas: Any, source: Any, target: Any, image: QImage) -> None:
+    dx = source.offset_x - int(getattr(target, "offset_x", 0))
+    dy = source.offset_y - int(getattr(target, "offset_y", 0))
+    if canvas._needs_custom_blend(source.blend_mode):
+        overlay = QImage(image.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        overlay.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(overlay)
+        try:
+            painter.drawImage(dx, dy, source.image)
+        finally:
+            painter.end()
+        canvas._custom_blend(image, overlay, source.blend_mode, source.opacity)
+        return
+    painter = QPainter(image)
+    try:
+        painter.setCompositionMode(canvas._get_composition_mode(source.blend_mode))
+        painter.setOpacity(source.opacity)
+        painter.drawImage(dx, dy, source.image)
+    finally:
+        painter.end()
+
+
+def _commit_merge_down(
+    canvas: Any, source: Any, target: Any, after: _RasterState, region: QRect
+) -> bool:
+    if (
+        canvas._get_layer_by_id(source.id) is not source
+        or canvas._get_layer_by_id(target.id) is not target
+    ):
+        return False
+    command = _PreparedMergeDown(canvas, source, target, after, region)
     previous = canvas._get_active_layer()
     owner = _HistoryClearContinuation(canvas)
 
     def rollback() -> None:
         if command._executed and command.unmerge(canvas) is None:
-            raise RuntimeError("Could not restore the rejected masked merge")
+            raise RuntimeError("Could not restore the rejected Merge Down")
 
     committed = record_raster_history(
         canvas,

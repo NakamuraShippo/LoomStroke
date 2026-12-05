@@ -5,13 +5,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from PySide6.QtCore import Qt
+from .clear_layer_content_command import ClearLayerContentCommand
 
 logger = logging.getLogger("loomstroke.core.canvas_service_simple")
 
 
 class CanvasLayerContentMutationService:
-    """Coordinate non-history layer content mutations."""
+    """Coordinate undoable layer content mutations."""
 
     def __init__(self, owner: Any) -> None:
         self._owner = owner
@@ -36,29 +36,12 @@ class CanvasLayerContentMutationService:
 
         if not target_layer:
             return
-        if target_layer.locked:
+        if target_layer.locked or target_layer.alpha_lock:
             logger.info("Layer %s is locked; clear skipped", target_layer.name)
             return
-        if target_layer.layer_type == "vector":
-            target_layer.vector_objects.clear()
-            if getattr(self._owner, "_vector_selection", None):
-                try:
-                    if self._owner._vector_selection.get("layer_id") in (None, target_layer.id):
-                        self._owner._vector_selection = None
-                except Exception:
-                    self._owner._vector_selection = None
-            if getattr(self._owner, "_vector_preview_layer_id", None) == target_layer.id:
-                self._owner._vector_preview = None
-                self._owner._vector_preview_layer_id = None
-            self._owner._recompose()
-            logger.info("Vector layer cleared: %s", target_layer.name)
-            return
-        self._clear_image(target_layer)
-
-    def _clear_image(self, layer: Any) -> None:
-        if getattr(layer, "native_cmyk", None) is not None:
-            self._owner.native_cmyk().clear(layer.id)
-        elif layer.image:
-            layer.image.fill(Qt.GlobalColor.transparent)
-            self._owner._recompose()
-            logger.info(f"Layer cleared: {layer.name}")
+        if getattr(target_layer, "native_cmyk", None) is not None:
+            self._owner.native_cmyk().clear(target_layer.id)
+        elif target_layer.layer_type == "vector" or target_layer.image:
+            command = ClearLayerContentCommand(target_layer)
+            if self._owner._simple_layer_command_submit().submit(command, "Clear Layer"):
+                logger.info("Layer cleared: %s", target_layer.name)

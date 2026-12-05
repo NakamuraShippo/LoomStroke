@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Mapping
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +21,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from loomstroke.core.event_bus import EventBus
 from loomstroke.core.events import Events
 from loomstroke.core.history_failure_reporting import history_failure_event_is_current
+from loomstroke.core.recovered_overwrite import current_file_identity
 from loomstroke.core.save_outcome_claim import (
     UNMATCHABLE_CLAIM,
     PendingSaveOutcomeClaim,
@@ -28,6 +30,7 @@ from loomstroke.core.save_outcome_claim import (
     classify_save_outcome_announcement,
     evaluate_final_save_outcome,
 )
+from loomstroke.core.saved_page_source import FileIdentity
 from loomstroke.host_api import DocumentService, SaveOptions
 from loomstroke.io.atomic_export_writer import write_atomically
 from loomstroke.io.autosave_attempt import (
@@ -40,6 +43,11 @@ from loomstroke.io.autosave_attempt import (
 )
 from loomstroke.io.autosave_capture_guard import capture_is_blocked, consume_deferred_autosave
 from loomstroke.io.autosave_revision_tracker import AutosaveRevisionTracker, AutosaveToken
+from loomstroke.io.recovery_archive_validation import readable_candidates, recovery_layer_io
+from loomstroke.io.recovery_process_leases import (
+    RecoveryProcessLeases,
+    process_recovery_protection,
+)
 from loomstroke.io.recovery_source_pins import (
     RecoverySourcePins,
     preserve_cleanup_metadata,
@@ -74,6 +82,19 @@ class RecoveryInfo:
     file_path: Path
     original_path: Path | None
     metadata: dict[str, Any]
+
+    @property
+    def original_file_identity(self) -> FileIdentity | None:
+        identity = (
+            self.metadata.get("original_file_identity") if isinstance(self.metadata, dict) else None
+        )
+        if (
+            isinstance(identity, (list, tuple))
+            and len(identity) == 4
+            and all(type(value) is int for value in identity)
+        ):
+            return (identity[0], identity[1], identity[2], identity[3])
+        return None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
@@ -154,6 +175,7 @@ class AutosaveManager(QObject):
         self._session_id = self._generate_session_id()
         self._autosave_dir = self._get_autosave_directory()
         self._recovery_file = self._autosave_dir / "recovery.json"
+        self._recovery_process_leases = RecoveryProcessLeases(self._autosave_dir)
 
         self._load_settings()
         self._ensure_directories()
@@ -297,9 +319,16 @@ class AutosaveManager(QObject):
         try:
             original_path = self._state.current_file
             service = self._document_service
+            leases = getattr(self, "_recovery_process_leases", None)
+            if isinstance(leases, RecoveryProcessLeases):
+                leases.start_session(self._session_id)
             save_path, options = self._prepare_autosave_artifacts()
+            original_identity = None
+            if original_path is not None:
+                with suppress(OSError, ValueError):
+                    original_identity = current_file_identity(original_path)
             self._autosave_attempt = AutosaveAttempt(
-                token, original_path, service, save_path, options
+                token, original_path, service, save_path, options, original_identity
             )
         except Exception as exc:
             return self._fail_autosave(token, str(exc))
@@ -550,7 +579,19 @@ class AutosaveManager(QObject):
                 "document": dict(document_payload) if document_payload is not None else {},
             },
         )
+        attempt = getattr(self, "_autosave_attempt", None)
+        if (
+            isinstance(attempt, AutosaveAttempt)
+            and attempt.save_path == save_path
+            and attempt.original_identity is not None
+        ):
+            recovery_info.metadata["original_file_identity"] = list(attempt.original_identity)
 
+        leases = getattr(self, "_recovery_process_leases", None)
+        with leases.transaction() if isinstance(leases, RecoveryProcessLeases) else nullcontext():
+            self._append_recovery_record(recovery_info)
+
+    def _append_recovery_record(self, recovery_info: RecoveryInfo) -> None:
         recovery_data: list[dict[str, Any]] = []
         if self._recovery_file.exists():
             try:
@@ -584,7 +625,27 @@ class AutosaveManager(QObject):
         # Fallback: scan autosave directory for .lstroke files not in recovery.json
         valid_entries.extend(self._scan_autosave_files(valid_entries))
 
+        try:
+            with process_recovery_protection(self) as protection:
+                valid_entries = [
+                    entry
+                    for entry in valid_entries
+                    if entry.session_id not in protection.sessions
+                    and not protection.protects(entry.file_path)
+                ]
+        except OSError as exc:
+            logger.warning("Recovery candidates could not be checked: %s", exc)
+            return
+
         if not valid_entries:
+            return
+
+        io = recovery_layer_io(getattr(self, "_document_service", None))
+        if io is not None:
+            candidates = readable_candidates(io, valid_entries)
+            if candidates:
+                self.recovery_available.emit(candidates)
+                logger.info("Found %d recovery generation(s)", len(candidates))
             return
 
         # Deduplicate by recovery scope. Current beta uses one document/window
@@ -622,6 +683,10 @@ class AutosaveManager(QObject):
             recovery_data = json.loads(self._recovery_file.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             logger.error("Failed to check recovery files: %s", exc)
+            return []
+
+        if not isinstance(recovery_data, list):
+            logger.warning("Invalid recovery metadata list; scanning recovery archives")
             return []
 
         entries: list[RecoveryInfo] = []
@@ -668,6 +733,9 @@ class AutosaveManager(QObject):
             return False
 
         try:
+            leases = getattr(self, "_recovery_process_leases", None)
+            if isinstance(leases, RecoveryProcessLeases):
+                leases.retain_recovery_source(self._session_id, recovery_info.file_path)
             success = load_recovery_attempt(self, recovery_info)
         except Exception as exc:
             logger.error("Recovery failed: %s", exc)
@@ -698,10 +766,12 @@ class AutosaveManager(QObject):
                 if len(parts) >= 3:
                     by_session.setdefault(parts[1], []).append(f)
 
-            for files in by_session.values():
-                if len(files) > self._state.keep_versions:
+            with process_recovery_protection(self) as protection:
+                for files in by_session.values():
                     for old in files[: -self._state.keep_versions]:
-                        if not self._recovery_source_pins.is_protected(old):
+                        if not (
+                            self._recovery_source_pins.is_protected(old) or protection.protects(old)
+                        ):
                             old.unlink(missing_ok=True)
         except Exception as exc:
             logger.warning("Failed to cleanup old autosaves: %s", exc)
@@ -710,9 +780,12 @@ class AutosaveManager(QObject):
         """Remove all autosave files for the current session (called after manual save)."""
         try:
             pattern = f"autosave_{self._session_id}_*.lstroke"
-            for file in self._autosave_dir.glob(pattern):
-                if not self._recovery_source_pins.is_protected(file):
-                    file.unlink(missing_ok=True)
+            with process_recovery_protection(self) as protection:
+                for file in self._autosave_dir.glob(pattern):
+                    if not (
+                        self._recovery_source_pins.is_protected(file) or protection.protects(file)
+                    ):
+                        file.unlink(missing_ok=True)
             logger.info("Cleaned up session autosave files")
         except Exception as exc:
             logger.error("Failed to cleanup session files: %s", exc)
@@ -720,18 +793,20 @@ class AutosaveManager(QObject):
     def cleanup_all_old_sessions(self) -> None:
         """Remove all autosave files from previous sessions and clear recovery.json."""
         try:
-            deletions = []
-            for lstroke in self._autosave_dir.glob("autosave_*.lstroke"):
-                parts = lstroke.stem.split("_", 2)
-                if (
-                    len(parts) >= 3
-                    and parts[1] != self._session_id
-                    and not self._recovery_source_pins.is_protected(lstroke)
-                ):
-                    deletions.append(lstroke)
-            preserve_cleanup_metadata(self._recovery_file, deletions)
-            for lstroke in deletions:
-                lstroke.unlink(missing_ok=True)
+            with process_recovery_protection(self) as protection:
+                deletions = []
+                for lstroke in self._autosave_dir.glob("autosave_*.lstroke"):
+                    parts = lstroke.stem.split("_", 2)
+                    if (
+                        len(parts) >= 3
+                        and parts[1] != self._session_id
+                        and not self._recovery_source_pins.is_protected(lstroke)
+                        and not protection.protects(lstroke)
+                    ):
+                        deletions.append(lstroke)
+                preserve_cleanup_metadata(self._recovery_file, deletions)
+                for lstroke in deletions:
+                    lstroke.unlink(missing_ok=True)
             logger.info("Cleaned up all old session autosave files")
         except Exception as exc:
             logger.error("Failed to cleanup old sessions: %s", exc)

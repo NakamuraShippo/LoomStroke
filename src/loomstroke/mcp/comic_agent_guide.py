@@ -4,6 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from .comic_compose_page_guide import compose_page_guide
+from .comic_native_panel_guide import (
+    native_balloon_guide,
+    native_panel_limitations,
+    native_panel_page_guide,
+    visual_inspection_guide,
+)
+from .comic_panel_generation_guide import panel_image_generation_guide
+
 
 def comic_agent_guide() -> dict[str, Any]:
     """Return a fresh JSON guide without accessing models, documents, or services."""
@@ -22,6 +31,22 @@ def comic_agent_guide() -> dict[str, Any]:
         "preferredCreationTool": "loomstroke_create_comic_page",
         "goal": "Turn a comic request into a script, layout, artwork, text, preview, "
         "edits, and export.",
+        "chooseRoute": {
+            "storyboardPreview": {
+                "purpose": "A storyboard or quick preview PNG to check panel order and "
+                "dialogue. It never changes the open document.",
+                "tool": "loomstroke_create_comic_page",
+                "section": "quickPreview",
+            },
+            "editableManuscript": {
+                "purpose": "A manuscript page with real clipped panels and placed images "
+                "that stays editable in the app and can be saved as .lstroke.",
+                "tools": ["loomstroke_preview_panel_edit", "loomstroke_apply_panel_edit"],
+                "section": "nativePanelPage",
+            },
+            "instructions": "Pick the route from what the user needs to receive. Do not "
+            "present a storyboard preview as a finished editable manuscript.",
+        },
         "start": {
             "tools": ["loomstroke_get_capabilities", "loomstroke_get_scene_snapshot"],
             "documentTools": ["loomstroke_new_document", "loomstroke_open_document"],
@@ -53,11 +78,32 @@ def comic_agent_guide() -> dict[str, Any]:
                 "The default is 4 and the allowed range is 1 to 8.",
                 "Keep script within 8000 characters. Scene descriptions retain at most 120 "
                 "characters per panel, so keep detailed artwork prompts separately.",
-                "The generic loomstroke_create router uses the original request as literal "
-                "script and does not develop a story. It currently does not forward a separate "
-                "script/story argument to the comic route. Pass the prepared script directly to "
-                "loomstroke_create_comic_page or loomstroke_plan_comic_page.",
+                "The generic loomstroke_create router does not develop a story. It forwards "
+                "an explicit script, story, or panels argument to the comic route ahead of the "
+                "request text. With a request alone, the request becomes one literal balloon "
+                "and the result carries the request_used_as_literal_script warning and a "
+                "provide_panel_script next action. Prefer passing the prepared script directly "
+                "to loomstroke_create_comic_page or loomstroke_plan_comic_page.",
+                "For exact control, pass panels instead of script: one object per panel with "
+                "description for the scene and dialogue for the balloons. dialogue entries are "
+                "text or an object with speaker and text. An empty dialogue array is a silent "
+                "panel; unquoted prose in a script block is otherwise drawn as one balloon.",
             ],
+            "structuredExample": {
+                "tool": "loomstroke_plan_comic_page",
+                "arguments": {
+                    "panels": [
+                        {"description": "A quiet street at dawn.", "dialogue": []},
+                        {
+                            "description": "Two friends meet at the corner.",
+                            "dialogue": [
+                                {"speaker": "Aki", "text": "Good morning."},
+                                {"speaker": "Ben", "text": "You are early."},
+                            ],
+                        },
+                    ],
+                },
+            },
         },
         "quickPreview": {
             "instructions": [
@@ -166,19 +212,25 @@ def comic_agent_guide() -> dict[str, Any]:
             ],
             "attach": "Put the resulting registered asset IDs into assetIds in panel order, "
             "then recreate the comic plan and preview. The first image maps to the first panel, "
-            "the second to the second panel. Missing images are not automatically duplicated.",
+            "the second to the second panel. Missing images are not automatically duplicated. "
+            "A blank or unregistered entry leaves only its own panel without artwork; later "
+            "images keep their panels. Check unassignedAssetSlots in the planning result.",
         },
         "previewInspection": {
             "assetResourceContainsPixels": False,
+            "inspectTool": "loomstroke_inspect_image",
             "exportTool": "loomstroke_export_asset",
             "instructions": [
                 "Check textRendered, textRenderer, textFitReports, and warnings. When "
                 "textRendered:false, do not report a finished preview containing rendered text.",
                 "loomstroke://asset/{assetId} returns metadata JSON, not image pixels. "
                 "Asset-only results do not include an inline image either.",
-                "For visual inspection, output a PNG to an outputPath under allowed roots, "
-                "or pass assetId, outputPath, and overwrite:false to loomstroke_export_asset. "
-                "Obey the configured confirmation policy and use the client's image viewer.",
+                "To look at a preview, pass its assetId to loomstroke_inspect_image; the "
+                "PNG comes back as an image content block. See visualInspection.",
+                "If the client cannot show image blocks, output a PNG to an outputPath under "
+                "allowed roots, or pass assetId, outputPath, and overwrite:false to "
+                "loomstroke_export_asset. Obey the configured confirmation policy and use "
+                "the client's image viewer.",
                 "If image pixels cannot be viewed, report assetId and validation results "
                 "without claiming visual verification.",
             ],
@@ -221,9 +273,8 @@ def comic_agent_guide() -> dict[str, Any]:
                 "as vector/text objects. It does not place artwork pixels from assetIds and "
                 "reports raster_art_slots_preview_only. Distinguish an illustrated PNG or "
                 "package from a complete editable page containing artwork.",
-                "Placing artwork pixels into the live document requires separate raster-layer "
-                "placement. This comic changeset does not support automatic artwork placement "
-                "or panel-local masking.",
+                "This comic changeset does not place artwork or mask it to a panel. For "
+                "artwork clipped by real panels in the live document, follow nativePanelPage.",
                 "To revert, inspect history and use normal Undo. rollback_changeset is not "
                 "available for Comic changesets.",
             ],
@@ -251,12 +302,10 @@ def comic_agent_guide() -> dict[str, Any]:
                 "mode rather than deciding from the mode name.",
             ],
         },
-        "nativePanelLimitations": {
-            "connected": False,
-            "panels": ["Comic Tools", "Comic Assets", "Comic Project", "Comic Workflow"],
-            "instructions": "This guide describes the comic plan, PNG, and Comic PCT changeset "
-            "paths. Native Comic panel asset management, project management, and progress "
-            "tracking are not connected. MCP vector metadata is not guaranteed to make "
-            "generated objects editable by the native Comic controller.",
-        },
+        "nativePanelPage": native_panel_page_guide(),
+        "composePage": compose_page_guide(),
+        "panelImageGeneration": panel_image_generation_guide(),
+        "balloons": native_balloon_guide(),
+        "visualInspection": visual_inspection_guide(),
+        "nativePanelLimitations": native_panel_limitations(),
     }

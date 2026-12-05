@@ -21,8 +21,10 @@ def _copy_rect(rect: QRect | None) -> QRect | None:
     return QRect(rect) if rect is not None else None
 
 
-def _copy_image(image: QImage | None) -> QImage | None:
-    return image.copy() if image is not None and not image.isNull() else None
+def _copy_image(image: QImage | None, *, share_pixels: bool) -> QImage | None:
+    if image is None or image.isNull():
+        return None
+    return QImage(image) if share_pixels else image.copy()
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +80,7 @@ class CanvasStateSnapshot:
 
 @dataclass(frozen=True, slots=True)
 class SelectionStateSnapshot:
-    """Deep-copied selection state safe for renderer/save consumers."""
+    """Selection state with independent image wrappers and bounds."""
 
     selection_id: str
     mask: QImage | None = None
@@ -101,15 +103,16 @@ class SelectionStateSnapshot:
         preview_image: QImage | None = None,
         preview_bounds: tuple[int, int, int, int] | None = None,
         mask_full: Any | None = None,
+        share_images: bool = False,
     ) -> SelectionStateSnapshot:
         mask_full_copy = (
             mask_full.copy() if mask_full is not None and hasattr(mask_full, "copy") else mask_full
         )
         return cls(
             selection_id=selection_id,
-            mask=_copy_image(mask),
+            mask=_copy_image(mask, share_pixels=share_images),
             bounds=_copy_rect(bounds),
-            preview_image=_copy_image(preview_image),
+            preview_image=_copy_image(preview_image, share_pixels=share_images),
             preview_bounds=preview_bounds,
             mask_full=mask_full_copy,
         )

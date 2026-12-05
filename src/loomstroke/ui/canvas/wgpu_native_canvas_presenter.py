@@ -17,6 +17,7 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QImage
 
 from loomstroke.core.canvas_invalidation import RenderInvalidation
+from loomstroke.gpu.device_lifetime import destroy_owned_device, release_after_compiles
 from loomstroke.gpu.runtime import GpuRuntime
 
 from .canvas_presenter import CanvasPresenterDiagnostics
@@ -211,7 +212,8 @@ class WgpuNativeCanvasPresenter:
         self._surface_size_provider = surface_size_provider
         self._viewport_provider = viewport_provider
         self._power_preference = power_preference
-        self._runtime = runtime or GpuRuntime()
+        self._owns_runtime = runtime is None
+        self._runtime = runtime if runtime is not None else GpuRuntime()
         self.device_manager = device_manager
         self._bundle: WgpuDeviceBundle | None = None
         self._wgpu = WgpuDeviceManager.import_wgpu()
@@ -243,6 +245,7 @@ class WgpuNativeCanvasPresenter:
         self._proof_sampler: Any | None = None
         self._proof_bind_group_layout: Any | None = None
         self._fullscreen_quad_buffer: Any | None = None
+        self._surface_quad_buffers: dict[bool, tuple[Any, bytes]] = {}
         self._screen_space_pass_disabled = False
         self._last_view_log_state: tuple[Any, ...] | None = None
         self._companion_pass: SpreadCompanionPass | None = None
@@ -458,8 +461,8 @@ class WgpuNativeCanvasPresenter:
             ]
         )
         render_pass.end()
-        queue.submit([encoder.finish()])
         try:
+            queue.submit([encoder.finish()])
             cast(Any, self._canvas_context).present()
         except Exception as exc:  # pragma: no cover - backend/platform dependent
             self._surface_lost_count += 1
@@ -519,8 +522,7 @@ class WgpuNativeCanvasPresenter:
         self._proof_lut = lut
         wanted_key = None if lut is None else str(lut.key)
         if self._proof_texture_key != wanted_key:
-            self._proof_texture = None
-            self._proof_texture_key = None
+            self._release_proof_texture()
         self.force_next_surface_present()
 
     @property
@@ -611,9 +613,10 @@ class WgpuNativeCanvasPresenter:
             self._native_cmyk_projection = None
         self._unconfigure_surface()
         companion_pass = getattr(self, "_companion_pass", None)
+        companion_compiles = ()
         if companion_pass is not None:
-            # Before the compositor goes: the companion target belongs to it.
             companion_pass.release()
+            companion_compiles = companion_pass.pending_compiles()
             self._companion_pass = None
         if self._export_renderer is not None:
             self._export_renderer.release()
@@ -621,26 +624,44 @@ class WgpuNativeCanvasPresenter:
         # The preview renderer owns no persistent GPU resources (its target
         # is destroyed per render); dropping the reference is enough.
         self._preview_renderer = None
-        projection_cache = getattr(self, "_projection_cache", None)
+        active_compile = None
+        projection_cache = self._projection_cache
         if projection_cache is not None:
-            projection_cache.release()
+            active_compile = projection_cache.release()
             self._projection_cache = None
             self._compositor = None
         if self._compositor is not None:
             self._compositor.release()
             self._compositor = None
-        if self.device_manager is not None:
-            self.device_manager.release()
+        owned_device = self._device if self.device_manager is None else None
         self._bundle = None
         self._device = None
         self._queue = None
         self._has_presented_frame = False
+        self._last_scene = None
+        self._last_scene_signature = None
         self._last_surface_blit_signature = None
+        self._release_surface_blit_resources()
+        if self._owns_runtime:
+            self._runtime.release()
+        if owned_device is not None:
+            release_after_compiles(
+                (active_compile, *companion_compiles), lambda: destroy_owned_device(owned_device)
+            )
+
+    def _release_surface_blit_resources(self) -> None:
+        self._pipeline_cache.clear()
+        self._bind_group_layout = None
+        self._sampler = None
+        if self._fullscreen_quad_buffer is not None:
+            self._fullscreen_quad_buffer.destroy()
         self._fullscreen_quad_buffer = None
+        for buffer, _ in self._surface_quad_buffers.values():
+            buffer.destroy()
+        self._surface_quad_buffers.clear()
         # Device-owned proof resources; the LUT itself (CPU data) survives
         # so a re-adopted device can rebuild the texture (spec 11 §8.2).
-        self._proof_texture = None
-        self._proof_texture_key = None
+        self._release_proof_texture()
         self._proof_sampler = None
         self._proof_bind_group_layout = None
 
@@ -709,6 +730,9 @@ class WgpuNativeCanvasPresenter:
             if companion_pass is not None:
                 companion_pass.release()
             return None
+        compositor = self._compositor
+        if compositor is None or self._bundle is None:
+            return None
         if companion_pass is None:
             companion_pass = SpreadCompanionPass(
                 repaint=getattr(self, "_native_cmyk_repaint", None)
@@ -717,8 +741,9 @@ class WgpuNativeCanvasPresenter:
         return companion_pass.prepare(
             companion,
             bundle=self._bundle,
-            compositor=getattr(self, "_compositor", None),
             view=view,
+            style_pipeline_store=compositor.layer_style_processor.pipeline_store,
+            three_d_display_scale=compositor.three_d_display_scale,
         )
 
     def _present_target(
@@ -767,6 +792,7 @@ class WgpuNativeCanvasPresenter:
                     device_pixel_ratio=device_pixel_ratio,
                     identity_uv=target_is_view_space,
                     source_origin=companion.offset,
+                    companion=True,
                 ),
             )
             render_pass.draw(6, 1, 0, 0)
@@ -800,8 +826,8 @@ class WgpuNativeCanvasPresenter:
             render_pass.set_vertex_buffer(0, self._fullscreen_vertex_buffer())
             render_pass.draw(6, 1, 0, 0)
         render_pass.end()
-        self._queue.submit([encoder.finish()])
         try:
+            self._queue.submit([encoder.finish()])
             cast(Any, self._canvas_context).present()
         except Exception as exc:  # pragma: no cover - backend/platform dependent
             self._surface_lost_count += 1
@@ -815,6 +841,7 @@ class WgpuNativeCanvasPresenter:
             raise WgpuRenderError("wgpu native surface is not configured")
         try:
             surface_texture = self._canvas_context.get_current_texture()
+            view = surface_texture.create_view()
         except Exception as exc:  # pragma: no cover - backend/platform dependent
             self._surface_lost_count += 1
             self._has_presented_frame = False
@@ -823,7 +850,7 @@ class WgpuNativeCanvasPresenter:
         width, height = self._surface_size_provider()
         return WgpuRenderTargetHandle(
             texture=surface_texture,
-            view=surface_texture.create_view(),
+            view=view,
             width=max(1, int(width)),
             height=max(1, int(height)),
             format=str(self._surface_format),
@@ -835,10 +862,23 @@ class WgpuNativeCanvasPresenter:
         key = (window_id, max(1, int(width)), max(1, int(height)))
         if window_id <= 0:
             raise WgpuRenderError("wgpu native surface has no native window id")
-        if self._canvas_context is not None and self._surface_key == key:
-            return
+        canvas_context = self._canvas_context
+        if canvas_context is not None and self._surface_key is not None:
+            if self._surface_key == key:
+                return
+            set_size = getattr(canvas_context, "set_physical_size", None)
+            if self._surface_key[0] == window_id and callable(set_size):
+                # wgpu applies the new swapchain size when acquiring the next texture.
+                try:
+                    set_size(key[1], key[2])
+                except Exception:
+                    logger.debug("wgpu native surface resize failed; recreating", exc_info=True)
+                else:
+                    self._surface_key = key
+                    return
 
         self._unconfigure_surface()
+        canvas_context = None
         try:
             canvas_context = self._wgpu.gpu.get_canvas_context(
                 {"method": "screen", "platform": "windows", "window": window_id, "vsync": False}
@@ -856,6 +896,7 @@ class WgpuNativeCanvasPresenter:
                 usage=self._wgpu.TextureUsage.RENDER_ATTACHMENT,
             )
         except Exception as exc:  # pragma: no cover - backend/platform dependent
+            self._unconfigure_context(canvas_context)
             self._surface_lost_count += 1
             raise WgpuRenderError(f"wgpu native surface configure failed: {exc}") from exc
 
@@ -1077,14 +1118,17 @@ class WgpuNativeCanvasPresenter:
         )
 
     def _unconfigure_surface(self) -> None:
-        if self._canvas_context is not None:
-            unconfigure = getattr(self._canvas_context, "unconfigure", None)
-            if callable(unconfigure):
-                with suppress(Exception):
-                    unconfigure()
+        self._unconfigure_context(self._canvas_context)
         self._canvas_context = None
         self._surface_format = None
         self._surface_key = None
+
+    @staticmethod
+    def _unconfigure_context(canvas_context: Any) -> None:
+        unconfigure = getattr(canvas_context, "unconfigure", None)
+        if callable(unconfigure):
+            with suppress(Exception):
+                unconfigure()
 
     def _surface_vertex_buffer(
         self,
@@ -1094,6 +1138,7 @@ class WgpuNativeCanvasPresenter:
         device_pixel_ratio: float,
         identity_uv: bool = False,
         source_origin: tuple[float, float] = (0.0, 0.0),
+        companion: bool = False,
     ) -> Any:
         """Quad mapping ``scene`` onto the surface through the viewport.
 
@@ -1138,11 +1183,20 @@ class WgpuNativeCanvasPresenter:
             ],
             dtype=np.float32,
         )
-        device = cast(Any, self._device)
-        return device.create_buffer_with_data(
-            data=vertices.tobytes(),
-            usage=self._wgpu.BufferUsage.VERTEX,
-        )
+        # Both page draws use the same encoder, so each needs its own buffer.
+        data = vertices.tobytes()
+        cached = self._surface_quad_buffers.get(companion)
+        if cached is None:
+            buffer = cast(Any, self._device).create_buffer_with_data(
+                data=data, usage=self._wgpu.BufferUsage.VERTEX | self._wgpu.BufferUsage.COPY_DST
+            )
+        else:
+            buffer, previous = cached
+            if data == previous:
+                return buffer
+            cast(Any, self._queue).write_buffer(buffer, 0, data)
+        self._surface_quad_buffers[companion] = (buffer, data)
+        return buffer
 
     def _blit_pipeline(self, target_format: str) -> Any:
         proofed = self._proof_active()
@@ -1321,19 +1375,19 @@ class WgpuNativeCanvasPresenter:
         )
         scale = max(hypot(va, vc), hypot(vb, vd))
         encoder = self._device.create_command_encoder()
-        resolve = cast(
-            "WgpuRenderTargetHandle | None",
-            vector_renderer.render_screen_space(
+        try:
+            resolve = vector_renderer.render_screen_space(
                 encoder,
                 payload,
                 view_transform=combined,
                 width=max(1, int(surface_width)),
                 height=max(1, int(surface_height)),
                 lod_bucket=lod_bucket_for_scale(scale),
-            ),
-        )
-        self._queue.submit([encoder.finish()])
-        return resolve
+            )
+            self._queue.submit([encoder.finish()])
+        finally:
+            vector_renderer.finish_frame()
+        return cast("WgpuRenderTargetHandle | None", resolve)
 
     def _overlay_pipeline(self, target_format: str) -> Any:
         proofed = self._proof_active()
@@ -1559,15 +1613,27 @@ class WgpuNativeCanvasPresenter:
             format=self._wgpu.TextureFormat.rgba8unorm,
             usage=self._wgpu.TextureUsage.TEXTURE_BINDING | self._wgpu.TextureUsage.COPY_DST,
         )
-        queue.write_texture(
-            {"texture": texture, "origin": (0, 0, 0)},
-            np.ascontiguousarray(rgba).tobytes(),
-            {"bytes_per_row": size * 4, "rows_per_image": size},
-            (size, size, size),
-        )
+        try:
+            queue.write_texture(
+                {"texture": texture, "origin": (0, 0, 0)},
+                np.ascontiguousarray(rgba).tobytes(),
+                {"bytes_per_row": size * 4, "rows_per_image": size},
+                (size, size, size),
+            )
+        except Exception:
+            with suppress(Exception):
+                texture.destroy()
+            raise
         self._proof_texture = texture
         self._proof_texture_key = key
         return texture
+
+    def _release_proof_texture(self) -> None:
+        texture = self._proof_texture
+        self._proof_texture = None
+        self._proof_texture_key = None
+        if texture is not None:
+            texture.destroy()
 
     def _blit_bind_group(self, source: WgpuRenderTargetHandle) -> Any:
         device = cast(Any, self._device)
@@ -1601,8 +1667,7 @@ class WgpuNativeCanvasPresenter:
         except Exception:
             logger.warning("soft proof LUT upload failed; disabling proof", exc_info=True)
             self._proof_lut = None
-            self._proof_texture = None
-            self._proof_texture_key = None
+            self._release_proof_texture()
             self._last_warnings = tuple(
                 dict.fromkeys([*self._last_warnings, "soft_proof_disabled"])
             )

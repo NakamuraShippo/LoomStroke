@@ -78,6 +78,9 @@ _CAPABILITIES: dict[str, ExportFormatCapabilities] = {
     "psd": ExportFormatCapabilities(
         "psd", supports_alpha=True, supports_icc=True, supports_dpi=True, layered=True
     ),
+    "psb": ExportFormatCapabilities(
+        "psb", supports_alpha=True, supports_icc=True, supports_dpi=True, layered=True
+    ),
     "svg": ExportFormatCapabilities(
         "svg", supports_alpha=True, supports_icc=False, supports_dpi=False, layered=True
     ),

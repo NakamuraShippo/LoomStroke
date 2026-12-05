@@ -21,6 +21,7 @@ from .command_layer_access import (
     _sync_layer_transform_translation,
 )
 from .command_types import Command, DirtyRegion, LayerTransform, SelectionRect
+from .commands_layer_lookup import find_layer
 from .commands_selection_mask import UpdateSelectionMaskCommand, _clip_bounds_to_canvas
 from .geometry import Affine2D
 
@@ -28,6 +29,13 @@ logger = logging.getLogger("loomstroke.core.commands")
 
 if TYPE_CHECKING:
     from .canvas import Canvas
+
+
+def _transform_target(canvas: Canvas, layer_id: str | None) -> Any | None:
+    if layer_id is None:
+        return _resolve_target_layer(canvas, None)
+    layer = find_layer(canvas, layer_id)
+    return layer if layer is not None else _resolve_layer_by_id(canvas, layer_id)
 
 
 class TransformLayerCommand(Command):
@@ -49,10 +57,9 @@ class TransformLayerCommand(Command):
         self.transform = self.new_transform.to_affine()
         self.layer_id = layer_id
         self._bounds: SelectionRect | None = None
-        self._layer_ref: Any | None = None
 
     def apply(self, canvas: Canvas) -> bool:
-        layer = _resolve_target_layer(canvas, self.layer_id)
+        layer = _transform_target(canvas, self.layer_id)
         if layer is None or not _layer_allows_edit(layer) or not _is_qimage_layer(layer):
             return False
         try:
@@ -68,7 +75,7 @@ class TransformLayerCommand(Command):
         if width <= 0 or height <= 0:
             return False
 
-        self._layer_ref = layer
+        self.layer_id = layer.id
         current = _layer_transform(layer)
         before = self.old_transform or current
         self.old_transform = before
@@ -92,9 +99,11 @@ class TransformLayerCommand(Command):
         return True
 
     def revert(self, canvas: Canvas) -> bool:
-        if not self._executed or self._layer_ref is None or self.old_transform is None:
+        if not self._executed or self.layer_id is None or self.old_transform is None:
             return False
-        layer = self._layer_ref
+        layer = _transform_target(canvas, self.layer_id)
+        if layer is None or not _is_qimage_layer(layer):
+            return False
         current = _layer_transform(layer)
         target = self.old_transform.with_translation(
             current.tx - (self.new_transform.tx - self.old_transform.tx),
@@ -174,10 +183,9 @@ class MoveLayerCommand(Command):
         self._before_offset: tuple[int, int] | None = None
         self._after_offset: tuple[int, int] | None = None
         self._before_layer: Any | None = None
-        self._layer_ref: Any | None = None
-        self._child_before_offsets: list[tuple[Any, int, int]] = []
-        self._vec_before: list[tuple[Any, int, Any]] = []  # (layer, index, original_obj)
-        self._vec_mask_shifted: list[Any] = []  # vector children whose masks moved
+        self._offset_child_ids: list[str] = []
+        self._vec_before: list[tuple[str, int, Any]] = []
+        self._vec_mask_ids: list[str] = []
         self._mask_only: bool = False  # True when only the mask was shifted (vector/effect)
 
     def _restore_offsets(
@@ -217,10 +225,10 @@ class MoveLayerCommand(Command):
     def apply(self, canvas: Canvas) -> bool:  # noqa: PLR0911, PLR0915
         if self.dx == 0 and self.dy == 0:
             return False
-        layer = _resolve_target_layer(canvas, self.layer_id)
+        layer = _transform_target(canvas, self.layer_id)
         if layer is None or not _layer_allows_edit(layer):
             return False
-        self._layer_ref = layer
+        self.layer_id = layer.id
 
         # Group layer: move all children recursively
         if getattr(layer, "layer_type", "") == "group":
@@ -293,13 +301,15 @@ class MoveLayerCommand(Command):
         return True
 
     def revert(self, canvas: Canvas) -> bool:  # noqa: PLR0911
-        if not self._executed or self._layer_ref is None:
+        if not self._executed or self.layer_id is None:
             return False
-        layer = self._layer_ref
-        if getattr(layer, "layer_type", "") == "group" and (
-            self._child_before_offsets or self._vec_before or self._vec_mask_shifted
-        ):
-            return self._revert_group_move()
+        layer = _transform_target(canvas, self.layer_id)
+        if layer is None:
+            return False
+        if self._offset_child_ids or self._vec_mask_ids:
+            return getattr(layer, "layer_type", "") == "group" and self._revert_group_move(
+                canvas, layer
+            )
         if self._mask_only:
             _shift_layer_mask(layer, -self.dx, -self.dy)
             cw, ch = _canvas_size_tuple(canvas)
@@ -371,15 +381,20 @@ class MoveLayerCommand(Command):
         the direct vector path).  Their masks still shift with the move.
         """
         children = self._collect_children(group)
-        self._child_before_offsets = []
-        self._vec_mask_shifted = []
+        if not children:
+            return False
+        previous_ids = set(self._offset_child_ids) | set(self._vec_mask_ids)
+        if previous_ids and previous_ids != {child.id for child in children}:
+            return False
+        self._offset_child_ids = []
+        self._vec_mask_ids = []
         for child in children:
             if getattr(child, "layer_type", "") == "vector":
                 _shift_layer_mask(child, self.dx, self.dy)
-                self._vec_mask_shifted.append(child)
+                self._vec_mask_ids.append(child.id)
                 continue
             ox, oy = int(child.offset_x), int(child.offset_y)
-            self._child_before_offsets.append((child, ox, oy))
+            self._offset_child_ids.append(child.id)
             child.offset_x = int(ox + self.dx)
             child.offset_y = int(oy + self.dy)
             _sync_layer_transform_translation(child)
@@ -393,16 +408,25 @@ class MoveLayerCommand(Command):
             if not objects:
                 continue
             for i, obj in enumerate(objects):
-                self._vec_before.append((child, i, obj))
+                self._vec_before.append((child.id, i, obj))
                 objects[i] = _translate_vec_obj(obj, self.dx, self.dy)
         cw, ch = _canvas_size_tuple(canvas)
         self._dirty_region = DirtyRegion(0, 0, cw, ch)
         self._executed = True
         return True
 
-    def _revert_group_move(self) -> bool:
+    def _revert_group_move(self, canvas: Canvas, group: Any) -> bool:
         """Revert a group move by restoring all children's offsets and vectors."""
-        for child, _ox, _oy in self._child_before_offsets:
+        children = {child.id: child for child in self._collect_children(group)}
+        if not (set(self._offset_child_ids) | set(self._vec_mask_ids)) <= children.keys():
+            return False
+        if any(
+            index >= len(getattr(children[layer_id], "vector_objects", None) or ())
+            for layer_id, index, _original in self._vec_before
+        ):
+            return False
+        for layer_id in self._offset_child_ids:
+            child = children[layer_id]
             # Delta undo (see ``revert``): buffer expansion between apply
             # and revert re-anchors child offsets, so absolute restore
             # would displace the pixels.
@@ -410,13 +434,11 @@ class MoveLayerCommand(Command):
             child.offset_x = int(child.offset_x) - self.dx
             child.offset_y = int(child.offset_y) - self.dy
             _sync_layer_transform_translation(child)
-        for child in self._vec_mask_shifted:
-            _shift_layer_mask(child, -self.dx, -self.dy)
-        for child, i, original in self._vec_before:
-            objects = getattr(child, "vector_objects", None)
-            if objects is not None and i < len(objects):
-                objects[i] = original
-        cw = ch = 4096  # safe fallback
+        for layer_id in self._vec_mask_ids:
+            _shift_layer_mask(children[layer_id], -self.dx, -self.dy)
+        for layer_id, index, original in self._vec_before:
+            children[layer_id].vector_objects[index] = original
+        cw, ch = _canvas_size_tuple(canvas)
         self._dirty_region = DirtyRegion(0, 0, cw, ch)
         self._executed = False
         return True

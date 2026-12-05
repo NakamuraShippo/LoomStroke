@@ -20,12 +20,19 @@ class PanelEditCommand(Command):
     vector_object = None
     _layer_id = "__loomstroke_comic_tools__"
 
-    def __init__(self, commands: Iterable[Command], *, label: str) -> None:
+    def __init__(
+        self,
+        commands: Iterable[Command],
+        *,
+        label: str,
+        active_replacements: dict[str, str | None] | None = None,
+    ) -> None:
         super().__init__()
         self.commands = tuple(commands)
         if not self.commands:
             raise PanelFrameError("an empty repair draft cannot be committed")
         self.label = label
+        self._active_replacements = active_replacements or {}
         self.last_error = ""
         self._applied: list[Command] = []
         self._active: str | None = None
@@ -61,6 +68,9 @@ class PanelEditCommand(Command):
                     self._rollback(canvas)
                     return False
                 self._applied.append(command)
+            replacement = self._active_replacements.get(self._active or "")
+            if replacement is not None:
+                canvas.set_active_layer(replacement)
             from .panel_gate import refresh_shared_masks  # noqa: PLC0415
 
             if refresh:

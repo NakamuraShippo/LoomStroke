@@ -25,7 +25,6 @@ from .command_image_utils import (
 )
 from .command_layer_access import (
     _canvas_dpi,
-    _ensure_layer_bounds,
     _layer_allows_edit,
     _layer_offset,
     _resolve_target_layer,
@@ -43,6 +42,7 @@ from .commands_selection_mask import (
 from .geometry import Affine2D
 from .selection_backing_history import BackingExpansion
 from .selection_clipboard import SelectionPayload
+from .selection_inverse_warp import warp_backing_fits
 from .selection_mesh import Mesh, warp_mesh_payload
 from .selection_projective import Quad, warp_selection_payload
 from .selection_projective_composite import clear_qimage_with_mask, composite_projective_qimage
@@ -311,7 +311,8 @@ class CutSelectionCommand(Command):
         if layer is None or not _layer_allows_edit(layer):
             return False
 
-        bounds = old_bounds or UpdateSelectionMaskCommand._mask_bounds(old_np)
+        selection_bounds = old_bounds or UpdateSelectionMaskCommand._mask_bounds(old_np)
+        bounds = selection_bounds
         full_bounds = self._before_full_bounds
         full_mask_raw = self._before_full_mask
         full_mask_np: NDArray[Any] | None = None
@@ -429,7 +430,7 @@ class CutSelectionCommand(Command):
         UpdateSelectionMaskCommand._set_selection(
             canvas,
             UpdateSelectionMaskCommand._convert_mask_for_canvas(canvas, old_np, width, height),
-            bounds,
+            selection_bounds,
         )
         if self._before_full_bounds is not None:
             _set_selection_full_bounds(canvas, self._before_full_bounds)
@@ -441,7 +442,7 @@ class CutSelectionCommand(Command):
             _set_selection_full_mask(canvas, self._before_full_mask)
         self._after_selection = SelectionSnapshot(
             mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
-            bounds=bounds,
+            bounds=selection_bounds,
         )
         self._dirty_region = DirtyRegion(x, y, w, h)
         self._bounds = bounds
@@ -511,6 +512,7 @@ class PasteSelectionCommand(Command):
         self.payload = payload
         self.position = position
         self.layer_id = layer_id
+        self._backing_expansion: BackingExpansion | None = None
         self._before_selection: SelectionSnapshot | None = None
         self._after_selection: SelectionSnapshot | None = None
         self._before_full_bounds: SelectionRect | None = None
@@ -541,7 +543,7 @@ class PasteSelectionCommand(Command):
         dest_x, dest_y = self.position or (self.payload.bounds[0], self.payload.bounds[1])
         self._before_full_bounds = _get_selection_full_bounds(canvas)
         payload_mask = self._payload_mask_numpy()
-        if payload_mask is None:
+        if payload_mask is None or payload_mask.ndim != 2 or not payload_mask.size:
             return False
         bounds_full = (
             int(dest_x),
@@ -551,7 +553,10 @@ class PasteSelectionCommand(Command):
         )
         supports_expand = _supports_layer_expansion(canvas, layer)
         if supports_expand:
-            _ensure_layer_bounds(canvas, layer, bounds_full)
+            payload_image = self._payload_image_numpy(premultiplied=True)
+            if payload_image is None or payload_image.shape != (*payload_mask.shape, 4):
+                return False
+            self._backing_expansion = BackingExpansion.ensure(canvas, layer, bounds_full)
             offset_x, offset_y = _layer_offset(layer)
             x, y, w, h = bounds_full
             self._bounds = bounds_full
@@ -572,9 +577,6 @@ class PasteSelectionCommand(Command):
                 return False
             rect = QRect(int(x - offset_x), int(y - offset_y), int(w), int(h))
             self._before_layer = image.copy(rect)
-            payload_image = self._payload_image_numpy(premultiplied=True)
-            if payload_image is None:
-                return False
             view = _qimage_to_numpy_view(image)
             if view is None:
                 return False
@@ -700,7 +702,9 @@ class PasteSelectionCommand(Command):
             return False
         x, y, w, h = self._bounds
         layer = self._layer_ref
-        if _is_qimage_layer(layer):
+        if self._backing_expansion is not None:
+            self._backing_expansion.before.restore_pixels(layer, x, y, self._before_layer)
+        elif _is_qimage_layer(layer):
             image = _ensure_qimage_premultiplied(layer)
             if image is None or self._before_layer is None:
                 return False
@@ -785,6 +789,7 @@ class TransformSelectionCommand(Command):
         mesh_points: Mesh | None = None,
         prepared_mesh: tuple[np.ndarray, np.ndarray, SelectionRect] | None = None,
         liquify_raster: tuple[np.ndarray, np.ndarray, SelectionRect] | None = None,
+        prepared_warp: tuple[np.ndarray, np.ndarray, SelectionRect] | None = None,
         clear_selection_after: bool = False,
     ) -> None:
         super().__init__(merge_key=merge_key)
@@ -798,6 +803,7 @@ class TransformSelectionCommand(Command):
         self.mesh_points = mesh_points
         self.prepared_mesh = prepared_mesh
         self.liquify_raster = liquify_raster
+        self.prepared_warp = prepared_warp
         self.clear_selection_after = clear_selection_after
         self.prepared_layer_image: Any | None = None
         self.prepared_layer_before: Any | None = None
@@ -813,24 +819,24 @@ class TransformSelectionCommand(Command):
         self._layer_ref: Any | None = None
 
     def apply(self, canvas: Canvas) -> bool:  # noqa: PLR0911, PLR0912, PLR0915
-        if self.prepared_layer_image is not None:
-            return self._apply_prepared_layer(canvas)
-        if (
-            self.projective_corners is not None
-            or self.mesh_points is not None
-            or self.liquify_raster is not None
-        ):
-            layer = _resolve_target_layer(canvas, self.layer_id)
-            if layer is None or getattr(layer, "native_cmyk", None) is not None:
-                return False
-        if (
-            sum(
-                value is not None
-                for value in (self.projective_corners, self.mesh_points, self.liquify_raster)
-            )
-            > 1
+        if self.prepared_warp is not None and (
+            not self.layer_id
+            or self.payload is None
+            or self.payload.source_layer_id not in (None, self.layer_id)
+            or self.clear_selection_after
+            or self.prepared_layer_image is not None
+            or self.prepared_mesh is not None
+            or self.prepared_projective is not None
         ):
             return False
+        if self.prepared_layer_image is not None:
+            return self._apply_prepared_layer(canvas)
+        modes = (self.projective_corners, self.mesh_points, self.liquify_raster, self.prepared_warp)
+        nonaffine = sum(value is not None for value in modes)
+        if nonaffine:
+            layer = _resolve_target_layer(canvas, self.layer_id)
+            if nonaffine > 1 or layer is None or getattr(layer, "native_cmyk", None) is not None:
+                return False
         from .native_cmyk.selection_commands import apply  # noqa: PLC0415
 
         native = apply(self, canvas)
@@ -856,7 +862,25 @@ class TransformSelectionCommand(Command):
         dest_image = None
         dest_mask = None
         dest_bounds = None
-        if self.liquify_raster is not None:
+        if self.prepared_warp is not None:
+            dest_image, dest_mask, dest_bounds = self.prepared_warp
+            x, y, w, h = dest_bounds
+            backing = (0, 0, width, height)
+            if supports_expand:
+                backing = (*_layer_offset(layer), layer.image.width(), layer.image.height())
+            if (
+                min(w, h) <= 0
+                or not warp_backing_fits(
+                    backing, (0, 0, width, height), self.payload.bounds, dest_bounds
+                )
+                or dest_image.shape != (h, w, 4)
+                or dest_mask.shape != (h, w)
+                or dest_image.dtype != np.uint8
+                or dest_mask.dtype != np.uint8
+                or (not supports_expand and (x < 0 or y < 0 or x + w > width or y + h > height))
+            ):
+                return False
+        elif self.liquify_raster is not None:
             dest_image, dest_mask, dest_bounds = self.liquify_raster
         elif self.mesh_points is not None:
             transformed = self.prepared_mesh or warp_mesh_payload(
@@ -882,12 +906,7 @@ class TransformSelectionCommand(Command):
             dest_image, dest_mask, dest_bounds = transformed
         # GPU path (tier 1)
         warp_gpu = getattr(canvas, "apply_selection_transform_gpu", None)
-        if (
-            self.projective_corners is None
-            and self.mesh_points is None
-            and self.liquify_raster is None
-            and callable(warp_gpu)
-        ):
+        if not nonaffine and callable(warp_gpu):
             transformed_gpu = warp_gpu(
                 self.payload,
                 self.transform,
@@ -903,13 +922,7 @@ class TransformSelectionCommand(Command):
                         dest_mask_qt, dest_mask_qt.width(), dest_mask_qt.height()
                     )
         # QPainter CPU fallback (tier 2)
-        if (
-            self.projective_corners is None
-            and self.mesh_points is None
-            and self.liquify_raster is None
-            and (dest_image is None or dest_mask is None)
-            and premultiplied
-        ):
+        if not nonaffine and (dest_image is None or dest_mask is None) and premultiplied:
             transformed_qt = _transform_payload_qimage(
                 self.payload,
                 self.transform,
@@ -924,12 +937,7 @@ class TransformSelectionCommand(Command):
                     dest_mask = UpdateSelectionMaskCommand._mask_to_numpy(
                         dest_mask_qt, dest_mask_qt.width(), dest_mask_qt.height()
                     )
-        if (
-            self.projective_corners is None
-            and self.mesh_points is None
-            and self.liquify_raster is None
-            and (dest_image is None or dest_mask is None or dest_bounds is None)
-        ):
+        if not nonaffine and (dest_image is None or dest_mask is None or dest_bounds is None):
             transformed = _transform_payload_raster(
                 self.payload,
                 self.transform,
@@ -981,11 +989,7 @@ class TransformSelectionCommand(Command):
             ux, uy, uw, uh = union_bounds
             rect = QRect(int(ux - offset_x), int(uy - offset_y), int(uw), int(uh))
             self._before_layer = image.copy(rect)
-            fast_nonaffine = (
-                self.projective_corners is not None
-                or self.mesh_points is not None
-                or self.liquify_raster is not None
-            ) and composite_projective_qimage(
+            fast_nonaffine = nonaffine and composite_projective_qimage(
                 image,
                 self.payload,
                 dest_image,

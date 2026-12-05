@@ -411,7 +411,15 @@ async def _execute_runner_job(service: Any, job_id: str) -> None:  # noqa: PLR09
                 current_step=step_id,
             )
             if step_id in {"generate_candidates", "generate_panel_candidates"}:
+                from .production_generation_results import (  # noqa: PLC0415
+                    expected_candidates,
+                    require_generated_assets,
+                )
+
                 submitted = await _submit_generation_candidates(service, job, step)
+                require_generated_assets(
+                    job, submitted, _clamp_int(expected_candidates(job, step), 1, 12, 1)
+                )
                 external_results.extend(submitted)
                 artifacts.extend(_candidate_artifacts(job, step, submitted))
             elif step_id == "import_source_asset" and job.get("domain") == "game_asset_3d":
@@ -459,12 +467,15 @@ async def _execute_runner_job(service: Any, job_id: str) -> None:  # noqa: PLR09
         finish_runner_job(store, mcp_job, job, "cancelled")
         raise
     except Exception as exc:  # pragma: no cover - defensive metadata failure path
+        error: dict[str, Any] = {"type": type(exc).__name__, "message": str(exc)}
+        if isinstance(exc, McpStructuredError) and exc.details.get("errorClass") == "auth":
+            error.update(errorClass="auth", retryable=False)
         finish_runner_job(
             store,
             mcp_job,
             job,
             "failed",
-            error={"type": type(exc).__name__, "message": str(exc)},
+            error=error,
         )
 
 

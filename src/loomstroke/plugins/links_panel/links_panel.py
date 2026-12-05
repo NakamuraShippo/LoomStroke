@@ -27,7 +27,7 @@ from loomstroke.ui.translations import translated_literal_domain
 
 __all__ = ["LinksPanel"]
 
-_FILTER = "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.psd);;All files (*)"
+_FILTER = "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.psd *.psb);;All files (*)"
 
 
 def _ts(text: str) -> str:

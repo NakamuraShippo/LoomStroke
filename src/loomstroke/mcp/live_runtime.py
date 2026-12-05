@@ -6,10 +6,11 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from loomstroke.config.secret_provider import SecretProvider
 from loomstroke.platform.settings_schema import (
     DEFAULT_MCP_LIVE_HTTP_PORT,
     MCP_LIVE_HTTP_ALLOWED_ORIGINS_KEY,
@@ -20,8 +21,9 @@ from loomstroke.platform.settings_schema import (
     MCP_LIVE_HTTP_START_ON_LAUNCH_KEY,
 )
 
+from .live_session_token import LiveSessionToken
 from .protocol import McpProtocolRouter
-from .safety import make_session_token, normalize_roots
+from .safety import normalize_roots
 from .service import LoomStrokeMcpService
 from .transports.streamable_http import StreamableHttpState, StreamableHttpTransport
 from .types import McpStructuredError, ReasonCode
@@ -42,14 +44,14 @@ SAM3_PROVIDER_CLOSE_TIMEOUT_S = 5.0
 class LiveMcpEndpointInfo:
     """Current live HTTP endpoint state.
 
-    The session token is persisted in local settings and must not be logged.
+    The session token is stored in the OS credential store.
     """
 
     running: bool
     host: str
     port: int
     path: str
-    session_token: str
+    session_token: str = field(repr=False)
     allowed_origins: tuple[str, ...]
     active_connections: int = 0
 
@@ -111,6 +113,7 @@ class LiveMcpRuntimeController:
         sam3_provider: Any = None,
         sam3_provider_resolver: Any = None,
         status_callback: StatusCallback | None = None,
+        session_token_secrets: SecretProvider | None = None,
     ) -> None:
         self.settings = settings
         self._explicit_roots = tuple(roots) if roots is not None else None
@@ -156,7 +159,10 @@ class LiveMcpRuntimeController:
         self._lifecycle_lock = asyncio.Lock()
         if sam3_provider is not None:
             self.service.attach_sam3_provider(sam3_provider)
-        self._ensure_session_token()
+        self._session_token = LiveSessionToken(settings, session_token_secrets)
+        self.service.safety.session_token = self._session_token.initial(
+            self.service.safety.session_token
+        )
 
     @property
     def transport(self) -> StreamableHttpTransport | None:
@@ -220,19 +226,18 @@ class LiveMcpRuntimeController:
             await self._stop_locked()
 
     async def _stop_locked(self) -> None:
-        from .llm_tools import close_jobs  # noqa: PLC0415
-
-        await close_jobs(self.service)
         transport = self._transport
-        if transport is None:
-            # A failed start() already rolled back, but release defensively so
-            # shutdown never leaves an owned provider (and its worker) behind.
-            await self._release_owned_sam3_provider()
-            return
-        await transport.stop()
-        self._transport = None
-        await self._release_owned_sam3_provider()
-        self._emit_status(self.endpoint_info())
+        try:
+            if transport is not None:
+                await transport.stop()
+                self._transport = None
+        finally:
+            try:
+                await self.service.close()
+            finally:
+                await self._release_owned_sam3_provider()
+        if transport is not None:
+            self._emit_status(self.endpoint_info())
 
     async def _resolve_and_attach_sam3_provider(self) -> None:
         if self._explicit_sam3_provider is not None:
@@ -294,20 +299,17 @@ class LiveMcpRuntimeController:
     def rotate_session_token(self) -> LiveMcpEndpointInfo:
         """Rotate and persist the bearer token."""
 
-        self.service.safety.session_token = make_session_token()
-        _store_settings_value(
-            self.settings,
-            MCP_LIVE_HTTP_SESSION_TOKEN_KEY,
-            self.service.safety.session_token,
-        )
+        self.service.safety.session_token = self._session_token.rotate()
         info = self.endpoint_info()
         self._emit_status(info)
         return info
 
     def sync_session_token_from_settings(self) -> LiveMcpEndpointInfo:
-        """Refresh the in-memory bearer token from settings without restarting."""
+        """Refresh the in-memory bearer token from its configured source."""
 
-        self._ensure_session_token()
+        self.service.safety.session_token = self._session_token.refresh(
+            self.service.safety.session_token, create=False
+        )
         info = self.endpoint_info()
         self._emit_status(info)
         return info
@@ -328,17 +330,9 @@ class LiveMcpRuntimeController:
     def _refresh_service_policy(self) -> None:
         self.service.safety.settings = self.settings
         self.service.safety.roots = normalize_roots(self._resolve_roots())
-        self.service.safety.session_token = self._ensure_session_token()
-
-    def _ensure_session_token(self) -> str:
-        token = _as_session_token(
-            _settings_value(self.settings, MCP_LIVE_HTTP_SESSION_TOKEN_KEY, "")
+        self.service.safety.session_token = self._session_token.refresh(
+            self.service.safety.session_token
         )
-        if not token:
-            token = self.service.safety.session_token or make_session_token()
-            _store_settings_value(self.settings, MCP_LIVE_HTTP_SESSION_TOKEN_KEY, token)
-        self.service.safety.session_token = token
-        return token
 
     def _resolve_port(self) -> int:
         if self._explicit_port is not None:
@@ -424,38 +418,6 @@ def _settings_value(settings: Any, key: str, default: Any) -> Any:
     except Exception:
         return default
     return default
-
-
-def _store_settings_value(settings: Any, key: str, value: str) -> None:
-    if settings is None:
-        return
-    try:
-        if isinstance(settings, dict):
-            settings[key] = value
-            return
-        set_value = getattr(settings, "set", None)
-        if callable(set_value):
-            try:
-                set_value(key, value, emit_event=False)
-            except TypeError:
-                set_value(key, value)
-            return
-        set_qvalue = getattr(settings, "setValue", None)
-        if callable(set_qvalue):
-            set_qvalue(key, value)
-            sync = getattr(settings, "sync", None)
-            if callable(sync):
-                sync()
-            return
-        nested = getattr(settings, "settings", None)
-        if nested is not None and nested is not settings:
-            _store_settings_value(nested, key, value)
-    except Exception:
-        return
-
-
-def _as_session_token(value: Any) -> str:
-    return value.strip() if isinstance(value, str) else ""
 
 
 def _as_bool(value: Any) -> bool:

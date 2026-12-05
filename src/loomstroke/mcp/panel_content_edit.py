@@ -15,6 +15,8 @@ from loomstroke.plugins.comic_tools.panel_part_snapshot import part_snapshots
 from loomstroke.plugins.comic_tools.panel_repair_preview import PanelRepairPreview
 from loomstroke.plugins.comic_tools.panel_source_guard import source_guard
 
+from .panel_image_focal import focal_xy
+
 
 def content_edit_command(canvas, state, operation):
     layers = tuple(canvas._flatten_layers())
@@ -49,7 +51,7 @@ def content_edit_command(canvas, state, operation):
             unit.layer_id for unit in state.panel_contents.get(frame.content_group_id, ())
         }:
             raise PanelFrameError("content is not owned by the target panel")
-        preview.fit(item_id, policy=operation["fitPolicy"])
+        preview.fit(item_id, policy=operation["fitPolicy"], focal=focal_xy(operation.get("focal")))
         return preview.command()
     commands = [
         source_guard(state, page_size=canvas.get_canvas_size()),

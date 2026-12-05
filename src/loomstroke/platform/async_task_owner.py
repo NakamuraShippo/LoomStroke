@@ -4,10 +4,49 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Coroutine
+from collections.abc import Coroutine, Iterable
+from logging import Logger
 from typing import Any, TypeVar, cast
 
 T = TypeVar("T")
+
+
+async def cancel_tasks_for_shutdown(
+    tasks: Iterable[asyncio.Task[Any]], *, logger: Logger, owner: str, timeout_s: float = 5.0
+) -> None:
+    """Request cancellation on each owning loop, waiting only for local tasks."""
+    loop = asyncio.get_running_loop()
+    current = asyncio.current_task()
+    local = set()
+    for task in set(tasks):
+        if task is current:
+            continue
+        task_loop = task.get_loop()
+        if task_loop is loop:
+            _request_shutdown_cancel(task)
+            if not task.done():
+                local.add(task)
+        else:
+            with contextlib.suppress(RuntimeError):  # The other loop may already be closed.
+                task_loop.call_soon_threadsafe(_request_shutdown_cancel, task)
+    if local:
+        _, pending = await asyncio.wait(local, timeout=timeout_s)
+        if pending:
+            logger.warning("%s shutdown timed out waiting for %d job task(s)", owner, len(pending))
+
+
+def _request_shutdown_cancel(task: asyncio.Task[Any]) -> None:
+    if task.done():
+        _observe_task_completion(task)
+    else:
+        task.add_done_callback(_observe_task_completion)
+        if not task.cancelling():
+            task.cancel()
+
+
+def _observe_task_completion(task: asyncio.Future[Any]) -> None:
+    if not task.cancelled():
+        task.exception()
 
 
 class AsyncTaskOwner:
@@ -29,10 +68,10 @@ class AsyncTaskOwner:
             self.cancel_owned_task(cancel_previous)
         try:
             loop = asyncio.get_running_loop() if require_running else asyncio.get_event_loop()
+            task = loop.create_task(coro)
         except RuntimeError:
             coro.close()
             raise
-        task = loop.create_task(coro)
         return self.track_owned_task(task, consume_exceptions=consume_exceptions)
 
     def track_owned_task(

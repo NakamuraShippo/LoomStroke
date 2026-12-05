@@ -279,15 +279,32 @@ class Viewport(QObject):
 
     # State Management
 
-    def set_widget_size(self, width: int, height: int) -> None:
+    def set_widget_size(
+        self,
+        width: int,
+        height: int,
+        *,
+        origin_delta: tuple[float, float] | None = None,
+    ) -> None:
         """Update widget dimensions.
 
         Args:
             width: New widget width
             height: New widget height
+            origin_delta: Screen displacement of the widget origin when the
+                canvas must keep its screen position during an edge drag.
         """
         # Only update if valid size
         if width > 0 and height > 0:
+            if origin_delta is not None:
+                old_size = self.state.widget_width, self.state.widget_height
+                if (width, height) == old_size and origin_delta == (0, 0):
+                    return
+                # Map the new screen-space center using the previous view.
+                dx, dy = origin_delta
+                self.state.center_x, self.state.center_y = self.widget_to_canvas(
+                    width / 2 + dx, height / 2 + dy
+                )
             self.state.widget_width = width
             self.state.widget_height = height
             self._update_transform()

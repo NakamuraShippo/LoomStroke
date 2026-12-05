@@ -147,7 +147,12 @@ class CanvasChangesetApplyCommand(Command):
             self._applied.append(("command", (command,)))
             self._changed_layer_ids.extend(changed)
             self._operation_records.append(
-                {"index": index, "operation": op_name, "panelId": operation.get("panelId")}
+                {
+                    "index": index,
+                    "operation": op_name,
+                    "panelId": operation.get("panelId"),
+                    **(getattr(command, "mcp_details", None) or {}),
+                }
             )
             return
         if op_name == "create_layer":
@@ -665,13 +670,18 @@ def asset_ids_for_apply(changeset: Mapping[str, Any]) -> list[str]:
 
     asset_ids: list[str] = []
     for operation in _operation_list(changeset):
-        if _operation_name(operation) in {
+        if _operation_name(operation) == "panel_frame_edit":
+            from .panel_edit_plans import operation_asset_ids  # noqa: PLC0415
+
+            asset_ids.extend(
+                str(asset_id).strip()
+                for asset_id in operation_asset_ids(operation)
+                if str(asset_id or "").strip()
+            )
+        elif _operation_name(operation) in {
             "import_asset_as_layer",
             "submit_generation_to_new_layer",
-        } or (
-            _operation_name(operation) == "panel_frame_edit"
-            and operation.get("action") == "place_image"
-        ):
+        }:
             asset_id = _operation_asset_id(operation)
             if asset_id:
                 asset_ids.append(asset_id)

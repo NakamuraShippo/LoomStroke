@@ -22,6 +22,7 @@ class MediaTypeTable:
         ".tif": "image/tiff",
         ".tiff": "image/tiff",
         ".psd": "image/vnd.adobe.photoshop",
+        ".psb": "image/vnd.adobe.photoshop",
         ".svg": "image/svg+xml",
         ".lstroke": "application/x-loomstroke",
         ".ttf": "font/ttf",

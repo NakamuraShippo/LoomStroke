@@ -29,6 +29,10 @@ from loomstroke.host_api import HostAPI
 from loomstroke.platform.async_task_owner import AsyncTaskOwner
 from loomstroke.plugins.filter_panel import ai_effect_section as _ai_effect_section
 from loomstroke.plugins.filter_panel.ai_effect_section import AIEffectPanelSection
+from loomstroke.plugins.filter_panel.levels_channel_rows import (
+    add_levels_channel_rows,
+    levels_channel_keys,
+)
 from loomstroke.ui._dock_safe import is_valid
 from loomstroke.ui.theme import current_theme_name
 from loomstroke.ui.widgets.spinbox_sizing import fit_spinbox_to_values
@@ -293,11 +297,12 @@ class FilterPanel(QWidget, AsyncTaskOwner):
         super().__init__(parent)
         AsyncTaskOwner.__init__(self)
         self._host: HostAPI | None = None
-        self._event_tokens: list[Any] = []
+        self._event_tokens: list[tuple[str, Any]] = []
         self._current_filter_id: str | None = None
         self._selected_layer_id: str | None = None
         self._updating = False
         self._param_widgets: dict[str, QWidget] = {}
+        self._levels_channel_keys: tuple[str, ...] = ()
         self._ai_section = AIEffectPanelSection(self)
         self._ai_section.ai_generate_requested.connect(self.ai_generate_requested.emit)
         # Photoshop-style interactive graph (Levels / Curves). Created on
@@ -706,7 +711,13 @@ class FilterPanel(QWidget, AsyncTaskOwner):
             "#aiAutoConnectBanner QLabel { color: #f0d0d0; }"
         )
 
-    def _build_param_ui(self, filter_type: str, schemas: list[FilterParamSchema]) -> None:
+    def _build_param_ui(
+        self,
+        filter_type: str,
+        schemas: list[FilterParamSchema],
+        *,
+        channel_keys: tuple[str, ...] = (),
+    ) -> None:
         """Build form widgets for the given filter parameter schemas."""
         self._clear_param_ui()
 
@@ -731,6 +742,13 @@ class FilterPanel(QWidget, AsyncTaskOwner):
             if widget is not None:
                 self._form.addRow(_ts(schema.label), widget)
                 self._param_widgets[schema.key] = widget
+        if channel_keys:
+            self._levels_channel_keys = channel_keys
+            self._param_widgets.update(
+                add_levels_channel_rows(
+                    self._form, schemas, channel_keys, self._create_param_widget, _ts
+                )
+            )
 
         # Wire spin/slider edits → graph so dragging a slider redraws the
         # curve live. Graph→spin runs through ``_on_filter_graph_value_changed``.
@@ -776,7 +794,9 @@ class FilterPanel(QWidget, AsyncTaskOwner):
         # spin → graph: re-push the full param dict so derived markers
         # (e.g. gamma's screen position depends on in_black/in_white) stay
         # consistent regardless of which slider the user moved.
-        for widget in self._param_widgets.values():
+        for key, widget in self._param_widgets.items():
+            if key in self._levels_channel_keys:
+                continue
             value_signal = getattr(widget, "valueChanged", None)
             if value_signal is None:
                 continue
@@ -809,6 +829,7 @@ class FilterPanel(QWidget, AsyncTaskOwner):
 
     def _clear_param_ui(self) -> None:
         self._param_widgets.clear()
+        self._levels_channel_keys = ()
         # Graph lives inside the QGroupBox, so deleteLater on the group
         # tears it down too — we just drop our cached pointer.
         self._filter_graph = None
@@ -960,6 +981,10 @@ class FilterPanel(QWidget, AsyncTaskOwner):
     # ------------------------------------------------------------------
 
     def set_host(self, host: HostAPI) -> None:
+        if host is self._host:
+            return
+        if self._host is not None:
+            self.detach_host()
         self._host = host
         self._ai_section.set_host(host)
         bus = getattr(host, "events", None)
@@ -973,19 +998,27 @@ class FilterPanel(QWidget, AsyncTaskOwner):
         self._handler_layer_selected = self._on_layer_selected
         self._handler_layer_event = self._on_layer_event
         self._handler_ai_effect_preview = self._on_ai_effect_preview_event
-        self._event_tokens.append(subscribe("layer.selected", self._handler_layer_selected))
-        self._event_tokens.append(subscribe("layer.changed", self._handler_layer_event))
-        self._event_tokens.append(subscribe("effect.params.changed", self._handler_layer_event))
         # Phase 8c-2 preview wiring: app.py emits ``ai_effect.preview``
         # whenever the controller's ``on_preview`` callback fires, so
         # the panel can render a thumbnail without holding a direct
         # reference to the controller.
-        self._event_tokens.append(subscribe("ai_effect.preview", self._handler_ai_effect_preview))
+        for event, handler in (
+            ("layer.selected", self._handler_layer_selected),
+            ("layer.changed", self._handler_layer_event),
+            ("effect.params.changed", self._handler_layer_event),
+            ("ai_effect.preview", self._handler_ai_effect_preview),
+        ):
+            self._event_tokens.append((event, subscribe(event, handler)))
         self._refresh()
 
     def detach_host(self) -> None:
         self._ai_section.detach_host()
         self.cancel_owned_tasks()
+        bus = getattr(self._host, "events", None)
+        unsubscribe = getattr(bus, "off", None) or getattr(bus, "unsubscribe", None)
+        if callable(unsubscribe):
+            for event, token in self._event_tokens:
+                unsubscribe(event, token)
         self._host = None
         self._event_tokens.clear()
         self._current_filter_id = None
@@ -999,6 +1032,8 @@ class FilterPanel(QWidget, AsyncTaskOwner):
         """Track which layer is selected via event bus."""
         lid = _payload_value(payload, "layer_id") or _payload_value(payload, "id")
         if isinstance(lid, str):
+            if lid != self._selected_layer_id and self._levels_channel_keys:
+                self._on_param_submit_cooldown_expired()
             self._selected_layer_id = lid
         self._refresh()
 
@@ -1056,8 +1091,9 @@ class FilterPanel(QWidget, AsyncTaskOwner):
                 self._clear_param_ui()
             return
 
-        # Rebuild UI if the selected filter changed.
-        if filter_id != self._current_filter_id:
+        # Imported Levels stores only the channel records present on the layer.
+        channel_keys = levels_channel_keys(filter_type, params or {})
+        if filter_id != self._current_filter_id or channel_keys != self._levels_channel_keys:
             self._current_filter_id = filter_id
             self._last_submitted_params = None
             self._pending_self_param_events = 0
@@ -1066,7 +1102,7 @@ class FilterPanel(QWidget, AsyncTaskOwner):
                 self._clear_param_ui()
                 return
             schemas = filter_cls().param_schema()
-            self._build_param_ui(filter_type, schemas)
+            self._build_param_ui(filter_type, schemas, channel_keys=channel_keys)
 
         # Populate values
         if params:
@@ -1301,12 +1337,18 @@ class FilterPanel(QWidget, AsyncTaskOwner):
                 return
         # Rebuild param UI to refresh labels if an effect is active
         if self._current_filter_id is not None:
+            if self._levels_channel_keys:
+                self._on_param_submit_cooldown_expired()
             filter_id, filter_type, params = self._get_selected_filter()
             if filter_id is not None and filter_type is not None:
                 filter_cls = FilterRegistry.get(filter_type)
                 if filter_cls is not None:
                     schemas = filter_cls().param_schema()
-                    self._build_param_ui(filter_type, schemas)
+                    self._build_param_ui(
+                        filter_type,
+                        schemas,
+                        channel_keys=levels_channel_keys(filter_type, params or {}),
+                    )
                     if params:
                         self._set_param_values(params)
 

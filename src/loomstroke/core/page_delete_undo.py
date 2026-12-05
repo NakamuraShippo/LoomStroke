@@ -98,7 +98,8 @@ def _restore_deleted_page_checked(  # noqa: PLR0911, PLR0912, PLR0915
                 raise RuntimeError("restored page history has another owner")
             if not completion.hold_capture():
                 raise RuntimeError("page changed before temporary restoration")
-            state = _PageState(page=page, dirty=command.dirty)
+            dirty = command._restored_page_is_dirty(service._page_hydration_binding)
+            state = _PageState(page=page, dirty=dirty)
             receipt.state = completion.provisional_state = state
             service._pages.insert(_delete_undo_position(service, command), state)
             service._reindex_pages()

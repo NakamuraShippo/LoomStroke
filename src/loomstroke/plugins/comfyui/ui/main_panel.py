@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 # Import UI components
 from loomstroke.core.event_bus_extensions import get_extended_event_bus
 from loomstroke.core.events import Events
+from loomstroke.platform.async_task_owner import AsyncTaskOwner
 from loomstroke.platform.settings_manager import get_settings_manager
 from loomstroke.platform.user_dirs import ensure_directory, plugin_data_dir
 from loomstroke.plugins.common.comfyui_history import (
@@ -109,6 +110,8 @@ class ComfyUIMainPanel(QWidget):
             parent: Optional parent widget
         """
         super().__init__(parent)
+        self._ui_tasks = AsyncTaskOwner()
+        self.destroyed.connect(self._ui_tasks.cancel_owned_tasks)
 
         self.service: ExtendedComfyUIService = service
         self.host_api: HostAPI | None = host_api
@@ -175,7 +178,7 @@ class ComfyUIMainPanel(QWidget):
         self.destroyed.connect(self._on_panel_destroyed)
 
         # Schedule initial updates
-        QTimer.singleShot(100, self.initial_setup)
+        QTimer.singleShot(100, self, self.initial_setup)
 
     def minimumSizeHint(self) -> QSize:
         return _PANEL_MINIMUM_SIZE_HINT
@@ -887,8 +890,6 @@ class ComfyUIMainPanel(QWidget):
 
         # Record generation history without polling
         if status in {"completed", "failed", "cancelled"}:
-            import asyncio  # noqa: PLC0415
-
             result_data = self._extract_event_field(payload, "result_data")
             record_result_image = error_text not in (
                 _HISTORY_UNAVAILABLE_ERROR,
@@ -899,16 +900,15 @@ class ComfyUIMainPanel(QWidget):
                     result_data.get("_image_bytes")
                 )
             try:
-                loop = asyncio.get_event_loop()
-                task = loop.create_task(  # noqa: RUF006
+                self._ui_tasks.create_owned_task(
                     self._record_history(
                         job_id,
                         status,
                         result_data=result_data,
                         record_result_image=record_result_image,
-                    )
+                    ),
+                    consume_exceptions=True,
                 )
-                task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
             except RuntimeError:
                 logger.warning("No event loop for history recording of %s", job_id)
 
@@ -953,8 +953,8 @@ class ComfyUIMainPanel(QWidget):
                     if not image_bytes:
                         image_bytes = await self._generation_provider.fetch_result_image(record)
                     if image_bytes:
-                        record.image_path = self._history_store.save_image(job_id, image_bytes)
                         thumb_bytes = await asyncio.to_thread(_generate_thumbnail, image_bytes)
+                        record.image_path = self._history_store.save_image(job_id, image_bytes)
                         if thumb_bytes:
                             record.thumbnail_path = self._history_store.save_thumbnail(
                                 job_id, thumb_bytes
@@ -981,7 +981,7 @@ class ComfyUIMainPanel(QWidget):
 
     def _schedule_ui_update(self, callback: Callable[[], None]) -> None:
         """Ensure UI updates run on the Qt event loop."""
-        QTimer.singleShot(0, callback)
+        QTimer.singleShot(0, self, callback)
 
     def _is_external_services_allowed(self) -> bool:
         """Check whether external services are currently allowed for this panel."""
@@ -999,7 +999,6 @@ class ComfyUIMainPanel(QWidget):
 
     def auto_connect(self) -> None:
         """Attempt automatic connection to ComfyUI."""
-        import asyncio  # noqa: PLC0415
 
         async def connect():
             try:
@@ -1023,12 +1022,11 @@ class ComfyUIMainPanel(QWidget):
         # Use QTimer to schedule async task in qasync-compatible way
         def schedule_connect():
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(connect())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(connect(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for auto-connect")
 
-        QTimer.singleShot(0, schedule_connect)
+        QTimer.singleShot(0, self, schedule_connect)
 
     def update_layer_list(self) -> None:
         """Refresh layer-dependent widgets."""
@@ -1116,8 +1114,6 @@ class ComfyUIMainPanel(QWidget):
 
             # If a workflow is loaded, refresh its node tabs with the newly cached object_info
             if self.current_workflow:
-                import asyncio  # noqa: PLC0415
-
                 from PySide6.QtCore import QTimer  # noqa: PLC0415
 
                 async def refresh_nodes():
@@ -1129,12 +1125,11 @@ class ComfyUIMainPanel(QWidget):
 
                 def schedule_refresh():
                     try:
-                        loop = asyncio.get_event_loop()
-                        loop.create_task(refresh_nodes())  # noqa: RUF006
+                        self._ui_tasks.create_owned_task(refresh_nodes(), consume_exceptions=True)
                     except RuntimeError:
                         logger.warning("No event loop for node refresh")
 
-                QTimer.singleShot(100, schedule_refresh)  # Small delay to ensure cache is ready
+                QTimer.singleShot(100, self, schedule_refresh)
 
         else:
             self.queue_button.setEnabled(False)
@@ -1171,7 +1166,6 @@ class ComfyUIMainPanel(QWidget):
         Args:
             path: Path to workflow JSON file
         """
-        import asyncio  # noqa: PLC0415
 
         async def load():
             try:
@@ -1209,12 +1203,11 @@ class ComfyUIMainPanel(QWidget):
         # Use QTimer to schedule async task in qasync-compatible way
         def schedule_load():
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(load())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(load(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for load")
 
-        QTimer.singleShot(0, schedule_load)
+        QTimer.singleShot(0, self, schedule_load)
 
     def on_queue_workflow(self) -> None:
         """Handle queue workflow button click."""
@@ -1247,8 +1240,6 @@ class ComfyUIMainPanel(QWidget):
             )
             logger.debug("Skipping workflow queue because external services are disabled")
             return False
-
-        import asyncio  # noqa: PLC0415
 
         async def queue() -> None:
             try:
@@ -1344,8 +1335,9 @@ class ComfyUIMainPanel(QWidget):
 
         def schedule_queue() -> None:
             try:
-                loop = asyncio.get_event_loop()
-                self._queue_task = loop.create_task(queue())
+                self._queue_task = self._ui_tasks.create_owned_task(
+                    queue(), consume_exceptions=True
+                )
             except RuntimeError as exc:
                 logger.warning("Failed to schedule queue task: %s", exc)
                 QMessageBox.warning(
@@ -1354,7 +1346,7 @@ class ComfyUIMainPanel(QWidget):
                     self._ts("Failed to queue workflow. Please try again."),
                 )
 
-        QTimer.singleShot(0, schedule_queue)
+        QTimer.singleShot(0, self, schedule_queue)
         return True
 
     def on_cancel_job(self) -> None:
@@ -1368,8 +1360,6 @@ class ComfyUIMainPanel(QWidget):
             return
 
         self._stop_repeat_queue()
-
-        import asyncio  # noqa: PLC0415
 
         async def _cancel() -> None:
             short_id = job_id[:8]
@@ -1387,13 +1377,12 @@ class ComfyUIMainPanel(QWidget):
 
         def schedule_cancel() -> None:
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(_cancel())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(_cancel(), consume_exceptions=True)
             except RuntimeError as exc:
                 logger.warning("No event loop available for cancel: %s", exc)
                 self.status_message.emit(self._ts("Unable to cancel job - event loop unavailable"))
 
-        QTimer.singleShot(0, schedule_cancel)
+        QTimer.singleShot(0, self, schedule_cancel)
 
     def on_clear_finished(self) -> None:
         """Handle clear finished jobs button click."""
@@ -1476,7 +1465,7 @@ class ComfyUIMainPanel(QWidget):
             return
         if self.connection_bar.is_connected():
             self.connection_bar.disconnect()
-            QTimer.singleShot(0, self.connection_bar.connect)
+            QTimer.singleShot(0, self.connection_bar, self.connection_bar.connect)
             return
         self.connection_bar.connect()
 

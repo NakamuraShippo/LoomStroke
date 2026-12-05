@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .abr_extraction_budget import ABRExtractionBudget
 from .abr_importer import ABRImporter
 
 _COMPLETE = ".complete"
@@ -56,7 +57,7 @@ def load_extracted_tips(
         work = Path(tmp)
         staged = work / "tips"
         staged.mkdir()
-        count = len(importer.extract_tips(str(source), str(staged)))
+        count = len(importer.extract_tips(str(source), str(staged), budget=ABRExtractionBudget()))
         (staged / _COMPLETE).write_text(str(count), encoding="ascii")
         if _read_cache(staged) is None:
             raise OSError("ABR extraction did not write the complete set of tips")

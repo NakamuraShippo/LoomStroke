@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 from urllib.parse import quote
 
 from . import editing_tools
+from .comic_plan_inputs import STRUCTURED_PANELS_SCHEMA
 from .comic_style import COMIC_ART_GUIDANCE, COMIC_STYLE_SCHEMA
+from .inspect_image_tools import TOOL_NAME as INSPECT_IMAGE_TOOL_NAME
+from .inspect_image_tools import TOOLS as INSPECT_IMAGE_TOOLS
+from .panel_image_generation import TOOL_NAME as PANEL_IMAGE_GENERATION_TOOL_NAME
+from .panel_image_generation import TOOLS as PANEL_IMAGE_GENERATION_TOOLS
 from .panel_tools import TOOL_BY_NAME as PANEL_TOOL_BY_NAME
 from .panel_tools import TOOLS as PANEL_TOOLS
 from .panel_tools import dispatch as dispatch_panel_tool
-from .serialization import json_text_content
+from .serialization import json_text_content, png_content
 from .types import McpStructuredError, McpToolSpec, ReasonCode
 
 _EMPTY_OBJECT_SCHEMA = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -567,6 +572,8 @@ TOOLS: tuple[McpToolSpec, ...] = (
         "Universal one-shot creation router. Use this first when the user says "
         '"LoomStroke MCPで〜を作って", "create/make/generate with LoomStroke MCP", '
         "or gives a natural-language creation request without naming a specific tool. "
+        "For comics, an explicit script, story, or panels argument is used instead of the "
+        "request text; a request alone becomes one literal draft balloon. "
         "It routes to the safest high-level creator, returns normal structured blocked "
         "results instead of JSON-RPC failure for unavailable writes/backends, and includes "
         "nextActions when extra confirmation is required.",
@@ -579,6 +586,7 @@ TOOLS: tuple[McpToolSpec, ...] = (
                 "script": {"type": "string", "maxLength": 8000},
                 "story": {"type": "string", "maxLength": 8000},
                 "instructions": {"type": "string", "maxLength": 8000},
+                "panels": STRUCTURED_PANELS_SCHEMA,
                 "domain": {
                     "type": "string",
                     "description": "Optional hint such as comic_page, character_design, "
@@ -623,13 +631,15 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_plan_comic_page",
-        "Create a deterministic ComicPagePlan from a comic script without side effects. "
-        + COMIC_ART_GUIDANCE,
+        "Create a deterministic ComicPagePlan from a comic script or structured panels "
+        "without side effects. assetIds map to panels by position; an unusable entry leaves "
+        "its own panel empty and is listed in unassignedAssetSlots. " + COMIC_ART_GUIDANCE,
         {
             "type": "object",
-            "required": ["script"],
+            "anyOf": [{"required": ["script"]}, {"required": ["panels"]}],
             "properties": {
                 "script": {"type": "string", "maxLength": 8000},
+                "panels": STRUCTURED_PANELS_SCHEMA,
                 "page": {"type": "object", "additionalProperties": True},
                 "style": COMIC_STYLE_SCHEMA,
                 "assetIds": {"type": "array", "items": {"type": "string"}},
@@ -642,14 +652,18 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_create_comic_page",
-        "Comic layout workflow. Accepts a script, plans and validates a page, renders "
-        "a preview asset, and downgrades unavailable file exports to structured blocked "
-        "results instead of failing the tool call. " + COMIC_ART_GUIDANCE,
+        "Comic storyboard and quick-preview workflow. Accepts a script or structured "
+        "panels, plans and validates a page, renders a preview asset, and downgrades "
+        "unavailable file exports to structured blocked results instead of failing the tool "
+        "call. For an editable illustrated manuscript with real clipped panels use "
+        "loomstroke_preview_panel_edit and loomstroke_apply_panel_edit instead. "
+        + COMIC_ART_GUIDANCE,
         {
             "type": "object",
-            "required": ["script"],
+            "anyOf": [{"required": ["script"]}, {"required": ["panels"]}],
             "properties": {
                 "script": {"type": "string", "maxLength": 8000},
+                "panels": STRUCTURED_PANELS_SCHEMA,
                 "page": {"type": "object", "additionalProperties": True},
                 "style": COMIC_STYLE_SCHEMA,
                 "assetIds": {"type": "array", "items": {"type": "string"}},
@@ -1548,7 +1562,7 @@ def resolve_canonical_tool_name(name: str) -> str:
     return _LEGACY_NAME_BY_CANONICAL.get(name, name)
 
 
-TOOLS = (*TOOLS, *PANEL_TOOLS)
+TOOLS = (*TOOLS, *PANEL_TOOLS, *INSPECT_IMAGE_TOOLS, *PANEL_IMAGE_GENERATION_TOOLS)
 
 
 def list_tools() -> dict[str, Any]:
@@ -1575,6 +1589,11 @@ async def call_tool(  # noqa: PLR0911, PLR0912, PLR0915
 ) -> dict[str, Any]:
     if name in PANEL_TOOL_BY_NAME:
         return _tool_result(await dispatch_panel_tool(service, name, dict(arguments or {})))
+    if name == PANEL_IMAGE_GENERATION_TOOL_NAME:
+        return _tool_result(await service.generate_panel_images(dict(arguments or {})))
+    if name == INSPECT_IMAGE_TOOL_NAME:
+        metadata, png = service.inspect_image(dict(arguments or {}))
+        return _tool_result(metadata, images=(png,))
     args = dict(arguments or {})
     name = resolve_canonical_tool_name(name)
     editing_tools.guard_existing_edit(service, name, args)
@@ -1765,9 +1784,10 @@ async def call_tool(  # noqa: PLR0911, PLR0912, PLR0915
     )
 
 
-def _tool_result(value: Any) -> dict[str, Any]:
+def _tool_result(value: Any, images: Sequence[bytes] = ()) -> dict[str, Any]:
+    # Pixels travel only as image content blocks; structuredContent stays metadata JSON.
     return {
-        "content": [json_text_content(value)],
+        "content": [json_text_content(value), *(png_content(image) for image in images)],
         "structuredContent": value,
         "isError": False,
     }

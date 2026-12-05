@@ -5,6 +5,7 @@ most 258 lookups per pixel instead of a quadratic neighbourhood scan.
 """
 
 from .extended_layer_style_shader import EXTENDED_RGB_WGSL, STYLE_MATH_WGSL
+from .psd_stroke_shader import PSD_STROKE_WGSL
 from .style_backdrop_shader import RGB_BACKDROP_WGSL
 from .style_blend_shader import RGB_STYLE_BLEND
 
@@ -58,6 +59,11 @@ fn over(below: vec4f, above: vec4f) -> vec4f {
     if alpha <= 0.000001 { return vec4f(0.); }
     return vec4f((above.rgb * above.a + below.rgb * below.a * (1. - above.a)) / alpha, alpha);
 }
+fn psd_stroke_alpha(p: vec2i) -> f32 { return load(h0, p).r; }
+fn psd_stroke_range(level: i32, p: vec2i) -> f32 { return horizontal(level, p); }
+"""
+    + PSD_STROKE_WGSL
+    + """
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
     let p = vec2i(position.xy);
     let op = i32(params.operation.x);
@@ -77,8 +83,13 @@ fn over(below: vec4f, above: vec4f) -> vec4f {
         let other = load(source, p + vec2i(radius, 0)).r;
         return vec4f(select(max(base.r, other), min(base.r, other), params.operation.z > .5));
     }
-    if op == 2 { // exact discrete circular dilation
-        var alpha = select(0., 1., params.operation.z > .5);
+    if op == 2 { // circular dilation
+        if params.geometry.x > .5 {
+            let width = i32(textureDimensions(h0).x);
+            return vec4f(psd_stroke_dilate(p, radius, width, params.geometry.y > .5));
+        }
+        let erosion = params.operation.z > .5;
+        var alpha = select(0., 1., erosion);
         for (var dy = -radius; dy <= radius; dy++) {
             let dx = i32(floor(sqrt(f32(radius * radius - dy * dy))));
             let width = 2 * dx + 1;
@@ -87,8 +98,7 @@ fn over(below: vec4f, above: vec4f) -> vec4f {
             let q = p + vec2i(-dx, dy);
             let right = horizontal(level, q + vec2i(width - window, 0));
             let left = horizontal(level, q);
-            alpha = select(max(alpha, max(left, right)), min(alpha, min(left, right)),
-                           params.operation.z > .5);
+            alpha = select(max(alpha, max(left, right)), min(alpha, min(left, right)), erosion);
         }
         return vec4f(alpha);
     }

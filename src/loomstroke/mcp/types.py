@@ -220,6 +220,8 @@ class JobRecord:
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     updated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     cancel: CancelCallback | None = field(default=None, repr=False, compare=False)
+    # Partial or final structured result for jobs whose outcome is more than asset ids.
+    result: dict[str, Any] | None = None
 
     def touch(self) -> None:
         self.updated_at = datetime.now(UTC).isoformat()
@@ -235,4 +237,5 @@ class JobRecord:
             "metadata": dict(self.metadata),
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
+            **({} if self.result is None else {"result": dict(self.result)}),
         }

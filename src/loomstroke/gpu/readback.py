@@ -30,9 +30,14 @@ class GpuReadbackService:
         self._queue = queue
         self._diagnostics = diagnostics
 
-    def read_rgba(self, target: _ReadbackTarget) -> np.ndarray:
+    def read_rgba(self, target: _ReadbackTarget, *, premultiplied: bool = False) -> np.ndarray:
+        """Read packed RGBA, preserving the texture's alpha representation on request."""
         started = time.perf_counter()
-        result = self._read(target, QRect(0, 0, int(target.width), int(target.height)))
+        result = self._read(
+            target,
+            QRect(0, 0, int(target.width), int(target.height)),
+            premultiplied=premultiplied,
+        )
         self._record((time.perf_counter() - started) * 1000.0)
         return result
 
@@ -49,7 +54,9 @@ class GpuReadbackService:
         self._record((time.perf_counter() - started) * 1000.0)
         return result, clipped
 
-    def _read(self, target: _ReadbackTarget, rect: QRect) -> np.ndarray:
+    def _read(
+        self, target: _ReadbackTarget, rect: QRect, *, premultiplied: bool = False
+    ) -> np.ndarray:
         width = int(rect.width())
         height = int(rect.height())
         bytes_per_row = align_bytes_per_row(width * 4)
@@ -67,8 +74,10 @@ class GpuReadbackService:
             (width, height, 1),
         )
         padded = np.frombuffer(raw, dtype=np.uint8).reshape((height, bytes_per_row))
-        packed = padded[:, : width * 4].reshape((height, width, 4)).copy()
-        return self._unpremultiply_alpha(packed)
+        packed = padded[:, : width * 4].reshape((height, width, 4))
+        if premultiplied:
+            return np.ascontiguousarray(packed)
+        return self._unpremultiply_alpha(packed.copy())
 
     def _record(self, elapsed_ms: float) -> None:
         if self._diagnostics is not None:

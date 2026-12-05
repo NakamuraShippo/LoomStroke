@@ -76,7 +76,7 @@ NATIVE_COMFY_JA = {
     "Workflow must be a JSON object.": "ワークフローはJSONオブジェクトである必要があります。",
     "Open or load a workflow first.": "先にワークフローを開くか読み込んでください。",
     "Workflow transferred. Select parameters and outputs in the Editor tab, then register.": "ワークフローを転送しました。Editorタブで公開パラメーターと出力を選び、登録してください。",
-    "Apply values before generating or changing layers. Only published parameters are applied.": "生成・レイヤー切替の前に値を反映してください。公開対象のパラメーターを反映します。",
+    "Generation applies published parameters automatically. Use Apply values to save node edits to this layer.": "生成時に公開対象のパラメーターが自動で反映されます。ノードの編集をこのレイヤーに保存するには「値を反映」を使います。",
     "The selected layer changed. Reopen its node editor.": "選択レイヤーが変わりました。対象レイヤーのノード編集を開き直してください。",
     "Select a ComfyUI server.": "ComfyUIサーバーを選択してください。",
     "No published nodes were found in this workflow.": "このワークフローに公開対象のノードが見つかりません。",

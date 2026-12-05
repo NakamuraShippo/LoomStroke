@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import hashlib
 import json
 import logging
 import struct
@@ -1372,7 +1373,10 @@ class ComfyUIGateway(AIGateway):
             input_key = str(ref.get("input", "image"))
             if node_id not in patched:
                 continue
-            upload_name = f"loomstroke_slot_{internal_id}.png"
+            # ComfyUI reads the file from its queue after submission. A later job
+            # may reuse this name only when it uploads exactly the same bytes.
+            content_hash = hashlib.sha256(slot_image.png_bytes).hexdigest()
+            upload_name = f"loomstroke_slot_{content_hash}.png"
             try:
                 # Explicit ``subfolder=""`` — land the file in ComfyUI's
                 # input/ root so LoadImage's INPUT_TYPES enum (which only
@@ -1387,6 +1391,7 @@ class ComfyUIGateway(AIGateway):
                     slot_image.png_bytes,
                     upload_name,
                     subfolder="",
+                    overwrite=False,
                 )
             except (_JobConnectionError, OSError, TimeoutError) as exc:
                 raise AIGatewayError(

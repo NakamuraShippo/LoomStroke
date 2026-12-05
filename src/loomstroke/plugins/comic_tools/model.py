@@ -39,6 +39,7 @@ LAYER_ROLE_BALLOONS = "balloons"
 LAYER_ROLE_BALLOON_TEXT = "balloon_text"
 
 BALLOON_KINDS = ("speech_round", "speech_rect", "speech_cloud", "spiky_balloon")
+DEFAULT_BALLOON_PADDING_PX = 18.0
 
 #: body geometry modes: "parametric" = existing speech shapes rebuilt from
 #: params; "hand_drawn" = the user's own outline is the geometry authority
@@ -161,7 +162,7 @@ class BalloonRecord:
     tail: BalloonTail = field(default_factory=BalloonTail)
     text_object_id: str = ""
     auto_size: bool = True
-    padding_px: float = 18.0
+    padding_px: float = DEFAULT_BALLOON_PADDING_PX
     speaker_id: str = ""
     speaker_name: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -347,7 +348,11 @@ class BalloonRecord:
             tail=BalloonTail.from_payload(payload.get("tail")),
             text_object_id=str(payload.get("text_object_id") or ""),
             auto_size=bool(payload.get("auto_size", True)),
-            padding_px=float(payload.get("padding_px", 18.0) or 18.0),
+            padding_px=(
+                DEFAULT_BALLOON_PADDING_PX
+                if payload.get("padding_px") in (None, "")
+                else float(payload["padding_px"])
+            ),
             speaker_id=str(payload.get("speaker_id") or ""),
             speaker_name=str(payload.get("speaker_name") or ""),
             metadata=dict(payload.get("metadata") or {}),

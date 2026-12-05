@@ -14,6 +14,7 @@ from loomstroke.core.commands import Command, CutSelectionCommand
 from loomstroke.core.event_bus import EventBus
 from loomstroke.core.events import Events
 from loomstroke.core.task_registry import ToolTaskRegistry
+from loomstroke.core.tool_history_dispatch import dispatch_tool_history, tool_history_state
 from loomstroke.core.tool_manager_size_keys import (
     SIZE_KEY_DIRECTIONS,
     step_active_tool_size,
@@ -49,6 +50,7 @@ class ToolManager(QObject):
     commands_generated = Signal(list)  # List[Command]
     tool_setting_changed = Signal(str, str, object)  # tool_id, key, value
     tool_undo_state_changed = Signal(bool)  # undo available for active tool
+    tool_history_state_changed = Signal(bool, bool, bool)  # owns history, can undo, can redo
     tool_action_completed = Signal(str, str, bool)  # tool_id, action_key, handled
 
     def __init__(self, host_api: HostAPI, event_bus: EventBus | None = None) -> None:
@@ -74,7 +76,7 @@ class ToolManager(QObject):
 
         # Input state
         self._modifier_state = {"shift": False, "ctrl": False, "alt": False}
-        self._tool_can_undo = False
+        self._tool_history_state = (False, False, False)
         self._size_key_stepper = BrushSizeKeyStepper()
 
         # Connect to event bus if provided
@@ -172,7 +174,7 @@ class ToolManager(QObject):
             reason=reason,
             collect_commands=self._collect_commands,
             flush_commands=self._flush_commands,
-            update_tool_undo_state=self._update_tool_undo_state,
+            update_tool_undo_state=self.refresh_tool_history_state,
             release_pointer_capture=self._release_pointer_capture,
         )
 
@@ -472,7 +474,7 @@ class ToolManager(QObject):
 
         # Emit signal
         self.tool_activated.emit(tool_id)
-        self._update_tool_undo_state(force=True)
+        self.refresh_tool_history_state(force=True)
 
         # Publish to event bus
         if self.event_bus:
@@ -524,7 +526,7 @@ class ToolManager(QObject):
 
         # Clear active tool
         self._registry.clear_active_tool()
-        self._update_tool_undo_state(force=True)
+        self.refresh_tool_history_state(force=True)
 
     # Shortcut registration -------------------------------------------------
 
@@ -597,25 +599,15 @@ class ToolManager(QObject):
             )
         return payloads
 
-    def _evaluate_tool_undo_state(self) -> bool:
-        tool = self._active_tool
-        if tool is None:
-            return False
-        checker = getattr(tool, "can_undo", None)
-        if not callable(checker):
-            return False
-        try:
-            return bool(checker())
-        except Exception:
-            logger.debug("Tool can_undo failed", exc_info=True)
-            return False
-
-    def _update_tool_undo_state(self, *, force: bool = False) -> None:
-        available = self._evaluate_tool_undo_state()
-        if not force and available == self._tool_can_undo:
-            return
-        self._tool_can_undo = available
-        self.tool_undo_state_changed.emit(available)
+    def refresh_tool_history_state(self, *, force: bool = False) -> None:
+        """Refresh the active tool's history actions, including after async edits."""
+        previous = self._tool_history_state
+        state = tool_history_state(self._active_tool)
+        self._tool_history_state = state
+        if force or state[1] != previous[1]:
+            self.tool_undo_state_changed.emit(state[1])
+        if force or state != previous:
+            self.tool_history_state_changed.emit(*state)
 
     # Input Dispatching
 
@@ -641,7 +633,7 @@ class ToolManager(QObject):
         # reaches the canvas without waiting for the first pointer_move.
         self._collect_commands()
         self._flush_commands()
-        self._update_tool_undo_state()
+        self.refresh_tool_history_state()
 
     def dispatch_pointer_move(self, points: list[StrokePoint]) -> None:
         """Dispatch pointer move events to active tool.
@@ -677,7 +669,7 @@ class ToolManager(QObject):
         # Collect and flush final commands
         self._collect_commands()
         self._flush_commands()
-        self._update_tool_undo_state()
+        self.refresh_tool_history_state()
 
     def dispatch_pointer_hover(self, point: StrokePoint) -> None:
         """Dispatch pointer hover event to active tool."""
@@ -710,24 +702,18 @@ class ToolManager(QObject):
         self._collect_commands()
         if not self._stroke_active():
             self._flush_commands()
-        self._update_tool_undo_state()
+        self.refresh_tool_history_state()
 
     def dispatch_undo(self) -> bool:
         """Dispatch an undo request to the active tool if supported."""
+        handled = dispatch_tool_history(self._active_tool, "undo")
+        self.refresh_tool_history_state()
+        return handled
 
-        if not self._active_tool:
-            self._update_tool_undo_state()
-            return False
-        handler = getattr(self._active_tool, "on_undo", None)
-        if not callable(handler) or not self._evaluate_tool_undo_state():
-            self._update_tool_undo_state()
-            return False
-        try:
-            handled = bool(handler())
-        except Exception:
-            logger.debug("Tool undo failed", exc_info=True)
-            handled = False
-        self._update_tool_undo_state()
+    def dispatch_redo(self) -> bool:
+        """Dispatch a redo request when the active tool owns history."""
+        handled = dispatch_tool_history(self._active_tool, "redo")
+        self.refresh_tool_history_state()
         return handled
 
     # Command Management
@@ -776,6 +762,8 @@ class ToolManager(QObject):
             self._emit_tool_action_completed(tool_id, action_key, handled)
 
     def _emit_tool_action_completed(self, tool_id: str, action_key: str, handled: bool) -> None:
+        if tool_id == self._active_tool_id:
+            self.refresh_tool_history_state()
         try:
             self.tool_action_completed.emit(tool_id, action_key, handled)
         except Exception:
@@ -1029,6 +1017,8 @@ class ToolManager(QObject):
             except Exception:
                 logger.debug("Tool %s could not sync composite settings", tool_id, exc_info=True)
 
+        if tool_id == self._active_tool_id:
+            self.refresh_tool_history_state()
         if self.event_bus:
             self.event_bus.publish(
                 "tool.setting_changed", {"tool_id": tool_id, "key": key, "value": value}

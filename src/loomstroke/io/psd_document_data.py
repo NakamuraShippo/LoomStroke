@@ -10,3 +10,5 @@ class PsdDocumentData:
     width: int
     height: int
     layers: tuple[PsdLayerNode, ...]
+    dpi: int | None = None
+    icc_profile: bytes | None = None

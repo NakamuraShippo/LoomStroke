@@ -147,6 +147,7 @@ from loomstroke.core.fill.commands_fill import (
 )
 from loomstroke.core.filters import FilterRegistry
 from loomstroke.core.layer_tree_service import LayerTreeService
+from loomstroke.core.selection_edit_boundary import interrupt_selection_edit
 from loomstroke.core.selection_state import (
     SelectionStateService,
 )
@@ -511,7 +512,12 @@ class SimpleCanvasService(
     ) -> DocumentRef:
         """Reset the canvas to a fresh document state."""
 
+        if not interrupt_selection_edit(self):
+            raise RuntimeError("Selection preview could not be restored before document reset")
+        from .depth_surface import empty_depth_surface_state  # noqa: PLC0415
+
         self._doc = DocumentRef(id=f"doc-{time.time_ns()}", name=name or "Untitled")
+        self.__dict__.update(empty_depth_surface_state())
         self._width = max(1, int(width))
         self._height = max(1, int(height))
         if dpi is not None:
@@ -534,7 +540,6 @@ class SimpleCanvasService(
 
         self._vector_preview = None
         self._vector_preview_layer_id = None
-        self._vector_selection = None
 
         self._in_transaction = False
         self._transaction_label = ""

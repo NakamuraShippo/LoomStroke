@@ -34,14 +34,10 @@ class SelectionDeleteShortcutFilter(QObject):
         if not callable(getter) or getter() is None:
             return False
         # A failed/locked selection edit must never become a whole-layer delete.
-        # Direct canvas submission reuses mask/undo/texture handling, without the
-        # ToolManager cut hook that publishes a payload to the clipboard.
+        # The canvas commits pixels and selection together. The direct path
+        # also skips the ToolManager hook that updates the clipboard.
         try:
-            canvas.begin_transaction("Cut Selection")
-            try:
-                canvas.submit(CutSelectionCommand(None))
-            finally:
-                canvas.end_transaction()
+            canvas.submit(CutSelectionCommand(None))
         except Exception:
             logger.exception("Delete selection failed; layer deletion suppressed")
         return True

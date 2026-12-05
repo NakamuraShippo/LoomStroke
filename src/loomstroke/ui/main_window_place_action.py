@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["MainWindowPlaceAction"]
 
-_FILTER = "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.psd);;All files (*)"
+_FILTER = "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.psd *.psb);;All files (*)"
 
 
 def _ts(text: str) -> str:

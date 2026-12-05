@@ -302,7 +302,8 @@ class LayerStylesDialog(QDialog):
         style = self.selected_style()
         if self._syncing or style is None:
             return
-        params, _issues = self._registry.validate("style", style.kind, self.params.values())
+        values = {**style.params, **self.params.values()}
+        params, _issues = self._registry.validate("style", style.kind, values)
         self._stack = self._stack.with_style(style.with_params(params))
         self._update_actions()
         self._queue_update()

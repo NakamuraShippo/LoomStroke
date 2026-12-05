@@ -4,7 +4,7 @@ from .relief_style_shader import RELIEF_WGSL
 
 STYLE_MATH_WGSL = """
 fn style_weight(radius: i32, offset: i32) -> f32 {
-    let sigma = max(f32(radius) / 3., 1. / 3.);
+    let sigma = max(max(f32(radius) / 3., 1. / 3.), f32(radius) * params.style.x);
     let x = f32(offset) / sigma;
     return exp(-0.5 * x * x);
 }
@@ -38,7 +38,7 @@ fn extended_rgb(p: vec2i, base: vec4f) -> vec4f {
         var value = vec4f(0.);
         var weight = 0.;
         for (var i = -radius; i <= radius; i++) {
-            let q = p + vec2i(params.geometry.xy) * i;
+            let q = p - vec2i(params.geometry.zw) + vec2i(params.geometry.xy) * i;
             let pixel = load(source, q);
             let w = style_weight(radius, i);
             if op == 10 { value.r += pixel.r * w; }
@@ -106,7 +106,7 @@ fn extended_native(p: vec2i, n: i32, op: i32) {
     if op == 7 || op == 10 {
         var weight = 0.;
         for (var t = -radius; t <= radius; t++) {
-            let q = p + vec2i(params.geometry.xy)*t;
+            let q = p - vec2i(params.geometry.zw) + vec2i(params.geometry.xy)*t;
             let w = style_weight(radius, t);
             let sa = alpha(q);
             a += sa*w;

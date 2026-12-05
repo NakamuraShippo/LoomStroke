@@ -6,7 +6,7 @@ import ipaddress
 import json
 import secrets
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from aiohttp import web
@@ -23,7 +23,7 @@ class StreamableHttpState:
     host: str
     port: int
     path: str
-    session_token: str
+    session_token: str = field(repr=False)
     active_connections: int
 
 

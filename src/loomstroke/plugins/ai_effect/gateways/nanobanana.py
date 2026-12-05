@@ -64,6 +64,7 @@ from loomstroke.plugins.ai_effect.gateway_protocol import (
     ValidationResult,
     WorkflowLoadResult,
 )
+from loomstroke.plugins.common.image_generation_auth import AUTH_ERROR_CLASS
 
 logger = logging.getLogger(__name__)
 
@@ -294,12 +295,14 @@ class _ServiceBackedJobHandle(JobHandle):
         result = await self._service.result(self.job_id)
         duration = time.monotonic() - self._submitted_at
         if not result.success:
+            metadata = getattr(result, "metadata", None) or {}
+            is_auth_failure = metadata.get("errorClass") == AUTH_ERROR_CLASS
             return JobResult(
                 status="error",
                 output_images=[],
                 duration_sec=duration,
                 error=AIError(
-                    class_=ErrorClass.BACKEND,
+                    class_=ErrorClass.AUTH if is_auth_failure else ErrorClass.BACKEND,
                     title="NanoBanana job failed",
                     detail=result.error or "unknown",
                 ),

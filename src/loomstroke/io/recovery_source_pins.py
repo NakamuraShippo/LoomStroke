@@ -118,7 +118,10 @@ def release_proven_unused_sources(manager: Any) -> None:
     if not callable(query):
         return
     try:
-        pins.release_unused(query(), owner=owner)
+        released = pins.release_unused(query(), owner=owner)
+        leases = getattr(manager, "_recovery_process_leases", None)
+        if released and leases is not None:
+            leases.release_sources(manager._session_id, released)
     except Exception:
         logger.warning(
             "Cannot prove recovery sources unused; keeping their protection", exc_info=True

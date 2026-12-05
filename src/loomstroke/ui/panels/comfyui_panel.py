@@ -21,6 +21,7 @@ from loomstroke.ui.panels.base_panel import BasePanel
 from loomstroke.ui.panels.node_panel import NodePanel
 from loomstroke.ui.panels.prompt_panel import PromptPanel
 from loomstroke.ui.panels.workflow_panel import WorkflowPanel
+from loomstroke.ui.widget_event_subscriptions import WidgetEventSubscriptions
 
 logger = logging.getLogger(__name__)
 
@@ -236,11 +237,13 @@ class ComfyUIPanel(BasePanel):
             self.async_manager.connection_established.connect(self._on_connected)
             self.async_manager.connection_lost.connect(self._on_disconnected)
 
-        # Event bus subscriptions
-        if self.event_bus:
-            self.event_bus.subscribe("generation.started", self._on_generation_started)
-            self.event_bus.subscribe("generation.progress", self._on_generation_progress)
-            self.event_bus.subscribe("generation.completed", self._on_generation_completed)
+        self._generation_subscriptions = WidgetEventSubscriptions(self)
+        for event, handler in (
+            ("generation.started", self._on_generation_started),
+            ("generation.progress", self._on_generation_progress),
+            ("generation.completed", self._on_generation_completed),
+        ):
+            self._generation_subscriptions.subscribe(self._event_bus, event, handler)
 
     # Async Operations
 
@@ -375,8 +378,7 @@ class ComfyUIPanel(BasePanel):
             self.generation_started.emit(config)
 
             # Publish to event bus
-            if self.event_bus:
-                self.event_bus.publish("generation.started", config)
+            self.emit_event("generation.started", config)
 
             # Send to ComfyUI
             if self.current_workflow:

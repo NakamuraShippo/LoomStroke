@@ -54,6 +54,7 @@ class EventBus:
         self._lock = threading.RLock()
         self._handler_counter = 0
         self._tokens: dict[EventToken, HandlerRef] = {}
+        self._retained_handlers: dict[EventToken, EventHandler] = {}
         # Keep strong references for once() handlers
         self._once_handlers: dict[EventToken, tuple[EventHandler, EventHandler]] = {}
 
@@ -106,6 +107,14 @@ class EventBus:
 
             # Clean up once handler references if they exist
             self._once_handlers.pop(token, None)
+            self._retained_handlers.pop(token, None)
+
+    def subscribe_retained(self, event: str, handler: EventHandler) -> EventToken:
+        """Retain an adapter callback until its ordinary subscription is removed."""
+        with self._lock:
+            token = self.on(event, handler)
+            self._retained_handlers[token] = handler
+            return token
 
     def emit(self, event: str, payload: Any = None) -> None:
         """
@@ -193,6 +202,7 @@ class EventBus:
                 self._handlers.clear()
                 self._tokens.clear()
                 self._once_handlers.clear()
+                self._retained_handlers.clear()
                 logger.debug("Cleared all event handlers")
             elif event in self._handlers:
                 # Find and remove associated tokens
@@ -200,6 +210,7 @@ class EventBus:
                 for token in tokens_to_remove:
                     del self._tokens[token]
                     self._once_handlers.pop(token, None)
+                    self._retained_handlers.pop(token, None)
 
                 del self._handlers[event]
                 logger.debug(f"Cleared handlers for '{event}'")

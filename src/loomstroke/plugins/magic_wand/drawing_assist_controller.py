@@ -5,13 +5,14 @@ import logging
 import numpy as np
 from PySide6.QtCore import QObject, Qt, QThreadPool, Slot
 
+from loomstroke.core.commands import SelectionOp
 from loomstroke.core.fill.fill_context_snapshot import FillContextSnapshot
 from loomstroke.core.selection_shapes.shape_selection_mask_command import ShapeSelectionMaskCommand
 
-from ..common.page_context import page_context
 from ..sdk.assist_geometry import seed_copies
 from ..sdk.drawing_assist import ToolAssistBridge
 from .assist_region_worker import AssistRegionWorker
+from .refinement_context import WandRefinementContext, selection_key
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ class MagicWandDrawingAssist(QObject):
         self.snapshot = None
         self.operation = None
         self.cancelled = False
-        self.page_context = None
+        self.context = None
 
     def prepare(self, point, operation):
         if self.worker is not None:
@@ -53,7 +54,7 @@ class MagicWandDrawingAssist(QObject):
         if coverage is None:
             coverage = np.full(snapshot.reference.shape[:2], 255, dtype=np.uint8)
         self.snapshot, self.operation, self.cancelled = snapshot, operation, False
-        self.page_context = page_context(self.owner.host_api)
+        self.context = WandRefinementContext.capture(self.owner.host_api)
         worker = AssistRegionWorker(
             snapshot.reference, coverage, seeds, self.owner._tolerance, self.owner._contiguous
         )
@@ -65,13 +66,15 @@ class MagicWandDrawingAssist(QObject):
     @Slot(object, object)
     def _finished(self, result, error):
         snapshot, self.snapshot = self.snapshot, None
+        context, self.context = self.context, None
+        operation, self.operation = self.operation, None
         self.worker = None
         host = self.owner.host_api
         if (
             self.cancelled
             or snapshot is None
             or host is None
-            or page_context(host) != self.page_context
+            or WandRefinementContext.capture(host) != context
             or not snapshot.matches(host.canvas)
         ):
             return
@@ -80,10 +83,14 @@ class MagicWandDrawingAssist(QObject):
             self._notify()
             return
         mask, bounds = result
-        if bounds is not None and not host.canvas.submit(
-            ShapeSelectionMaskCommand(mask, self.operation, bounds=(0, 0, *snapshot.size))
+        if bounds is None:
+            return
+        if not host.canvas.submit(
+            ShapeSelectionMaskCommand(mask, operation, bounds=(0, 0, *snapshot.size))
         ):
             self._notify()
+        elif operation == SelectionOp.REPLACE:
+            self.owner._remember_refinement(selection_key(host.canvas))
 
     def _notify(self):
         from loomstroke.ui.translations import translate_with_fallback  # noqa: PLC0415

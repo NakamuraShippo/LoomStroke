@@ -5,6 +5,10 @@ from __future__ import annotations
 import logging
 from typing import Any, cast
 
+from loomstroke.core.ai_effect_draft_command import (
+    _RestoreAIEffectDraftCommand,
+    _submit_ai_effect_draft,
+)
 from loomstroke.core.ai_effect_output_layer_command import _CreateAIEffectOutputLayersCommand
 from loomstroke.core.ai_effect_output_layer_submit import _submit_ai_effect_output_layers
 from loomstroke.core.ai_effect_result_command import _ApplyAIEffectResultCommand
@@ -108,6 +112,10 @@ class CanvasCommandRoutingService:
         if filter_pen is not None:
             filter_pen.before_command(cmd)
         handlers = (
+            (
+                _RestoreAIEffectDraftCommand,
+                lambda command: _submit_ai_effect_draft(owner, command),
+            ),
             (_ApplyAIEffectResultCommand, lambda command: _submit_ai_effect_result(owner, command)),
             (
                 (_AddPrepared3DLayerCommand, _AddPrepared3DLayersCommand),

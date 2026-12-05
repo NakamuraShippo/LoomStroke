@@ -17,7 +17,16 @@ from .editing_common import edit_operation, finite_number, invalid
 from .extension_services import require_service
 from .sam_asset_common import asset_error, load, provider_store
 from .sam_video_artifacts import materialize_video, prepare_frames, save_source_sequence
-from .types import McpStructuredError, ReasonCode
+from .types import JobRecord, McpStructuredError, ReasonCode
+
+
+class _TrackingCancelled(Exception):
+    pass
+
+
+def _check_cancelled(cancellation: asyncio.Event) -> None:
+    if cancellation.is_set():
+        raise _TrackingCancelled()
 
 
 def _track(manager: Any, config: Any, directory: Path, count: int, text: str) -> dict[str, Any]:
@@ -63,19 +72,24 @@ async def _complete_tracking(
     payloads: list[bytes],
     fps: float,
     text: str,
+    cancellation: asyncio.Event,
 ) -> dict[str, Any]:
     directory = store.root_path / "worker_tmp" / track_id
     output_ids: list[str] = []
     sequence: dict[str, Any] = {}
     try:
+        _check_cancelled(cancellation)
         (directory / "frames").mkdir(parents=True)
         (directory / "masks").mkdir()
         store.save_job_status(Sam3JobStatus(track_id, "track_video", "running"))
         size = await asyncio.to_thread(prepare_frames, payloads, directory / "frames")
+        _check_cancelled(cancellation)
         sequence = await asyncio.to_thread(
             save_source_sequence, store, track_id, ids, payloads, fps
         )
+        _check_cancelled(cancellation)
         result = await asyncio.to_thread(_track, manager, config, directory, len(ids), text)
+        _check_cancelled(cancellation)
         track = await asyncio.to_thread(
             materialize_video,
             store,
@@ -89,6 +103,7 @@ async def _complete_tracking(
             output_ids,
             sequence,
         )
+        _check_cancelled(cancellation)
         store.save_job_status(
             Sam3JobStatus(
                 track_id,
@@ -100,6 +115,18 @@ async def _complete_tracking(
                 diagnostics={"trackResult": track.to_dict(), "sourceSequence": sequence},
             )
         )
+    except _TrackingCancelled:
+        store.save_job_status(
+            Sam3JobStatus(
+                track_id,
+                "track_video",
+                "cancelled",
+                terminal=True,
+                output_asset_ids=tuple(output_ids),
+                diagnostics={"sourceSequence": sequence},
+            )
+        )
+        return {"status": "cancelled", "jobId": track_id, "canvasChanged": False}
     except Exception as exc:
         store.save_job_status(
             Sam3JobStatus(
@@ -131,11 +158,15 @@ async def _complete_tracking(
     }
 
 
-async def _wait_for_native_completion(task: asyncio.Task) -> dict[str, Any]:
+async def _wait_for_native_completion(
+    task: asyncio.Task, cancellation: asyncio.Event | None = None
+) -> dict[str, Any]:
     """A cancelled caller cannot remove inputs still owned by a native worker."""
     try:
         return await asyncio.shield(task)
     except asyncio.CancelledError as cancelled:
+        if cancellation is not None:
+            cancellation.set()
         while not task.done():
             try:
                 await asyncio.shield(task)
@@ -146,6 +177,36 @@ async def _wait_for_native_completion(task: asyncio.Task) -> dict[str, Any]:
         if not task.cancelled() and (error := task.exception()) is not None:
             cancelled.add_note("Native tracking finished with " + type(error).__name__)
         raise
+
+
+async def _run_tracking_job(
+    job: JobRecord, native: asyncio.Task, cancellation: asyncio.Event
+) -> dict[str, Any]:
+    try:
+        result = await _wait_for_native_completion(native, cancellation)
+    except asyncio.CancelledError:
+        job.status = "cancelled"
+        job.progress = None
+        job.touch()
+        raise
+    except Exception:
+        job.status = "failed"
+        job.progress = None
+        job.touch()
+        raise
+    job.status = result["status"]
+    job.progress = 1.0 if job.status == "completed" else None
+    job.result_asset_ids = list(result.get("maskAssetIds", []))
+    job.result = result
+    job.touch()
+    return result
+
+
+def _observe_tracking(task: asyncio.Task, cancellation: asyncio.Event) -> None:
+    if task.cancelled():
+        cancellation.set()
+    else:
+        task.exception()
 
 
 async def track_video(service: Any, name: str, args: Any) -> dict[str, Any]:
@@ -176,11 +237,21 @@ async def track_video(service: Any, name: str, args: Any) -> dict[str, Any]:
             raise invalid("Video frame encodings exceed the 128 MB limit.", "frameAssetIds")
         payloads.append(payload)
     track_id = "sam31-video-" + uuid.uuid4().hex
+    cancellation = asyncio.Event()
     async with edit_operation(service, name, args, require_canvas=False):
-        task = asyncio.create_task(
-            _complete_tracking(store, manager, config, track_id, ids, payloads, fps, text.strip())
+        native = asyncio.create_task(
+            _complete_tracking(
+                store, manager, config, track_id, ids, payloads, fps, text.strip(), cancellation
+            )
         )
-        return await _wait_for_native_completion(task)
+        job = JobRecord(track_id, "sam31_video_tracking", "running", progress=0.0)
+        task = asyncio.create_task(_run_tracking_job(job, native, cancellation))
+        task.add_done_callback(lambda finished: _observe_tracking(finished, cancellation))
+        service._jobs[track_id] = job
+        service._job_tasks[track_id] = task
+    if args.get("waitForCompletion") is False:
+        return {"status": "running", "jobId": track_id, "canvasChanged": False}
+    return await _wait_for_native_completion(task)
 
 
 async def export_video(service: Any, name: str, args: Any) -> dict[str, Any]:

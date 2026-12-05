@@ -147,3 +147,193 @@ for _locale, _hand_catalog in HAND_CATALOGS.items():
 
 for _locale, _pose_catalog in USER_PRESET_CATALOGS.items():
     CATALOGS[_locale].update(_pose_catalog)
+
+CASCADEUR_SOURCES = (
+    "Cascadeur Live Pose",
+    "Waiting for Cascadeur…",
+    "Receiving Cascadeur pose",
+    "Cascadeur connection paused",
+    "Could not start Cascadeur pose receiver.",
+    "The drawing figure changed. Reopen the Cascadeur preview.",
+    "Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.",
+    "Could not render Cascadeur pose.",
+    "Could not apply Cascadeur pose.",
+)
+_CASCADEUR_ROWS = {
+    "en": CASCADEUR_SOURCES,
+    "ja": (
+        "Cascadeurのライブポーズ",
+        "Cascadeurからの接続を待っています…",
+        "Cascadeurのポーズを受信しています",
+        "Cascadeurからの受信が止まりました",
+        "Cascadeurのポーズ受信を開始できませんでした。",
+        "デッサン人形が変更されました。Cascadeurのプレビューを開き直してください。",
+        "CascadeurでキャラクターをTポーズにし、LoomStroke Live Poseコマンドを実行してください。",
+        "Cascadeurのポーズをプレビューできませんでした。",
+        "Cascadeurのポーズを適用できませんでした。",
+    ),
+    "zh_CN": (
+        "Cascadeur 实时姿势",
+        "正在等待 Cascadeur…",
+        "正在接收 Cascadeur 姿势",
+        "Cascadeur 连接已暂停",
+        "无法启动 Cascadeur 姿势接收器。",
+        "绘画人偶已更改。请重新打开 Cascadeur 预览。",
+        "在 Cascadeur 中将角色设为 T 形姿势，然后运行 LoomStroke Live Pose 命令。",
+        "无法渲染 Cascadeur 姿势。",
+        "无法应用 Cascadeur 姿势。",
+    ),
+    "zh_Hant": (
+        "Cascadeur 即時姿勢",
+        "正在等待 Cascadeur…",
+        "正在接收 Cascadeur 姿勢",
+        "Cascadeur 連線已暫停",
+        "無法啟動 Cascadeur 姿勢接收器。",
+        "繪畫人偶已變更。請重新開啟 Cascadeur 預覽。",
+        "在 Cascadeur 中將角色設為 T 形姿勢，再執行 LoomStroke Live Pose 指令。",
+        "無法繪製 Cascadeur 姿勢。",
+        "無法套用 Cascadeur 姿勢。",
+    ),
+    "ko": (
+        "Cascadeur 실시간 포즈",
+        "Cascadeur 연결 대기 중…",
+        "Cascadeur 포즈 수신 중",
+        "Cascadeur 연결이 일시 중지되었습니다",
+        "Cascadeur 포즈 수신기를 시작하지 못했습니다.",
+        "데생 인형이 변경되었습니다. Cascadeur 미리보기를 다시 여세요.",
+        "Cascadeur에서 캐릭터를 T 포즈로 맞춘 다음 LoomStroke Live Pose 명령을 실행하세요.",
+        "Cascadeur 포즈를 렌더링하지 못했습니다.",
+        "Cascadeur 포즈를 적용하지 못했습니다.",
+    ),
+    "es": (
+        "Pose de Cascadeur en directo",
+        "Esperando a Cascadeur…",
+        "Recibiendo la pose de Cascadeur",
+        "Conexión con Cascadeur en pausa",
+        "No se pudo iniciar el receptor de poses de Cascadeur.",
+        "La figura de dibujo ha cambiado. Vuelve a abrir la vista previa de Cascadeur.",
+        "En Cascadeur, coloca al personaje en pose de T y ejecuta el comando LoomStroke Live Pose.",
+        "No se pudo renderizar la pose de Cascadeur.",
+        "No se pudo aplicar la pose de Cascadeur.",
+    ),
+    "ar": (
+        "وضعية Cascadeur المباشرة",
+        "بانتظار Cascadeur…",
+        "جارٍ تلقي وضعية Cascadeur",
+        "اتصال Cascadeur متوقف مؤقتًا",
+        "تعذر بدء تشغيل مستقبل وضعيات Cascadeur.",
+        "تغير مجسم الرسم. أعد فتح معاينة Cascadeur.",
+        "في Cascadeur، ضع الشخصية في وضعية T ثم شغّل أمر LoomStroke Live Pose.",
+        "تعذر تصيير وضعية Cascadeur.",
+        "تعذر تطبيق وضعية Cascadeur.",
+    ),
+    "hi": (
+        "Cascadeur की लाइव मुद्रा",
+        "Cascadeur का इंतज़ार है…",
+        "Cascadeur की मुद्रा मिल रही है",
+        "Cascadeur से कनेक्शन रुका हुआ है",
+        "Cascadeur की मुद्राएँ पाने वाला रिसीवर शुरू नहीं हो सका।",
+        "चित्रांकन की आकृति बदल गई है। Cascadeur का पूर्वावलोकन फिर से खोलें।",
+        "Cascadeur में पात्र को T-मुद्रा में रखें, फिर LoomStroke Live Pose कमांड चलाएँ।",
+        "Cascadeur की मुद्रा रेंडर नहीं हो सकी।",
+        "Cascadeur की मुद्रा लागू नहीं हो सकी।",
+    ),
+    "pt_BR": (
+        "Pose do Cascadeur ao vivo",
+        "Aguardando o Cascadeur…",
+        "Recebendo a pose do Cascadeur",
+        "Conexão com o Cascadeur pausada",
+        "Não foi possível iniciar o receptor de poses do Cascadeur.",
+        "A figura de desenho mudou. Reabra a prévia do Cascadeur.",
+        "No Cascadeur, coloque o personagem na pose em T e execute o comando LoomStroke Live Pose.",
+        "Não foi possível renderizar a pose do Cascadeur.",
+        "Não foi possível aplicar a pose do Cascadeur.",
+    ),
+    "bn": (
+        "Cascadeur-এর লাইভ ভঙ্গি",
+        "Cascadeur-এর জন্য অপেক্ষা করা হচ্ছে…",
+        "Cascadeur থেকে ভঙ্গি নেওয়া হচ্ছে",
+        "Cascadeur-এর সংযোগ সাময়িকভাবে থেমেছে",
+        "Cascadeur থেকে ভঙ্গি নেওয়া শুরু করা যায়নি।",
+        "আঁকার অবয়ব বদলে গেছে। Cascadeur-এর পূর্বরূপ আবার খুলুন।",
+        "Cascadeur-এ চরিত্রটিকে T-ভঙ্গিতে রেখে LoomStroke Live Pose কমান্ড চালান।",
+        "Cascadeur-এর ভঙ্গি রেন্ডার করা যায়নি।",
+        "Cascadeur-এর ভঙ্গি প্রয়োগ করা যায়নি।",
+    ),
+    "ru": (
+        "Позы из Cascadeur в реальном времени",
+        "Ожидание Cascadeur…",
+        "Получение позы из Cascadeur",
+        "Соединение с Cascadeur приостановлено",
+        "Не удалось запустить приём поз из Cascadeur.",
+        "Манекен для рисования изменился. Откройте окно предпросмотра Cascadeur заново.",
+        "В Cascadeur поставьте персонажа в Т-позу и запустите команду LoomStroke Live Pose.",
+        "Не удалось отобразить позу из Cascadeur.",
+        "Не удалось применить позу из Cascadeur.",
+    ),
+}
+_CASCADEUR_ROWS["zh_TW"] = _CASCADEUR_ROWS["zh_Hant"]
+for _locale, _row in _CASCADEUR_ROWS.items():
+    CATALOGS[_locale].update(zip(CASCADEUR_SOURCES, _row, strict=True))
+
+_FIGURE_ACTION_SOURCES = (
+    "Create a depth map layer from this figure",
+    "Could not create a depth map from this figure.",
+    "The last received pose is kept when you close this window.",
+)
+_FIGURE_ACTION_ROWS = {
+    "en": _FIGURE_ACTION_SOURCES,
+    "ja": (
+        "この人形から深度マップレイヤーを作成",
+        "この人形から深度マップを作成できませんでした。",
+        "このウィンドウを閉じると、最後に受信したポーズが確定します。",
+    ),
+    "zh_CN": (
+        "从此人偶创建深度图图层",
+        "无法从此人偶创建深度图。",
+        "关闭此窗口时会保留最后收到的姿势。",
+    ),
+    "zh_Hant": (
+        "從此人偶建立深度圖圖層",
+        "無法從此人偶建立深度圖。",
+        "關閉此視窗時會保留最後收到的姿勢。",
+    ),
+    "ko": (
+        "이 인형에서 깊이 맵 레이어 만들기",
+        "이 인형에서 깊이 맵을 만들 수 없습니다.",
+        "이 창을 닫으면 마지막으로 받은 포즈가 유지됩니다.",
+    ),
+    "es": (
+        "Crear una capa de mapa de profundidad a partir de esta figura",
+        "No se pudo crear un mapa de profundidad a partir de esta figura.",
+        "Al cerrar esta ventana, se conserva la última pose recibida.",
+    ),
+    "ar": (
+        "إنشاء طبقة خريطة عمق من هذا المجسم",
+        "تعذر إنشاء خريطة عمق من هذا المجسم.",
+        "يتم الاحتفاظ بآخر وضعية تم تلقيها عند إغلاق هذه النافذة.",
+    ),
+    "hi": (
+        "इस पुतले से गहराई मैप की परत बनाएँ",
+        "इस पुतले से गहराई मैप नहीं बनाया जा सका।",
+        "यह विंडो बंद करने पर आखिरी प्राप्त मुद्रा बनी रहती है।",
+    ),
+    "pt_BR": (
+        "Criar uma camada de mapa de profundidade a partir deste manequim",
+        "Não foi possível criar um mapa de profundidade a partir deste manequim.",
+        "Ao fechar esta janela, a última pose recebida é mantida.",
+    ),
+    "bn": (
+        "এই পুতুল থেকে গভীরতা মানচিত্রের স্তর তৈরি করুন",
+        "এই পুতুল থেকে গভীরতা মানচিত্র তৈরি করা যায়নি।",
+        "এই উইন্ডো বন্ধ করলে সর্বশেষ পাওয়া ভঙ্গিটি বজায় থাকে।",
+    ),
+    "ru": (
+        "Создать слой карты глубины из этого манекена",
+        "Не удалось создать карту глубины из этого манекена.",
+        "При закрытии этого окна сохраняется последняя полученная поза.",
+    ),
+}
+_FIGURE_ACTION_ROWS["zh_TW"] = _FIGURE_ACTION_ROWS["zh_Hant"]
+for _locale, _row in _FIGURE_ACTION_ROWS.items():
+    CATALOGS[_locale].update(zip(_FIGURE_ACTION_SOURCES, _row, strict=True))

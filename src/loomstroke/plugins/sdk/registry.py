@@ -25,6 +25,7 @@ from ...platform.user_dirs import plugin_data_root
 from .base import PluginLifecycle, PluginMetadata, PluginType
 from .errors import PluginInitError, PluginLifecycleError
 from .loader import PluginLoader, PluginLoadError
+from .package_files import copy_package, require_package_entry
 from .validator import PluginManifest, ValidationResult
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ class PluginRegistry:
         self._loader = PluginLoader(
             plugins_dir=plugin_data_root(),
             trusted_keys=trusted_keys,
+            require_signature=True,
         )
 
     def set_host_api(self, host_api: Any) -> None:
@@ -92,6 +94,7 @@ class PluginRegistry:
         factory_name: str = "create_plugin",
         *,
         granted_permissions: dict[str, bool | list[str]] | None = None,
+        approved_manifest: PluginManifest | None = None,
     ) -> str:
         """
         Load a plugin from a Python module.
@@ -118,6 +121,8 @@ class PluginRegistry:
                         source_path,
                         module_path,
                         granted_permissions=granted_permissions,
+                        approved_manifest=approved_manifest,
+                        refuse_replacement=True,
                     )
                 elif source_path.is_file():
                     if source_path.suffix.lower() == ".zip":
@@ -125,6 +130,8 @@ class PluginRegistry:
                             source_path,
                             module_path,
                             granted_permissions=granted_permissions,
+                            approved_manifest=approved_manifest,
+                            refuse_replacement=True,
                         )
                     elif source_path.suffix.lower() == ".py":
                         if not allow_legacy_module:
@@ -152,9 +159,16 @@ class PluginRegistry:
                 module = importlib.import_module(module_path)
 
             if plugin is not None:
-                self.register(plugin, metadata)
-                if self._host_api:
-                    self.activate(metadata.id)
+                try:
+                    self.register(plugin, metadata)
+                    if self._host_api:
+                        self.activate(metadata.id)
+                except Exception:
+                    installed = self._loader._package_sources.get(metadata.id)
+                    self._discard_package_candidate(metadata.id)
+                    if source_path.suffix.lower() == ".zip" and installed is not None:
+                        self._discard_failed_install(installed, metadata.id)
+                    raise
                 return metadata.id
 
             # Get the factory function
@@ -206,6 +220,7 @@ class PluginRegistry:
         *,
         plugin_id: str | None = None,
         granted_permissions: Mapping[str, bool | list[str]] | None = None,
+        approved_manifest: PluginManifest | None = None,
     ) -> str:
         """
         Update an installed plugin package with rollback support.
@@ -219,6 +234,8 @@ class PluginRegistry:
 
         if validation_result is not ValidationResult.VALID:
             raise PluginInitError(f"Plugin update package validation failed: {validation_msg}")
+        if approved_manifest is not None and approved_manifest != manifest:
+            raise PluginInitError("Plugin package changed after approval. Select it again.")
 
         target_id = manifest.id
         if plugin_id is not None and plugin_id != target_id:
@@ -265,6 +282,7 @@ class PluginRegistry:
             installed_path, installed_manifest, backup = self._loader.install_from_source(
                 module_path,
                 keep_backup=True,
+                expected_manifest=manifest,
             )
             backup_path = backup
 
@@ -294,6 +312,8 @@ class PluginRegistry:
 
             permissions_started = True
             self.set_granted_permissions(target_id, effective_permissions)
+            if backup_path is not None:
+                self._store_backup_permissions(target_id, backup_path, old_permissions)
             if isinstance(self._settings_manager, SettingsManager):
                 self._settings_manager._require_persisted()
             confirmation = self._update_confirmation
@@ -319,6 +339,8 @@ class PluginRegistry:
                     self._discard_package_candidate(target_id)
                 self._restore_plugin_from_backup(target_id, backup_path)
                 if permissions_started:
+                    if backup_path is not None:
+                        self._clear_backup_permissions(target_id, backup_path)
                     if old_permission_value is None:
                         self._clear_granted_permissions(target_id)
                     else:
@@ -393,21 +415,38 @@ class PluginRegistry:
         backup_path = self._loader.latest_plugin_backup(plugin_id)
         if backup_path is None:
             raise PluginInitError(f"No rollback backup available for plugin '{plugin_id}'")
+        backup_manifest, validation, message = self.inspect_plugin_source(str(backup_path))
+        if validation is not ValidationResult.VALID or backup_manifest.id != plugin_id:
+            raise PluginInitError(f"Rollback package validation failed: {message or 'ID mismatch'}")
 
         plugin_path = self._loader.plugins_dir / plugin_id
         old_plugin = self._plugins.get(plugin_id)
         was_registered = plugin_id in self._plugins
         was_enabled = bool(getattr(old_plugin, "enabled", False)) if was_registered else False
         old_permissions = self._load_granted_permissions(plugin_id)
+        prior_grants = self._settings_manager.get(
+            self._backup_permissions_key(plugin_id, backup_path)
+        )
+        # Earlier versions did not record grants; those backups retain the current grants.
+        rollback_permissions = (
+            self._normalize_permissions(prior_grants)
+            if isinstance(prior_grants, dict)
+            else old_permissions
+        )
+        access, error = self._loader.validator.check_permissions(
+            backup_manifest, rollback_permissions
+        )
+        if access is not ValidationResult.VALID:
+            raise PluginInitError(f"Rollback permission check failed: {error}")
         staging_path = plugin_path.parent / f".{plugin_id}.rollback_staging.{uuid.uuid4().hex}"
         logger.info("plugin registry rollback requested plugin_id=%s", plugin_id)
 
         if was_enabled:
-            with suppress(Exception):
-                self.deactivate(plugin_id)
+            self._stop_plugin_for_update(plugin_id, old_plugin)
         retired = self._retire_for_rollback(plugin_id, plugin_path, staging_path, was_enabled)
         copying_backup = False
         candidate_started = False
+        permissions_started = False
         try:
             retirement_callback = self._rollback_retired
             if retirement_callback is not None and retirement_callback[0] == plugin_id:
@@ -420,13 +459,14 @@ class PluginRegistry:
                 raise PluginInitError(f"Could not unload plugin '{plugin_id}' before rollback")
 
             copying_backup = True
-            shutil.copytree(backup_path, plugin_path)
+            copy_package(backup_path, plugin_path)
 
             candidate_started = True
             plugin_obj, metadata = self._load_packaged_plugin(
                 plugin_path,
                 str(plugin_path),
-                granted_permissions=old_permissions,
+                granted_permissions=rollback_permissions,
+                approved_manifest=backup_manifest,
             )
             self.register(plugin_obj, metadata)
 
@@ -434,6 +474,11 @@ class PluginRegistry:
                 self.activate(plugin_id)
                 if not getattr(plugin_obj, "enabled", False):
                     raise PluginLifecycleError(f"Plugin '{plugin_id}' did not become enabled")
+
+            permissions_started = True
+            self.set_granted_permissions(plugin_id, rollback_permissions)
+            if isinstance(self._settings_manager, SettingsManager):
+                self._settings_manager._require_persisted()
 
         except Exception as exc:
             logger.warning("plugin rollback failed, restoring pre-rollback state: %s", exc)
@@ -444,6 +489,8 @@ class PluginRegistry:
                     shutil.rmtree(plugin_path)
                 if retired:
                     staging_path.rename(plugin_path)
+                if permissions_started:
+                    self.set_granted_permissions(plugin_id, old_permissions)
                 if was_registered:
                     restored_plugin, restored_metadata = self._load_packaged_plugin(
                         plugin_path,
@@ -582,10 +629,35 @@ class PluginRegistry:
         granted_permissions: (
             dict[str, bool | list[str]] | Mapping[str, bool | list[str]] | None
         ) = None,
+        approved_manifest: PluginManifest | None = None,
+        refuse_replacement: bool = False,
     ) -> tuple[PluginLifecycle, PluginMetadata]:
+        if refuse_replacement:
+            if approved_manifest is None:
+                approved_manifest, result, error = self.inspect_plugin_source(module_path)
+                if result is not ValidationResult.VALID:
+                    raise PluginInitError(f"Plugin validation failed: {error}")
+            if not ai_features_enabled() and "ai" in approved_manifest.types:
+                raise PluginInitError("AI plugins are disabled by --no-ai")
+            if approved_manifest.id in self._plugins:
+                raise PluginInitError(
+                    f"Plugin '{approved_manifest.id}' is loaded; use Update to replace it"
+                )
+            if granted_permissions is None:
+                granted_permissions = self._load_granted_permissions(approved_manifest.id)
+            result, error = self._loader.validator.check_permissions(
+                approved_manifest, granted_permissions
+            )
+            if result is not ValidationResult.VALID:
+                raise PluginInitError(f"Permission check failed: {error}")
+
         try:
-            plugin_path, manifest = self._loader.load_from_source(source_path)
-        except PluginLoadError as e:
+            plugin_path, manifest = self._loader.load_from_source(
+                source_path,
+                expected_manifest=approved_manifest,
+                refuse_replacement=refuse_replacement,
+            )
+        except (PluginLoadError, ValueError) as e:
             raise PluginInitError(f"Failed to load plugin source {module_path}: {e}") from e
 
         if not ai_features_enabled() and "ai" in manifest.types:
@@ -593,17 +665,35 @@ class PluginRegistry:
         if granted_permissions is None:
             granted_permissions = self._load_granted_permissions(manifest.id)
 
-        plugin_obj = self._loader.load_plugin(
-            plugin_path,
-            manifest,
-            granted_permissions=granted_permissions,
-        )
-        if not hasattr(plugin_obj, "metadata"):
-            raise PluginInitError(f"Plugin from {module_path} has no metadata")
-        metadata = plugin_obj.metadata
-        if not isinstance(metadata, PluginMetadata):
-            raise PluginInitError(f"Plugin metadata from {module_path} is invalid")
+        try:
+            plugin_obj = self._loader.load_plugin(
+                plugin_path,
+                manifest,
+                granted_permissions=granted_permissions,
+            )
+            metadata = getattr(plugin_obj, "metadata", None)
+            if not isinstance(metadata, PluginMetadata) or metadata.id != manifest.id:
+                raise PluginInitError(f"Plugin metadata from {module_path} is invalid")
+        except (PluginLoadError, PluginInitError, ValueError) as exc:
+            if refuse_replacement and source_path.suffix.lower() == ".zip":
+                self._discard_failed_install(plugin_path, manifest.id)
+            if manifest.id in self._loader.loaded_plugins:
+                self._discard_package_candidate(manifest.id)
+            raise PluginInitError(f"Failed to load plugin source {module_path}: {exc}") from exc
         return plugin_obj, metadata
+
+    def _discard_failed_install(self, installed: Path, plugin_id: str) -> None:
+        # Only callers that created a new managed ZIP installation reach here.
+        root = self._loader.plugins_dir.resolve()
+        if installed.parent.resolve() != root or installed.name != plugin_id:
+            return
+        try:
+            require_package_entry(installed, directory=True)
+            retired = root / f".{plugin_id}.remove_staging.{uuid.uuid4().hex}"
+            installed.rename(retired)
+            shutil.rmtree(retired)
+        except (OSError, ValueError):
+            logger.warning("Could not discard failed plugin install: %s", plugin_id, exc_info=True)
 
     def inspect_plugin_source(
         self,
@@ -751,7 +841,25 @@ class PluginRegistry:
         *,
         keep_backup: Path | None,
     ) -> None:
+        candidates = self._loader.list_plugin_backups(plugin_id)
         self._loader.clear_plugin_backups(plugin_id, keep=keep_backup)
+        for backup in candidates:
+            if not backup.exists():
+                self._clear_backup_permissions(plugin_id, backup)
+
+    @staticmethod
+    def _backup_permissions_key(plugin_id: str, backup: Path) -> str:
+        return f"plugins/permissions/{plugin_id}/backups/{backup.name}"
+
+    def _store_backup_permissions(
+        self, plugin_id: str, backup: Path, grants: dict[str, bool | list[str]]
+    ) -> None:
+        self._settings_manager.set(
+            self._backup_permissions_key(plugin_id, backup), grants, emit_event=False
+        )
+
+    def _clear_backup_permissions(self, plugin_id: str, backup: Path) -> None:
+        self._settings_manager.remove(self._backup_permissions_key(plugin_id, backup))
 
     def _latest_plugin_backup(self, plugin_id: str) -> Path | None:
         return self._loader.latest_plugin_backup(plugin_id)
@@ -788,13 +896,38 @@ class PluginRegistry:
         if plugin_id not in self._plugins:
             return
 
-        # Deactivate first
-        try:  # noqa: SIM105
-            self.deactivate(plugin_id)
-        except PluginLifecycleError:
-            pass  # Continue with unregistration even if deactivation fails
+        if plugin_id in self._loader.loaded_plugins:
+            plugin = self._plugins[plugin_id]
+            was_enabled = getattr(plugin, "enabled", False)
+            if was_enabled:
+                self._stop_plugin_for_update(plugin_id, plugin)
+            if not self._loader.unload_plugin(plugin_id):
+                if was_enabled and self._host_api:
+                    self.activate(plugin_id)
+                raise PluginLifecycleError(f"Could not unload plugin '{plugin_id}'")
+        else:
+            with suppress(PluginLifecycleError):
+                self.deactivate(plugin_id)
 
         self._remove_registered_plugin(plugin_id, clear_permissions=True)
+
+    def remove_installed_plugin(self, plugin_id: str) -> None:
+        """Retire a managed installation and remove its runtime registration."""
+        installed = self._loader._package_sources.get(plugin_id)
+        root = self._loader.plugins_dir.resolve()
+        if installed is None or installed.parent != root or not installed.exists():
+            self.unregister(plugin_id)
+            return
+        require_package_entry(installed, directory=True)
+        retired = root / f".{plugin_id}.remove_staging.{uuid.uuid4().hex}"
+        installed.rename(retired)
+        try:
+            self.unregister(plugin_id)
+        except Exception:
+            retired.rename(installed)
+            raise
+        shutil.rmtree(retired, ignore_errors=True)
+        self._cleanup_plugin_backups(plugin_id, keep_backup=None)
 
     def get(self, plugin_id: str) -> PluginLifecycle | None:
         """
@@ -906,6 +1039,8 @@ class PluginRegistry:
             except Exception as e:  # noqa: BLE001 - cleanup must be robust
                 logger.error("Plugin %s cleanup failed: %s", plugin_id, e)
 
+        for plugin_id in self._loader.list_loaded_plugins():
+            self._loader._forget_plugin_load(plugin_id)
         self._plugins.clear()
         self._metadata.clear()
         for plugin_list in self._by_type.values():

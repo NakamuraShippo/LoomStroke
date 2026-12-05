@@ -15,6 +15,10 @@ def commit_native_raster_command(canvas: Any, command: Command, label: str) -> b
         return False
     owner = _HistoryClearContinuation(canvas)
     pending: list[DocumentChangeEvent] = []
+    layer_id = getattr(command, "layer_id", None)
+    source = canvas._get_layer_by_id(layer_id) if layer_id else canvas._get_active_layer()
+    backing = getattr(source, "native_cmyk", None)
+    revision = backing.version if backing is not None else None
     canvas._pending_native_raster_doc_events = (owner, pending)
 
     def restore() -> None:
@@ -22,6 +26,16 @@ def commit_native_raster_command(canvas: Any, command: Command, label: str) -> b
         # native tile revision again so caches discard any tentative result.
         if command._executed and not command.revert(canvas):
             raise RuntimeError("Could not restore rejected Native CMYK edit")
+        # An expansion replaces storage without writing the original. Keep
+        # that live backing on a failed commit. Undo after a successful commit
+        # still installs a fresh copy from the command's immutable snapshot.
+        if (
+            backing is not None
+            and backing.version == revision
+            and source.native_cmyk is not backing
+            and canvas._get_layer_by_id(source.id) is source
+        ):
+            source.native_cmyk = backing
 
     try:
         success = record_raster_history(

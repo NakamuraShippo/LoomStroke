@@ -74,15 +74,24 @@ def _http_bootstrap_payload(
 async def async_main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     service = LoomStrokeMcpService(mode="live_http" if args.http else "stdio", roots=args.root)
-    if args.session_token:
-        service.safety.session_token = str(args.session_token)
-    for document in args.document:
-        service.load_lstroke(Path(document), strict=True)
-    router = McpProtocolRouter(service)
-    if args.stdio:
-        await StdioTransport(router).serve()
-        return 0
+    try:
+        if args.session_token:
+            service.safety.session_token = str(args.session_token)
+        for document in args.document:
+            service.load_lstroke(Path(document), strict=True)
+        router = McpProtocolRouter(service)
+        if args.stdio:
+            await StdioTransport(router).serve()
+        else:
+            await _serve_http(args, router, service)
+    finally:
+        await service.close()
+    return 0
 
+
+async def _serve_http(
+    args: argparse.Namespace, router: McpProtocolRouter, service: LoomStrokeMcpService
+) -> None:
     transport = StreamableHttpTransport(
         router,
         safety=service.safety,
@@ -108,7 +117,6 @@ async def async_main(argv: list[str] | None = None) -> int:
         await asyncio.Event().wait()
     finally:
         await transport.stop()
-    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -14,6 +14,8 @@ from ...core.commands import Command, DirtyRegion, SelectionOp
 class VectorFillToSelectionCommand(Command):
     """Convert closed vector paths into a raster selection mask."""
 
+    _selection_only = True
+
     def __init__(
         self,
         layer_id: str,

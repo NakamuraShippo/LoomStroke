@@ -29,6 +29,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from loomstroke.io.bounded_zip import BoundedZipFile, read_zip_member, validate_zip_entry
 from loomstroke.plugins.ai_effect._atomic_io import atomic_write_binary
 from loomstroke.plugins.ai_effect.preset import AIEffectPreset
 
@@ -47,6 +48,8 @@ PREVIEW_ENTRY = "preview.png"
 MAX_MANIFEST_SIZE = 5 * 1024 * 1024  # 5 MiB — manifest.json is tiny JSON
 MAX_GATEWAY_FILE_SIZE = 10 * 1024 * 1024  # 10 MiB — Gateway workflows
 MAX_ASSET_SIZE = 20 * 1024 * 1024  # 20 MiB — icon.png / preview.png
+MAX_ARCHIVE_MEMBERS = 256
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 
 
 class LsfxReadError(ValueError):
@@ -54,24 +57,21 @@ class LsfxReadError(ValueError):
     or otherwise unreadable."""
 
 
-def _check_entry_size(
-    archive: zipfile.ZipFile,
-    entry: str,
-    max_size: int,
-    archive_path: Path,
-) -> None:
-    """Reject .lsfx entries whose declared uncompressed size exceeds ``max_size``.
-
-    Checked via ``ZipInfo.file_size`` (header-declared uncompressed length)
-    before ``archive.read()`` is called, so an attacker-crafted zip bomb
-    never gets a chance to allocate.
-    """
-    info = archive.getinfo(entry)
-    if info.file_size > max_size:
-        raise LsfxReadError(
-            f"{archive_path}: entry {entry!r} exceeds max size "
-            f"({info.file_size} > {max_size} bytes)"
-        )
+def _validate_entries(archive: zipfile.ZipFile) -> set[str]:
+    entries = archive.infolist()
+    if len(entries) > MAX_ARCHIVE_MEMBERS:
+        raise ValueError(f"archive member count exceeds {MAX_ARCHIVE_MEMBERS}")
+    names = set()
+    total = 0
+    for info in entries:
+        validate_zip_entry(info)
+        if info.filename in names:
+            raise ValueError(f"duplicate entry {info.filename!r}")
+        names.add(info.filename)
+        total += info.file_size
+    if total > MAX_ARCHIVE_BYTES:
+        raise ValueError(f"total uncompressed size exceeds {MAX_ARCHIVE_BYTES:,} bytes")
+    return names
 
 
 def read_lsfx(
@@ -96,14 +96,13 @@ def read_lsfx(
         raise FileNotFoundError(f".lsfx not found: {archive_path}")
 
     try:
-        with zipfile.ZipFile(archive_path, "r") as archive:
-            names = set(archive.namelist())
+        with BoundedZipFile(archive_path, max_read_bytes=MAX_ARCHIVE_BYTES) as archive:
+            names = _validate_entries(archive)
 
             if MANIFEST_ENTRY not in names:
                 raise LsfxReadError(f"{archive_path}: missing manifest.json")
 
-            _check_entry_size(archive, MANIFEST_ENTRY, MAX_MANIFEST_SIZE, archive_path)
-            manifest_raw = archive.read(MANIFEST_ENTRY)
+            manifest_raw = read_zip_member(archive, MANIFEST_ENTRY, max_bytes=MAX_MANIFEST_SIZE)
             try:
                 manifest = json.loads(manifest_raw.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -130,14 +129,16 @@ def read_lsfx(
 
             icon_image: bytes | None = None
             if ICON_ENTRY in names:
-                _check_entry_size(archive, ICON_ENTRY, MAX_ASSET_SIZE, archive_path)
-                icon_image = archive.read(ICON_ENTRY)
+                icon_image = read_zip_member(archive, ICON_ENTRY, max_bytes=MAX_ASSET_SIZE)
             preview_image: bytes | None = None
             if PREVIEW_ENTRY in names:
-                _check_entry_size(archive, PREVIEW_ENTRY, MAX_ASSET_SIZE, archive_path)
-                preview_image = archive.read(PREVIEW_ENTRY)
+                preview_image = read_zip_member(archive, PREVIEW_ENTRY, max_bytes=MAX_ASSET_SIZE)
     except zipfile.BadZipFile as exc:
         raise LsfxReadError(f"{archive_path}: not a valid ZIP: {exc}") from exc
+    except LsfxReadError:
+        raise
+    except (ValueError, NotImplementedError) as exc:
+        raise LsfxReadError(f"{archive_path}: {exc}") from exc
 
     preset_id = manifest.get("preset_id", "")
     return AIEffectPreset(
@@ -221,9 +222,9 @@ def _load_gateway_files(
         if "/" in rel or not rel.endswith(".json"):
             continue
         gw_id = rel[: -len(".json")]
-        _check_entry_size(archive, name, MAX_GATEWAY_FILE_SIZE, archive_path)
+        raw = read_zip_member(archive, name, max_bytes=MAX_GATEWAY_FILE_SIZE)
         try:
-            gw_data = json.loads(archive.read(name).decode("utf-8"))
+            gw_data = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise LsfxReadError(f"{archive_path}: {name} parse error: {exc}") from exc
         if not isinstance(gw_data, dict):

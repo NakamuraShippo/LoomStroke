@@ -4,6 +4,42 @@
     <context>
     <name>MainWindow</name>
     <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>لا يتضمن تصدير SVG الحالي المجموعات أو مواضع الطبقات أو الأقنعة المفعّلة أو أقنعة القطع أو أوضاع المزج غير المدعومة أو المرشحات الحية.</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>مشروع LoomStroke (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>حفظ باسم...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>عكس التحديد</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>طبقة تأثير الذكاء الاصطناعي الأصلية غير موجودة في الصفحة الحالية.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>لم يعد الإعداد المسبق الأصلي لتأثير الذكاء الاصطناعي مطابقًا لهذا السجل.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>انتظر حتى تنتهي طبقة تأثير الذكاء الاصطناعي من التوليد قبل استعادة الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>تعذّرت استعادة إعدادات تأثير الذكاء الاصطناعي.</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>إحدى طبقات إدخال تأثير الذكاء الاصطناعي غير متاحة في الصفحة الحالية.</translation>
+    </message>
+    <message>
         <source>New Document Failed</source>
         <translation>فشل إنشاء مستند جديد</translation>
     </message>
@@ -1105,6 +1141,10 @@
     <message>
         <source>ガイド表示/非表示</source>
         <translation>إظهار/إخفاء خطوط الإرشاد</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>استبدال محتويات الكائن الذكي</translation>
     </message>
 </context>
     <context>
@@ -3186,6 +3226,126 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
     <context>
         <name>BasicSelectionRectTool</name>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>التفاف العمق</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>قص حسب العمق</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>تكرار النمط</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>قوة العمق</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>منظور العمق</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>يتطلب التفاف العمق طبقة نقطية RGB بإحداثيات صحيحة دون تدوير أو تحجيم.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>اختر طبقة ارتفاع قبل استخدام التفاف العمق.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>سطح العمق</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>إنشاء طبقة رسم حسب العمق</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>الرسم على سطح العمق</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>تم إنشاء طبقة رسم وربطها بمصدر العمق.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>تم ربط الطبقة بسطح العمق للرسم.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>تم إلغاء ربط الطبقة بسطح العمق.</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>تعيين مصدر العمق</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>تم تعيين الطبقة النشطة مصدرًا للعمق.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>اختر طبقة لاستخدامها مصدرًا للعمق.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>طبقة الارتفاع غير موجودة في هذه الصفحة.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>يجب أن تكون طبقة الارتفاع طبقة نقطية.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>يجب وضع طبقة الارتفاع عند إحداثيات بكسل صحيحة، من دون تدوير أو تغيير في المقياس.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>اختر طبقة مختلفة لاستخدامها مصدرًا للارتفاع.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>تشويه القفص</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>يتطلب تشويه القفص طبقة نقطية بنظام RGB عند إحداثيات صحيحة، من دون تدوير أو تغيير في المقياس.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>يجب ألا تتقاطع أضلاع القفص أو تنهار.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>يأخذ القفص عينات من خارج المستطيل الأصلي، أو يطوي جزءًا من التحديد أو يضغطه.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>تشويه الشريط</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>تدوير محور الشريط 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>لف الشريط على شكل حلقة</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>فرد الحلقة إلى شريط</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>يتطلب تشويه الشريط والتشويه القطبي طبقة نقطية بنظام RGB موضوعة عند إحداثيات صحيحة، دون تدوير أو تغيير للمقياس.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>الشريط مطوي أو يتداخل مع نفسه.</translation>
+    </message>
         <message>
             <source>Unable to apply selection.</source>
             <translation>لا يمكن تطبيق التحديد.</translation>
@@ -3325,6 +3485,110 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Transform Y</source>
         <translation>التحويل Y</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>طبّق التحويل الحالي قبل تغيير الوضع.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>ألغِ التحديد قبل تحويل الطبقة بأكملها.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>تشويه</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>تحويل حر</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>تشويه الطبقة</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>تحويل الطبقة بحرية</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>تمييع الطبقة بالفرشاة</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>تحويل الطبقة بالشبكة</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>تغيير منظور الطبقة</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>إمالة الطبقة</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>فرشاة التمييع</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>توسيع</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>تقليص</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>دفع</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>دفع إلى اليسار</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>حجم فرشاة التمييع</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>شدة التمييع</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>تدوير لولبي إلى اليسار</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>تدوير لولبي إلى اليمين</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>تقسيمات الشبكة</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>تحويل بالشبكة</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>منظور</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>إمالة</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>يتطلب هذا التحويل طبقة نقطية بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>يتطلب هذا التحويل تحديدًا نقطيًا بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>تحويل الطبقة</translation>
     </message>
 </context>
     <context>
@@ -3994,6 +4258,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Threshold</source>
         <translation>العتبة</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>تعتيم تكيفي</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>تفتيح تكيفي</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>نمط التداخل</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>تمرير الترددات العالية</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>نصف القطر المحلي</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>شدة التصحيح المحلي</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>الضرب المُضاعف</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>الشاشة</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>ضوء ناعم</translation>
     </message>
 </context>
 
@@ -5909,6 +6209,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Threshold</source>
         <translation>العتبة</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>تعتيم تكيفي</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>تفتيح تكيفي</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>نمط التداخل</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>تمرير الترددات العالية</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>نصف القطر المحلي</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>شدة التصحيح المحلي</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>الضرب المُضاعف</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>الشاشة</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>ضوء ناعم</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -6167,9 +6503,49 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Vivid Light</source>
         <translation>ضوء مُشرق</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>اختر اسم ملف ينتهي بـ {extension}.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>تعذّر تصدير محتويات الكائن الذكي. اختر موقعًا يسمح بالكتابة وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>تعذّر استبدال محتويات الكائن الذكي. اختر ملف PSD أو PSB مدعومًا له أبعاد اللوحة الأصلية وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>تعذّر على Photoshop تحديث معاينة الكائن الذكي. تأكّد من أن Photoshop متاح وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>تصدير محتويات الكائن الذكي…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>مستندات Photoshop (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>استبدال محتويات الكائن الذكي…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>تغيّر الكائن الذكي أثناء فتح مربع الحوار. حدّده مرة أخرى وأعد المحاولة.</translation>
+    </message>
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>تعذّر إنشاء طبقة التعبئة.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>تعذّر تحديث طبقة التعبئة.</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>تلميع جاوسية</translation>
@@ -6638,6 +7014,18 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>disabled</source>
         <translation>مُعطّل</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>تعتيم تكيفي</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>تفتيح تكيفي</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>تمرير الترددات العالية</translation>
+    </message>
 </context>
 <context>
     <name>EffectPanelPlugin</name>
@@ -7025,6 +7413,38 @@ Drag onto the canvas to place</source>
 </context>
 <context>
     <name>RecoveryDialog</name>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>حفظ منقطع</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>عُثر على ملف يُحتمل أنه بقي بعد انقطاع حفظ هذا المستند.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>لاحقًا</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>هل تريد حذف ملف الحفظ المنقطع «{file_name}»؟ لا يمكن التراجع عن هذا الإجراء.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>تعذّر التحقق من ملف الحفظ المنقطع «{file_name}». تم الاحتفاظ به.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>تعذّر حفظ نسخة من «{file_name}». تم الاحتفاظ بملف الحفظ المنقطع.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>تعذّر حذف ملف الحفظ المنقطع «{file_name}».</translation>
+    </message>
     <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — الاسترداد</translation>
@@ -7604,6 +8024,14 @@ Select a file to recover.</source>
     <message>
         <source>Tip</source>
         <translation>النقطة</translation>
+    </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>أداة القلم</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>أداة قلم تدعم حساسية الضغط</translation>
     </message>
 </context>
 <context>
@@ -8440,8 +8868,8 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
         <translation>يتم إجراء عملية حالية. انتظر قبل إعادة تحميل العقد.</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>قم بتطبيق القيم قبل إنشاء أو تغيير الطبقات. يتم تطبيق المعلمات المُنشورة فقط.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>تُطبَّق المعلمات المنشورة تلقائيًا عند التوليد. استخدم «تطبيق القيم» لحفظ تعديلات العُقد في هذه الطبقة.</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -12327,6 +12755,26 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>تتطلب صفحة PDF/X بنظام RGB ملف تعريف ICC بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>تعذّر تحويل هذه الصفحة باستخدام ملفات تعريف ICC المحددة.</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>يتطلب إخراج CMYK بعمق 16 بت ملف تعريف ICC الخاص بالمستند.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>بعض طبقات التعبئة لا تحتوي على بكسلات CMYK مرئية. هل تريد متابعة التصدير؟
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>ملف PDF/X-1a مرشح (يتطلب تحققًا يدويًا)</translation>
     </message>
@@ -14789,6 +15237,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} موجود بالفعل وسيتم استبداله. الاستمرار؟</translation>
+    </message>
+    <message>
         <source>Canvas composite is not available.</source>
         <translation>التركيب على لوحة غير متاح.</translation>
     </message>
@@ -14959,8 +15411,12 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>لا توجد عناصر متجهة متوافقة مع SVG لتصديرها.</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>لا يتضمن تصدير SVG الحالي المجموعات أو مواضع الطبقات أو الأقنعة المفعّلة أو أوضاع المزج غير المدعومة أو المرشحات الحية.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>لا يتضمن تصدير SVG الحالي المجموعات أو مواضع الطبقات أو الأقنعة المفعّلة أو أقنعة القطع أو أوضاع المزج غير المدعومة أو المرشحات الحية.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>ملفات CLIP STUDIO PAINT (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15635,8 +16091,8 @@ Operation: {operation}
         <translation>تطبيق القيم</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>قم بتطبيق القيم قبل إنشاء أو تغيير الطبقات. يتم تطبيق المعلمات المُنشورة فقط.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>تُطبَّق المعلمات المنشورة تلقائيًا عند التوليد. استخدم «تطبيق القيم» لحفظ تعديلات العُقد في هذه الطبقة.</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -21431,7 +21887,290 @@ Do you want to save them?</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>فشل في كتابة {path}</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>تم استرجاع {name} من الحفظ التلقائي. احفظ لتوفير التغييرات المُسترجعة.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>استبدال</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>حفظ كـ</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>فشل الحفظ</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>حفظ المشروع</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>ربما تغيّر الملف الأصلي منذ هذا الحفظ التلقائي.</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} موجود بالفعل وسيتم استبداله. الاستمرار؟</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>يتطلب إخراج CMYK بعمق 16 بت ملف تعريف ICC الخاص بالمستند.</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>تتطلب صفحة PDF/X بنظام RGB ملف تعريف ICC بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>تعذّر تحويل هذه الصفحة باستخدام ملفات تعريف ICC المحددة.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>بعض طبقات التعبئة لا تحتوي على بكسلات CMYK مرئية. هل تريد متابعة التصدير؟
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>تعذّر إنشاء طبقة التعبئة.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>تعذّر تحديث طبقة التعبئة.</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>حفظ منقطع</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>عُثر على ملف يُحتمل أنه بقي بعد انقطاع حفظ هذا المستند.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>لاحقًا</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>هل تريد حذف ملف الحفظ المنقطع «{file_name}»؟ لا يمكن التراجع عن هذا الإجراء.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>تعذّر التحقق من ملف الحفظ المنقطع «{file_name}». تم الاحتفاظ به.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>تعذّر حفظ نسخة من «{file_name}». تم الاحتفاظ بملف الحفظ المنقطع.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>تعذّر حذف ملف الحفظ المنقطع «{file_name}».</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>مشروع LoomStroke (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>ربما تغيّر الملف الأصلي منذ هذا الحفظ التلقائي.</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (جهد متوسط)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>مرجع الملابس</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>تفضيل الملابس نفسها</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>إضافة مرجع دقيق</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>خلفية شفافة</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>التفاف العمق</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>قص حسب العمق</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>تكرار النمط</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>قوة العمق</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>منظور العمق</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>يتطلب التفاف العمق طبقة نقطية RGB بإحداثيات صحيحة دون تدوير أو تحجيم.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>اختر طبقة ارتفاع قبل استخدام التفاف العمق.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>سطح العمق</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>إنشاء طبقة رسم حسب العمق</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>الرسم على سطح العمق</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>تم إنشاء طبقة رسم وربطها بمصدر العمق.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>تم ربط الطبقة بسطح العمق للرسم.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>تم إلغاء ربط الطبقة بسطح العمق.</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>عكس التحديد</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>تعيين مصدر العمق</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>تم تعيين الطبقة النشطة مصدرًا للعمق.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>اختر طبقة لاستخدامها مصدرًا للعمق.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>طبقة الارتفاع غير موجودة في هذه الصفحة.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>يجب أن تكون طبقة الارتفاع طبقة نقطية.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>يجب وضع طبقة الارتفاع عند إحداثيات بكسل صحيحة، من دون تدوير أو تغيير في المقياس.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>اختر طبقة مختلفة لاستخدامها مصدرًا للارتفاع.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>تشويه القفص</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>يتطلب تشويه القفص طبقة نقطية بنظام RGB عند إحداثيات صحيحة، من دون تدوير أو تغيير في المقياس.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>يجب ألا تتقاطع أضلاع القفص أو تنهار.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>يأخذ القفص عينات من خارج المستطيل الأصلي، أو يطوي جزءًا من التحديد أو يضغطه.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>تشويه الشريط</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>تدوير محور الشريط 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>لف الشريط على شكل حلقة</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>فرد الحلقة إلى شريط</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>يتطلب تشويه الشريط والتشويه القطبي طبقة نقطية بنظام RGB موضوعة عند إحداثيات صحيحة، دون تدوير أو تغيير للمقياس.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>الشريط مطوي أو يتداخل مع نفسه.</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>وضعية Cascadeur المباشرة</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>بانتظار Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>جارٍ تلقي وضعية Cascadeur</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>اتصال Cascadeur متوقف مؤقتًا</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>تعذر بدء تشغيل مستقبل وضعيات Cascadeur.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>تغير مجسم الرسم. أعد فتح معاينة Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>في Cascadeur، ضع الشخصية في وضعية T ثم شغّل أمر LoomStroke Live Pose.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>تعذر تصيير وضعية Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>تعذر تطبيق وضعية Cascadeur.</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>نوع الورق</translation>
@@ -23133,8 +23872,8 @@ Operation: {operation}
         <translation>تطبيق القيم</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>قم بتطبيق القيم قبل إنشاء أو تغيير الطبقات. يتم تطبيق المعلمات المُنشورة فقط.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>تُطبَّق المعلمات المنشورة تلقائيًا عند التوليد. استخدم «تطبيق القيم» لحفظ تعديلات العُقد في هذه الطبقة.</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -37146,8 +37885,8 @@ Click to show as panel</source>
         <translation>جزء من وسم للبحث عن اقتراحات</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>لا يتضمن تصدير SVG الحالي المجموعات أو مواضع الطبقات أو الأقنعة المفعّلة أو أوضاع المزج غير المدعومة أو المرشحات الحية.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>لا يتضمن تصدير SVG الحالي المجموعات أو مواضع الطبقات أو الأقنعة المفعّلة أو أقنعة القطع أو أوضاع المزج غير المدعومة أو المرشحات الحية.</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -37272,6 +38011,338 @@ Click to show as panel</source>
     <message>
         <source>{count} items</source>
         <translation>{count} items</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>تعذر إنشاء خريطة عمق من هذا المجسم.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>إنشاء طبقة خريطة عمق من هذا المجسم</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>يتم الاحتفاظ بآخر وضعية تم تلقيها عند إغلاق هذه النافذة.</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>تعتيم تكيفي</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>تفتيح تكيفي</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>إحدى طبقات إدخال تأثير الذكاء الاصطناعي غير متاحة في الصفحة الحالية.</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>لا يزال إعداد الترميم جاريًا.</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>طبّق التحويل الحالي قبل تغيير الوضع.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>ملفات CLIP STUDIO PAINT (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>اختر طبقة نقطية أو متجهية تحتوي على محتوى.</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>تمديد الخطوط المحيطة والألوان على طول ضربة الفرشاة</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>تعذّر إنشاء طبقة التوزيع.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>تعذّرت استعادة إعدادات تأثير الذكاء الاصطناعي.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>ألغِ التحديد قبل تحويل الطبقة بأكملها.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>تشويه</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>دمج الحواف</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>نوع الممحاة</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>تحويل حر</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>تمرير الترددات العالية</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>قلم الترميم</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>حجم فرشاة الترميم أو نصف قطر أخذ العينات خارج النطاق.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>لا يدعم الترميم حاليًا إلا الطبقات النقطية بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>ارسم ضربة فرشاة صالحة للترميم.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>يتطلب الترميم طبقة نقطية مرئية وغير مقفلة.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>يتطلب الترميم طبقة نقطية لم تُحوّل.</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>ممحاة معجونية</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>تشويه الطبقة</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>تحويل الطبقة بحرية</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>تمييع الطبقة بالفرشاة</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>تحويل الطبقة بالشبكة</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>تغيير منظور الطبقة</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>إمالة الطبقة</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>فرشاة التمييع</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>توسيع</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>تقليص</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>دفع</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>دفع إلى اليسار</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>حجم فرشاة التمييع</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>شدة التمييع</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>تدوير لولبي إلى اليسار</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>تدوير لولبي إلى اليمين</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>نصف القطر المحلي</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>شدة التصحيح المحلي</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>تقسيمات الشبكة</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>تحويل بالشبكة</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>لا يوجد محيط متجهي قابل للاستخدام في هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>عدد الكائنات</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>التباعد بين الكائنات (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>توزيع الكائنات على طول المسار</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>الكائنات على طول المسار: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>لا تتسع المسافة المحددة لكل الكائنات. قلّل عددها أو التباعد بينها.</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>منظور</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>وضع الكائنات</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>سلاسة إعادة التشكيل</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>تدوير الكائنات وفق اتجاه المسار</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>نصف قطر أخذ العينات</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>حدّد مسارًا متجهيًا أولًا.</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>إمالة</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>الطبقة المصدر</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>تبقى نظيفة</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>تغيّر المستند، فتم تجاهل نتيجة الترميم.</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>تعذر إكمال ضربة الممحاة.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>تعذّر تطبيق نتيجة الترميم. حُفظت وحدات البكسل الأصلية.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>تعذّر ترميم هذه المنطقة.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>لا تتقاطع ضربة الترميم مع أي منطقة قابلة للتحرير.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>تقع ضربة الترميم خارج الطبقة النقطية.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>طبقة تأثير الذكاء الاصطناعي الأصلية غير موجودة في الصفحة الحالية.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>لم يعد الإعداد المسبق الأصلي لتأثير الذكاء الاصطناعي مطابقًا لهذا السجل.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>يتطلب هذا التحويل طبقة نقطية بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>يتطلب هذا التحويل تحديدًا نقطيًا بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>تحويل الطبقة</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>أوقف نسخ التناظر لاستخدام الممحاة المعجونية.</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>استخدم طبقة نقطية RGB قابلة للتحرير للممحاة المعجونية.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>انتظر حتى تنتهي طبقة تأثير الذكاء الاصطناعي من التوليد قبل استعادة الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>اختر اسم ملف ينتهي بـ {extension}.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>تعذّر تصدير محتويات الكائن الذكي. اختر موقعًا يسمح بالكتابة وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>تعذّر استبدال محتويات الكائن الذكي. اختر ملف PSD أو PSB مدعومًا له أبعاد اللوحة الأصلية وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>تعذّر على Photoshop تحديث معاينة الكائن الذكي. تأكّد من أن Photoshop متاح وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>تصدير محتويات الكائن الذكي…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>مستندات Photoshop (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>استبدال محتويات الكائن الذكي…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>تغيّر الكائن الذكي أثناء فتح مربع الحوار. حدّده مرة أخرى وأعد المحاولة.</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>استبدال محتويات الكائن الذكي</translation>
     </message>
 </context>
 <context>
@@ -38007,6 +39078,42 @@ Click to show as panel</source>
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>وضعية Cascadeur المباشرة</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>بانتظار Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>جارٍ تلقي وضعية Cascadeur</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>اتصال Cascadeur متوقف مؤقتًا</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>تعذر بدء تشغيل مستقبل وضعيات Cascadeur.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>تغير مجسم الرسم. أعد فتح معاينة Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>في Cascadeur، ضع الشخصية في وضعية T ثم شغّل أمر LoomStroke Live Pose.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>تعذر تصيير وضعية Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>تعذر تطبيق وضعية Cascadeur.</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>اختر اسما آخر لهذا النموذج.</translation>
     </message>
@@ -38498,6 +39605,18 @@ Click to show as panel</source>
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>تعذر إنشاء خريطة عمق من هذا المجسم.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>إنشاء طبقة خريطة عمق من هذا المجسم</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>يتم الاحتفاظ بآخر وضعية تم تلقيها عند إغلاق هذه النافذة.</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -38508,6 +39627,14 @@ Click to show as panel</source>
     <message>
         <source>Export OpenPose</source>
         <translation>تصدير OpenPose</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>تعذر إنشاء خريطة عمق من هذا المجسم.</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>العمق</translation>
     </message>
 </context>
 <context>
@@ -38586,6 +39713,10 @@ Click to show as panel</source>
     <message>
         <source>Delete selected pose preset?</source>
         <translation>هل تريد حذف إعداد الوضعية المحدد؟</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>تطبيق الوضعية</translation>
     </message>
 </context>
 <context>
@@ -38699,6 +39830,26 @@ Click to show as panel</source>
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (جهد متوسط)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>مرجع الملابس</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>تفضيل الملابس نفسها</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>إضافة مرجع دقيق</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>خلفية شفافة</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;طبقة جديدة&gt;</translation>
@@ -39234,6 +40385,190 @@ Click to show as panel</source>
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>أوقف تشغيل النسخ المتماثلة لاستخدام أداة الرسم بالألوان.</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>لا يزال إعداد الترميم جاريًا.</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>فُرَش</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>تمديد الخطوط المحيطة والألوان على طول ضربة الفرشاة</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>دمج الحواف</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>قلم الترميم</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>حجم فرشاة الترميم أو نصف قطر أخذ العينات خارج النطاق.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>لا يدعم الترميم حاليًا إلا الطبقات النقطية بنظام RGB.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>ارسم ضربة فرشاة صالحة للترميم.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>يتطلب الترميم طبقة نقطية مرئية وغير مقفلة.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>يتطلب الترميم طبقة نقطية لم تُحوّل.</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>نصف قطر أخذ العينات</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>الحجم</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>تغيّر المستند، فتم تجاهل نتيجة الترميم.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>تعذّر تطبيق نتيجة الترميم. حُفظت وحدات البكسل الأصلية.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>تعذّر ترميم هذه المنطقة.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>لا تتقاطع ضربة الترميم مع أي منطقة قابلة للتحرير.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>تقع ضربة الترميم خارج الطبقة النقطية.</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>اختر طبقة نقطية أو متجهية تحتوي على محتوى.</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>محيط</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>تعذّر إنشاء طبقة التوزيع.</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>المسافة من المسار (بالبكسل)</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>اسحب مقبض البداية والنهاية على طول الحدود.</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>النهاية (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>لا يوجد محيط متجهي قابل للاستخدام في هذه الطبقة.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>عدد الكائنات</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>التباعد بين الكائنات (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>توزيع الكائنات على طول المسار</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>الكائنات على طول المسار: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>لا تتسع المسافة المحددة لكل الكائنات. قلّل عددها أو التباعد بينها.</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>وضع الكائنات</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>الاتجاه المعاكس</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>تدوير الكائنات وفق اتجاه المسار</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>حدّد مسارًا متجهيًا أولًا.</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>الطبقة المصدر</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>البدء (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>تبادل البداية والنهاية</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>فشل تحديث طبقة تأثير الذكاء الاصطناعي.</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>تفضيل الملابس نفسها</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>إضافة مرجع دقيق</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>لا شيء</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>قوة تأثير المرجع</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>إزالة</translation>
     </message>
 </context>
 </TS>

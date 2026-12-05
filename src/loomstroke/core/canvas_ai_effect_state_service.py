@@ -79,6 +79,7 @@ class CanvasAIEffectStateService:
         param_values: dict[str, Any],
         slot_refs: dict[str, Any],
         param_ui_state: dict[str, Any] | None = None,
+        notify: bool = True,
     ) -> bool:
         layer = self._canvas._find_layer_by_id_tree(layer_id)
         if layer is None or layer.layer_type != "ai_effect" or layer.ai_effect is None:
@@ -96,12 +97,16 @@ class CanvasAIEffectStateService:
 
         self.sync_registry_for_slot_refs(layer_id, old_slot_refs, slot_refs)
         self._canvas._invalidate_layer_cache()
+        if notify:
+            self.notify_state_changed(layer)
+        return True
+
+    def notify_state_changed(self, layer: Any) -> None:
         self._canvas._publish_layer_event(
             self._events.LAYER_CHANGED,
             layer=layer,
             change_type="ai_effect_state_changed",
         )
-        return True
 
     def set_ai_effect_layer_output_mode_override(
         self,

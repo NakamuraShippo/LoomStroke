@@ -49,6 +49,13 @@ class ComfyUIEventBridge:
         # Subscribe to AI job events
         self._subscribe(event_bus, Events.AI_JOB_RESULT, self._on_job_result)
         self._subscribe(event_bus, Events.AI_JOB_PROGRESS, self._on_job_progress)
+        for event in (
+            Events.ACTIVE_PAGE_CHANGED,
+            Events.DOC_CREATED,
+            Events.DOC_LOADED,
+            Events.DOC_CLOSED,
+        ):
+            self._subscribe(event_bus, event, self._on_preview_target_changed)
 
     def _subscribe(self, bus: EventBus, event: str, handler: Any) -> None:
         """Register handler and retain strong references for weakref-based bus."""
@@ -85,6 +92,11 @@ class ComfyUIEventBridge:
             },
         )
 
+    def _on_preview_target_changed(self, _event: Any) -> None:
+        """Discard previews that were ready on an earlier page or document."""
+        if self._pending_previews:
+            self.clear_previews()
+
     def _on_job_progress(self, event: Any) -> None:
         """Handle job progress event.
 
@@ -111,7 +123,7 @@ class ComfyUIEventBridge:
             opacity: Opacity for application
 
         Returns:
-            ApplyImageCommand if preview exists, None otherwise
+            ApplyImageCommand if the preview is still pending, None otherwise
         """
         result = self._pending_previews.get(job_id)
         if not result or result.output_type != "image":
@@ -142,7 +154,7 @@ class ComfyUIEventBridge:
             self._canvas.submit(command, merge_key=f"ai_{job_id}")
 
         # Clean up preview
-        del self._pending_previews[job_id]
+        self._pending_previews.pop(job_id, None)
 
         # Emit confirmation event
         self._event_bus.emit(

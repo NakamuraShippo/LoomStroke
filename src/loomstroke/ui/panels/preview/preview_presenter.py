@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from io import BytesIO
 from pathlib import Path
@@ -22,6 +22,7 @@ from PySide6.QtCore import QBuffer, QIODevice, QObject, QTimer, Signal, Slot
 from PySide6.QtGui import QImage, QPixmap
 
 from loomstroke.ui.typing import Signal0, Signal3
+from loomstroke.ui.widget_event_subscriptions import WidgetEventSubscriptions
 
 Events: Any | None
 try:
@@ -89,7 +90,8 @@ class PreviewPresenter(QObject):
 
         self.current_image: ImageArray | None = None
         self.event_bus = event_bus
-        self.event_tokens: list[Any] = []
+        self._subscriptions = WidgetEventSubscriptions(self)
+        self.event_tokens = self._subscriptions.tokens
 
         self._subscribe_events()
 
@@ -440,14 +442,11 @@ class PreviewPresenter(QObject):
             )
             return
 
-        token = self.event_bus.on(Events.AI_JOB_RESULT, self._on_job_result)
-        self.event_tokens.append(token)
-
-        token = self.event_bus.on(Events.AI_JOB_PROGRESS, self._on_job_progress)
-        self.event_tokens.append(token)
-
-        token = self.event_bus.on(Events.AI_PREVIEW_READY, self._on_preview_ready)
-        self.event_tokens.append(token)
+        self._subscriptions.subscribe(self.event_bus, Events.AI_JOB_RESULT, self._on_job_result)
+        self._subscriptions.subscribe(self.event_bus, Events.AI_JOB_PROGRESS, self._on_job_progress)
+        self._subscriptions.subscribe(
+            self.event_bus, Events.AI_PREVIEW_READY, self._on_preview_ready
+        )
 
         logger.debug("PreviewPresenter subscribed to EventBus")
 
@@ -458,19 +457,19 @@ class PreviewPresenter(QObject):
         Args:
             payload: JobResultEvent payload
         """
-        # Ensure processing happens in main thread
-        QTimer.singleShot(
-            0,
-            lambda payload=payload: self._handle_job_result(payload),
-        )
+        self._queue_event(self._handle_job_result, payload)
 
     @Slot(object)
     def _on_preview_ready(self, payload: Any) -> None:
         """Handle AI_PREVIEW_READY event in main thread."""
-        QTimer.singleShot(
-            0,
-            lambda payload=payload: self._handle_job_result(payload),
-        )
+        self._queue_event(self._handle_job_result, payload)
+
+    def _queue_event(self, handler: Callable[[Any], None], payload: Any) -> None:
+        def deliver() -> None:
+            if self.event_tokens:
+                handler(payload)
+
+        QTimer.singleShot(0, self, deliver)
 
     @Slot(object)
     def _handle_job_result(self, payload: Any) -> None:
@@ -504,10 +503,7 @@ class PreviewPresenter(QObject):
             )
             is not None
         ):
-            QTimer.singleShot(
-                0,
-                lambda payload=payload: self._handle_job_progress(payload),
-            )
+            self._queue_event(self._handle_job_progress, payload)
 
     @Slot(object)
     def _handle_job_progress(self, payload: Any) -> None:
@@ -569,7 +565,7 @@ class PreviewPresenter(QObject):
                 ),
             )
         )
-        terminal_types = (NDArray[Any], bytes, bytearray, memoryview, str, Path)
+        terminal_types = (np.ndarray, bytes, bytearray, memoryview, str, Path)
 
         def _as_mapping(value: Any) -> Mapping[str, Any] | None:
             if isinstance(value, Mapping):
@@ -697,17 +693,7 @@ class PreviewPresenter(QObject):
 
     def cleanup(self) -> None:
         """Clean up resources and unsubscribe from events."""
-        if self.event_bus:
-            for token in self.event_tokens:
-                try:
-                    # Extract event name from token if available
-                    if hasattr(token, "event"):
-                        self.event_bus.off(token.event, token)
-                except Exception as e:
-                    logger.warning(f"Error unsubscribing: {e}")
-
-            self.event_tokens.clear()
-            logger.debug("PreviewPresenter unsubscribed from EventBus")
+        self._subscriptions.dispose()
 
 
 if TYPE_CHECKING:  # pragma: no cover - typing aid only

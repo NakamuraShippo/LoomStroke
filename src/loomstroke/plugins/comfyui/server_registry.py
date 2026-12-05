@@ -403,7 +403,9 @@ class ComfyUIServerRegistry:
         else:
             status.object_info_cached = None
 
-    async def get_or_create_connection(self, server_id_or_url: str) -> AsyncComfyUIConnection:
+    async def get_or_create_connection(
+        self, server_id_or_url: str, *, use_active_session: bool = True
+    ) -> AsyncComfyUIConnection:
         """Return the connection for the given server, creating it on
         first use.
 
@@ -420,7 +422,8 @@ class ComfyUIServerRegistry:
         """
         from .session_target import active_url  # noqa: PLC0415
 
-        url = active_url(self) or self._resolve_url(server_id_or_url)
+        session_url = active_url(self) if use_active_session else None
+        url = session_url or self._resolve_url(server_id_or_url)
         if url is None:
             raise ValueError(
                 f"server_id_or_url={server_id_or_url!r} is neither a "

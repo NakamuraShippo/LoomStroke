@@ -1,6 +1,7 @@
 """Float32 CMYK layer styles: four independent inks plus independent alpha."""
 
 from .extended_layer_style_shader import EXTENDED_NATIVE_WGSL, STYLE_MATH_WGSL
+from .psd_stroke_shader import PSD_STROKE_WGSL
 from .style_backdrop_shader import NATIVE_BACKDROP_WGSL
 from .style_blend_shader import NATIVE_STYLE_BLEND
 
@@ -27,15 +28,20 @@ fn alpha(p: vec2i) -> f32 {
     if !valid(p) { return 0.; }
     return source[5 * index(p) + 4];
 }
+fn psd_stroke_alpha(p: vec2i) -> f32 { return alpha(p); }
 fn maximum(level: i32, p: vec2i) -> f32 {
     if !valid(p) { return 0.; }
     return ranges[level * i32(params.size.x * params.size.y) + index(p)];
 }
+fn psd_stroke_range(level: i32, p: vec2i) -> f32 { return maximum(level, p); }
 fn ink(p: vec2i) -> vec4f {
     if !valid(p) { return vec4f(0.); }
     let n = 5 * index(p);
     return vec4f(source[n], source[n+1], source[n+2], source[n+3]);
 }
+"""
+    + PSD_STROKE_WGSL
+    + """
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) invocation: vec3u) {
     let width = i32(select(params.size.x,params.document_info.x,params.blending.y>.5));
@@ -102,7 +108,9 @@ fn main(@builtin(global_invocation_id) invocation: vec3u) {
     }
     if op == 2 || op == 3 {
         var value = select(0.,1.,op == 2 && params.options.x > .5);
-        if op == 2 {
+        if op == 2 && params.geometry.x > .5 {
+            value = psd_stroke_dilate(p, radius, width, params.geometry.y > .5);
+        } else if op == 2 {
             for (var dy = -radius; dy <= radius; dy++) {
                 let dx = i32(floor(sqrt(f32(radius*radius-dy*dy))));
                 let length = 2 * dx + 1;

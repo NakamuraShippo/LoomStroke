@@ -14,6 +14,31 @@ from loomstroke.core.commands import BlendMode
 logger = logging.getLogger("loomstroke.core.canvas_service_simple")
 
 
+def _blend_lum(rgb: NDArray[Any]) -> NDArray[Any]:
+    return 0.3 * rgb[..., 0:1] + 0.59 * rgb[..., 1:2] + 0.11 * rgb[..., 2:3]
+
+
+def _blend_sat(rgb: NDArray[Any]) -> NDArray[Any]:
+    return np.max(rgb, axis=-1, keepdims=True) - np.min(rgb, axis=-1, keepdims=True)
+
+
+def _set_blend_sat(rgb: NDArray[Any], sat: NDArray[Any]) -> NDArray[Any]:
+    low = np.min(rgb, axis=-1, keepdims=True)
+    span = np.max(rgb, axis=-1, keepdims=True) - low
+    scale = np.divide(sat, span, out=np.zeros_like(sat), where=span > 0.0)
+    return (rgb - low) * scale
+
+
+def _set_blend_lum(rgb: NDArray[Any], lum: NDArray[Any]) -> NDArray[Any]:
+    rgb = rgb + (lum - _blend_lum(rgb))
+    low = np.min(rgb, axis=-1, keepdims=True)
+    high = np.max(rgb, axis=-1, keepdims=True)
+    # Bring all channels into range by scaling around the target luminosity.
+    low_scale = np.divide(lum, lum - low, out=np.ones_like(lum), where=low < 0.0)
+    high_scale = np.divide(255.0 - lum, high - lum, out=np.ones_like(lum), where=high > 255.0)
+    return np.clip(lum + (rgb - lum) * low_scale * high_scale, 0.0, 255.0)
+
+
 class CanvasBlendService:
     """Stateless blend mode math used by canvas compositing helpers."""
 
@@ -189,13 +214,17 @@ class CanvasBlendService:
         s_rgb: NDArray[Any],
         d_rgb: NDArray[Any],
         blend_mode: BlendMode,
+        *,
+        nonseparable_rgb_order: bool = False,
     ) -> NDArray[Any] | None:
-        """Blend-mode color math on straight-alpha RGB float arrays [0, 255].
+        """Blend-mode color math on straight-alpha color arrays in [0, 255].
 
         The single CPU source of truth for blend-mode color values, shared by
         the over composite (:meth:`custom_blend`) and the clipping-run atop
         composite (:meth:`custom_blend_atop`). Returns ``None`` for modes
-        without pixel math (the caller decides the fallback).
+        without pixel math (the caller decides the fallback). The four
+        non-separable modes default to the canvas's BGR byte order, with RGB
+        explicitly selected for byte-ordered RGBA8888 sources.
         """
 
         if blend_mode in (BlendMode.NORMAL, BlendMode.PASS_THROUGH):
@@ -236,7 +265,12 @@ class CanvasBlendService:
             d_n = d_rgb / 255.0
             t = 2.0 * s_n
             dark = d_n * (t + d_n * (1.0 - t))
-            light = np.sqrt(np.maximum(d_n, 0.0)) * (t - 1.0) + 2.0 * d_n * (1.0 - s_n)
+            lift = np.where(
+                d_n <= 0.25,
+                ((16.0 * d_n - 12.0) * d_n + 4.0) * d_n,
+                np.sqrt(np.maximum(d_n, 0.0)),
+            )
+            light = d_n + (t - 1.0) * (lift - d_n)
             blended = np.where(s_n < 0.5, dark, light) * 255.0
         elif blend_mode == BlendMode.HARD_LIGHT:
             s_n = s_rgb / 255.0
@@ -288,17 +322,22 @@ class CanvasBlendService:
             BlendMode.COLOR,
             BlendMode.LUMINOSITY,
         ):
-            s_hsl = CanvasBlendService.rgb_to_hsl(s_rgb)
-            d_hsl = CanvasBlendService.rgb_to_hsl(d_rgb)
+            # W3C Compositing and Blending §10.2 operates on ordered RGB.
+            source = s_rgb if nonseparable_rgb_order else s_rgb[..., ::-1]
+            backdrop = d_rgb if nonseparable_rgb_order else d_rgb[..., ::-1]
             if blend_mode == BlendMode.HUE:
-                out_hsl = np.stack([s_hsl[..., 0], d_hsl[..., 1], d_hsl[..., 2]], axis=-1)
+                color = _set_blend_lum(
+                    _set_blend_sat(source, _blend_sat(backdrop)), _blend_lum(backdrop)
+                )
             elif blend_mode == BlendMode.SATURATION:
-                out_hsl = np.stack([d_hsl[..., 0], s_hsl[..., 1], d_hsl[..., 2]], axis=-1)
+                color = _set_blend_lum(
+                    _set_blend_sat(backdrop, _blend_sat(source)), _blend_lum(backdrop)
+                )
             elif blend_mode == BlendMode.COLOR:
-                out_hsl = np.stack([s_hsl[..., 0], s_hsl[..., 1], d_hsl[..., 2]], axis=-1)
+                color = _set_blend_lum(source, _blend_lum(backdrop))
             else:
-                out_hsl = np.stack([d_hsl[..., 0], d_hsl[..., 1], s_hsl[..., 2]], axis=-1)
-            blended = CanvasBlendService.hsl_to_rgb(out_hsl)
+                color = _set_blend_lum(backdrop, _blend_lum(source))
+            blended = color if nonseparable_rgb_order else color[..., ::-1]
         else:
             return None
         return blended
@@ -320,8 +359,8 @@ class CanvasBlendService:
             out_rgb_pm = blended x src_a x dst_a + dst_rgb_pm x (1 - src_a)
             out_a      = dst_a
 
-        Modes without pixel math (and dissolve, whose random scatter cannot
-        honour partial destination coverage) fall back to normal.
+        Modes without a CPU clipping formula, including dissolve, fall back
+        to normal.
         """
 
         dw, dh = dst.width(), dst.height()

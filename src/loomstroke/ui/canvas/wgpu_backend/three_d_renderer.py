@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, fields, is_dataclass
 from typing import Any
 
@@ -81,6 +83,11 @@ fn vs_main(in: VertexIn) -> VertexOut {
 @fragment
 fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     let mode = i32(params.target_mode.w + 0.5);
+    if (mode == 4) {
+        let depth = clamp((params.light.x - in.position.z) * params.light.y, 0.0, 1.0);
+        let gray = (1.0 + 254.0 * depth) / 255.0;
+        return vec4<f32>(vec3<f32>(gray), 1.0);
+    }
     if (mode == 3) {
         let encoded = (normalize(in.normal) + vec3<f32>(1.0)) * 0.5;
         return vec4<f32>(encoded, in.color.a);
@@ -115,6 +122,7 @@ class Wgpu3DRenderResult:
     texture: WgpuRenderTargetHandle
     owned_targets: list[WgpuRenderTargetHandle]
     warnings: tuple[str, ...] = ()
+    source_version: int = -1
 
 
 @dataclass(slots=True)
@@ -173,6 +181,7 @@ class Wgpu3DLayerRenderer:
         self._textures: dict[tuple[Any, ...], _SceneTextureHandle] = {}
         self._layer_texture_cache_ids: dict[str, set[tuple[Any, ...]]] = {}
         self._render_cache: dict[str, _RenderedLayerCacheEntry] = {}
+        self._preview_render_cache: dict[str, _RenderedLayerCacheEntry] = {}
         self._default_texture: _SceneTextureHandle | None = None
         self._sampler: Any | None = None
         self._render_cache_hits = 0
@@ -186,6 +195,21 @@ class Wgpu3DLayerRenderer:
     def render_cache_misses(self) -> int:
         return self._render_cache_misses
 
+    @contextmanager
+    def preview_targets(self) -> Iterator[None]:
+        """Keep preview color/depth targets separate while sharing scene assets."""
+        self._render_cache, self._preview_render_cache = (
+            self._preview_render_cache,
+            self._render_cache,
+        )
+        try:
+            yield
+        finally:
+            self._render_cache, self._preview_render_cache = (
+                self._preview_render_cache,
+                self._render_cache,
+            )
+
     def render_layer(
         self,
         encoder: Any,
@@ -196,6 +220,7 @@ class Wgpu3DLayerRenderer:
         create_target: Any,
         canvas_width: int | None = None,
         canvas_height: int | None = None,
+        depth_guide: bool = False,
     ) -> Wgpu3DRenderResult | None:
         canvas_width = width if canvas_width is None else canvas_width
         canvas_height = height if canvas_height is None else canvas_height
@@ -212,6 +237,8 @@ class Wgpu3DLayerRenderer:
             return None
 
         mode = preview_display_mode(getattr(layer, "display_mode_3d", "solid"))
+        if depth_guide:
+            mode = PreviewDisplayMode.SOLID
         render_key = self._render_cache_key(
             layer,
             scene,
@@ -221,6 +248,7 @@ class Wgpu3DLayerRenderer:
             canvas_width=canvas_width,
             canvas_height=canvas_height,
             mode=mode,
+            depth_guide=depth_guide,
         )
         existing = self._render_cache.get(layer_id)
         if existing is not None and existing.key == render_key:
@@ -230,6 +258,7 @@ class Wgpu3DLayerRenderer:
                 texture=existing.target,
                 owned_targets=[],
                 warnings=existing.warnings,
+                source_version=hash(render_key),
             )
 
         self._render_cache_misses += 1
@@ -248,7 +277,7 @@ class Wgpu3DLayerRenderer:
                     {
                         "view": target.view,
                         "resolve_target": None,
-                        "clear_value": (0.0, 0.0, 0.0, 0.0),
+                        "clear_value": (0.0, 0.0, 0.0, 1.0 if depth_guide else 0.0),
                         "load_op": self._wgpu.LoadOp.clear,
                         "store_op": self._wgpu.StoreOp.store,
                     }
@@ -285,6 +314,7 @@ class Wgpu3DLayerRenderer:
                     canvas_height=canvas_height,
                     texture=texture or default_texture,
                     use_texture=use_texture,
+                    depth_guide=depth_guide,
                 )
                 render_pass.set_bind_group(0, bind_group, [], 0, 999999)
                 render_pass.set_vertex_buffer(0, batch.vertex_buffer)
@@ -314,14 +344,14 @@ class Wgpu3DLayerRenderer:
             texture=target,
             owned_targets=[],
             warnings=warning_tuple,
+            source_version=hash(render_key),
         )
 
     def remove_stale(self, active_layer_ids: set[str]) -> None:
         active_ids = {str(layer_id) for layer_id in active_layer_ids}
         for layer_id in set(self._geometry) - active_ids:
             self._destroy_geometry(layer_id)
-        for layer_id in set(self._render_cache) - active_ids:
-            self._destroy_render_cache(layer_id)
+        self._remove_stale_render_targets(active_ids)
         for layer_id in set(self._layer_texture_cache_ids) - active_ids:
             self._layer_texture_cache_ids.pop(layer_id, None)
         active_texture_keys: set[tuple[Any, ...]] = set()
@@ -333,8 +363,7 @@ class Wgpu3DLayerRenderer:
     def release(self) -> None:
         for layer_id in tuple(self._geometry):
             self._destroy_geometry(layer_id)
-        for layer_id in tuple(self._render_cache):
-            self._destroy_render_cache(layer_id)
+        self._remove_stale_render_targets(set())
         for texture_key in tuple(self._textures):
             self._destroy_texture(texture_key)
         self._layer_texture_cache_ids.clear()
@@ -593,6 +622,7 @@ class Wgpu3DLayerRenderer:
         canvas_height: int,
         texture: _SceneTextureHandle,
         use_texture: bool,
+        depth_guide: bool,
     ) -> Any:
         params = self._uniform_params(
             scene,
@@ -602,6 +632,7 @@ class Wgpu3DLayerRenderer:
             canvas_width=canvas_width,
             canvas_height=canvas_height,
             use_texture=use_texture,
+            depth_guide=depth_guide,
         )
         uniform = self._device.create_buffer_with_data(
             data=params.tobytes(),
@@ -639,6 +670,7 @@ class Wgpu3DLayerRenderer:
         use_texture: bool,
         canvas_width: int | None = None,
         canvas_height: int | None = None,
+        depth_guide: bool = False,
     ) -> np.ndarray:
         camera = orbit_camera_state(getattr(layer, "camera_3d", None), scene)
         rotation = camera.rotation_matrix()
@@ -647,24 +679,37 @@ class Wgpu3DLayerRenderer:
         if radius <= 1e-6:
             radius = 1.0
         scale = min(width, height) * 0.42 * camera.zoom / radius
-        mode = self._mode_id(preview_display_mode(getattr(layer, "display_mode_3d", "solid")))
-        lighting = getattr(layer, "lighting_3d", None)
-        position = (
-            self._light_position(lighting.get("position")) if isinstance(lighting, dict) else None
-        )
-        light = (
-            position
-            if position is not None
-            else self._light_direction(
-                lighting.get("direction") if isinstance(lighting, dict) else None
+        depth_radius = max(radius * 2.0 + camera.distance, 0.0001)
+        if depth_guide:
+            mode, position = 4, None
+            # Use the rendered mesh's camera-space bounds for contrast. The same
+            # z-test still resolves visibility, and zero stays reserved for the background.
+            depth_axis = rotation[2]
+            span = max(float(np.dot(np.abs(depth_axis), high - low)), 1e-4) / (2 * depth_radius)
+            center = float(np.dot(depth_axis, (low + high) * 0.5 - camera.target))
+            far = 0.5 + center / (2 * depth_radius) + span * 0.5
+            light = (far, 1.0 / span, 0.0)
+        else:
+            mode = self._mode_id(preview_display_mode(getattr(layer, "display_mode_3d", "solid")))
+            lighting = getattr(layer, "lighting_3d", None)
+            position = (
+                self._light_position(lighting.get("position"))
+                if isinstance(lighting, dict)
+                else None
             )
-        )
+            light = (
+                position
+                if position is not None
+                else self._light_direction(
+                    lighting.get("direction") if isinstance(lighting, dict) else None
+                )
+            )
         return np.asarray(
             [
                 float(width),
                 float(height),
                 float(scale),
-                float(radius * 2.0 + camera.distance),
+                float(depth_radius),
                 float(camera.target[0]),
                 float(camera.target[1]),
                 float(camera.target[2]),
@@ -840,6 +885,7 @@ class Wgpu3DLayerRenderer:
         canvas_width: int,
         canvas_height: int,
         mode: PreviewDisplayMode,
+        depth_guide: bool,
     ) -> tuple[Any, ...]:
         texture_ids = tuple(
             sorted(
@@ -864,6 +910,7 @@ class Wgpu3DLayerRenderer:
             int(getattr(layer, "offset_x", 0)),
             int(getattr(layer, "offset_y", 0)),
             str(mode.value),
+            depth_guide,
             geometry.key,
             self._camera_signature(layer, scene),
             _stable_signature(getattr(layer, "lighting_3d", None)),
@@ -981,10 +1028,16 @@ class Wgpu3DLayerRenderer:
 
     def _destroy_render_cache(self, layer_id: str) -> None:
         entry = self._render_cache.pop(layer_id, None)
-        if entry is None:
-            return
-        self._destroy_target_handle(entry.target)
-        self._destroy_target_handle(entry.depth)
+        if entry is not None:
+            self._destroy_target_handle(entry.target)
+            self._destroy_target_handle(entry.depth)
+
+    def _remove_stale_render_targets(self, active_ids: set[str]) -> None:
+        for cache in (self._render_cache, self._preview_render_cache):
+            for layer_id in cache.keys() - active_ids:
+                entry = cache.pop(layer_id)
+                self._destroy_target_handle(entry.target)
+                self._destroy_target_handle(entry.depth)
 
     @staticmethod
     def _destroy_texture_handle(handle: _SceneTextureHandle) -> None:

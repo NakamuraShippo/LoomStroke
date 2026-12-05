@@ -149,6 +149,8 @@ from ...ai_selection.cut_to_layer_adapter import build_masked_layer_image
 from ...ai_selection.sam3_async_submit_state import Sam3AsyncSubmitState
 from ...ai_selection.sam3_panel_geometry_provider import Sam3PanelGeometryProvider
 from ...ai_selection.sam3_submit_cancel_bridge import Sam3SubmitCancelBridge
+from ...ai_selection.source_image_resolver import refresh_selection_context
+from ...core.events import Events
 from ...core.generation_record import GenerationRecord
 from ...plugins.sdk.base import PluginMetadata, PluginType
 from ...plugins.sdk.tool import (
@@ -445,6 +447,8 @@ class Sam3AISelectToolPlugin:
         )
         self.host_api: HostAPI | None = None
         self.settings = Sam3AiSelectToolSettings()
+        self._page_change_subscription: tuple[Any, Any, Any] | None = None
+        self._page_change_generation = 0
         self._registered = False
         self._last_run_result: Sam3AiSelectImageRunResult | None = None
         self._last_session: Sam3SelectionSession | None = None
@@ -719,6 +723,7 @@ class Sam3AISelectToolPlugin:
 
     def activate(self, host: HostAPI) -> None:
         self.host_api = host
+        self._subscribe_page_changes(getattr(host, "events", None))
         if not (self._registered or self._tool_registered(host)):
             register_tool = getattr(host, "register_tool", None)
             if callable(register_tool):
@@ -738,6 +743,8 @@ class Sam3AISelectToolPlugin:
         self._clear_pointer_prompt_drag()
 
     def deactivate(self) -> None:
+        self._unsubscribe_page_changes()
+        self._page_change_generation += 1
         self._clear_pointer_prompt_drag()
         self._auto_run_in_flight = False
         self._auto_run_pending = False
@@ -755,6 +762,30 @@ class Sam3AISelectToolPlugin:
                 unregister(TOOL_ID)
         self.host_api = None
         self._registered = False
+        self.clear_run_state()
+
+    def _subscribe_page_changes(self, bus: Any) -> None:
+        if self._page_change_subscription is not None:
+            if self._page_change_subscription[0] is bus:
+                return
+            self._unsubscribe_page_changes()
+        subscribe = getattr(bus, "on", None)
+        if callable(subscribe) and callable(getattr(bus, "off", None)):
+            handler = self._on_active_page_changed
+            token = subscribe(Events.ACTIVE_PAGE_CHANGED, handler)
+            self._page_change_subscription = (bus, token, handler)
+
+    def _unsubscribe_page_changes(self) -> None:
+        if self._page_change_subscription is not None:
+            bus, token, _handler = self._page_change_subscription
+            bus.off(Events.ACTIVE_PAGE_CHANGED, token)
+            self._page_change_subscription = None
+
+    def _on_active_page_changed(self, _payload: object) -> None:
+        self._page_change_generation += 1
+        self._auto_run_pending = False
+        self._pending_auto_apply_operation = None
+        self._clear_pointer_prompt_drag()
         self.clear_run_state()
 
     def on_pointer_down(
@@ -941,6 +972,7 @@ class Sam3AISelectToolPlugin:
         available_layer_ids: tuple[str, ...] = (),
         metadata: Mapping[str, Any] | None = None,
     ) -> Sam3AiSelectImageRunResult:
+        page_generation = self._page_change_generation
         self.clear_run_state()
         self._last_run_status = _run_status_state_payload("running")
         self._refresh_candidate_list_panel()
@@ -960,6 +992,7 @@ class Sam3AISelectToolPlugin:
                 metadata=metadata,
             )
         except Exception as exc:
+            self._reject_stale_run(page_generation, request_id)
             self.clear_run_state()
             self._last_run_status = _run_status_state_payload(
                 "failed",
@@ -977,6 +1010,7 @@ class Sam3AISelectToolPlugin:
             self._drain_pending_auto_run()
             raise
 
+        self._reject_stale_run(page_generation, request_id)
         self._last_run_result = result
         self._last_session = result.selection_result.session
         self._last_overlay_model = result.selection_result.overlay_model
@@ -995,6 +1029,16 @@ class Sam3AISelectToolPlugin:
         self._emit(event_name, _run_event_payload(result, request_id))
         self._drain_pending_auto_run()
         return result
+
+    def _reject_stale_run(
+        self, page_generation: int, request_id: str, *, action: str = "run"
+    ) -> None:
+        if page_generation != self._page_change_generation:
+            self._emit(
+                f"sam3_ai_select.{action}_blocked",
+                {"tool": TOOL_ID, "requestId": request_id, "blockedReasonCodes": ["stale_page"]},
+            )
+            raise Sam3AISelectToolStateError("stale_page", "The page changed during AI Select.")
 
     async def execute_run_action(
         self,
@@ -1033,6 +1077,8 @@ class Sam3AISelectToolPlugin:
                 available_layer_ids=available_layer_ids,
                 metadata=metadata,
             )
+        except Sam3AISelectToolStateError as exc:
+            return _run_action_result_payload(status="blocked", blocked_reason_codes=[exc.code])
         except Exception as exc:
             return _run_action_result_payload(
                 status="failed",
@@ -1478,7 +1524,7 @@ class Sam3AISelectToolPlugin:
         asset_store: Sam3AssetStore | None = None,
         operation: str | None = None,
     ) -> Sam3SelectionApplyExecutionResult:
-        session = self._require_session()
+        session = self._session_for_live_target(self._require_session())
         if operation is not None:
             # One-shot operation override: validated by the session's
             # __post_init__ (invalid values raise Sam3SelectionSessionError)
@@ -1515,6 +1561,7 @@ class Sam3AISelectToolPlugin:
         metadata: Mapping[str, Any] | None = None,
     ) -> Sam3SelectionRefineResult:
         session = self._require_session()
+        page_generation = self._page_change_generation
         clean_request_id = request_id if request_id is not None else _default_refine_request_id()
         # Target diagnosability: candidate ids are internal safe ids, so this
         # is the one log line that proves which candidate a refine ran on.
@@ -1558,6 +1605,7 @@ class Sam3AISelectToolPlugin:
                 {"tool": TOOL_ID, "requestId": clean_request_id, "status": "failed"},
             )
             raise
+        self._reject_stale_run(page_generation, clean_request_id, action="refine")
         if result.completed:
             self._apply_completed_refine_result(provider, result)
             self._emit("sam3_ai_select.refine_completed", _refine_event_payload(result))
@@ -1610,13 +1658,19 @@ class Sam3AISelectToolPlugin:
         )
 
     def build_current_apply_plan(self) -> Sam3SelectionApplyPlan:
-        plan = build_session_apply_plan(self._require_session())
+        plan = build_session_apply_plan(self._session_for_live_target(self._require_session()))
         self._last_apply_plan = plan
         event_name = (
             "sam3_ai_select.apply_plan_ready" if plan.ready else "sam3_ai_select.apply_plan_blocked"
         )
         self._emit(event_name, _apply_plan_event_payload(plan))
         return plan
+
+    def _session_for_live_target(self, session: Sam3SelectionSession) -> Sam3SelectionSession:
+        if self.host_api is None:
+            return session
+        context = refresh_selection_context(session.current_context, host_api=self.host_api)
+        return replace(session, current_context=context)
 
     def get_state_snapshot(self) -> dict[str, Any]:
         return {
@@ -2906,8 +2960,9 @@ class Sam3AISelectToolPlugin:
         )
 
     def get_context_actions_snapshot(self) -> dict[str, Any]:
+        session = self._last_session
         return _context_actions_snapshot_payload(
-            self._last_session,
+            self._session_for_live_target(session) if session is not None else None,
             self._last_overlay_model,
             self._last_asset_store,
             self._resolve_generation_history_store(None),
@@ -4688,8 +4743,9 @@ class Sam3AISelectToolPlugin:
     ) -> dict[str, Any]:
         store = asset_store if asset_store is not None else self._last_asset_store
         generation_history = self._resolve_generation_history_store(history_store)
+        session = self._last_session
         snapshot = _context_actions_snapshot_payload(
-            self._last_session,
+            self._session_for_live_target(session) if session is not None else None,
             self._last_overlay_model,
             store,
             generation_history,

@@ -14,6 +14,7 @@ from ..host_api import DocumentRef
 from ..io.file_io import ImageMetadata
 from ..io.layer_io import DOCUMENT_FORMAT_VERSION, CanvasSpec, DocumentMetadata, PageSnapshot
 from ..io.psd_document_reader import PsdDocumentReader
+from ..io.psd_layer_effects import UsePsdMergedAppearance
 from .canvas_service_simple import SimpleCanvasService
 from .document_snapshot_builder import DocumentSnapshotBuilder
 from .psd_import_command import PsdImportCommand
@@ -69,6 +70,7 @@ def _prepare_raster(
 def _prepare_psd(owner: Any, live: SimpleCanvasService, path: Path) -> SimpleCanvasService:
     from psd_tools import PSDImage  # noqa: PLC0415
 
+    owner._file_io._preflight_photoshop(path)
     psd = PSDImage.open(path)
     try:
         data = PsdDocumentReader(owner._file_io._validate_import_image).read_opened(path, psd)
@@ -77,9 +79,38 @@ def _prepare_psd(owner: Any, live: SimpleCanvasService, path: Path) -> SimpleCan
         command = PsdImportCommand(data)
         if not command.layers:
             raise ValueError("The PSD has no layer hierarchy")
+    except UsePsdMergedAppearance as exc:
+        if not psd.has_preview():
+            raise
+        owner._logger.warning("Opened PSD using the stored composite: %s", exc)
+        return _prepare_raster(owner, live, owner._file_io._read_opened_psd(path, psd))
     except (ImportError, OSError, ValueError):
         return _prepare_raster(owner, live, owner._file_io._read_opened_psd(path, psd))
-    stage = _staging_canvas(live, data.width, data.height)
+    return _stage_layer_tree(live, command, data.width, data.height)
+
+
+def _prepare_clip(owner: Any, live: SimpleCanvasService, path: Path) -> SimpleCanvasService:
+    from .clip_comic_panel_import import build_clip_panel_layers  # noqa: PLC0415
+    from .clip_document_import import prepare_clip_import  # noqa: PLC0415
+
+    clip, command = prepare_clip_import(path, owner._file_io._validate_import_image)
+    data = clip.data
+    if not command.layers:
+        raise ValueError("The CLIP document has no readable layers")
+    size = data.width, data.height
+    command.layers = build_clip_panel_layers(data.layers, command.layers, size)
+    return _stage_layer_tree(live, command, *size, dpi=max(1, round(clip.dpi)))
+
+
+def _stage_layer_tree(
+    live: SimpleCanvasService,
+    command: PsdImportCommand,
+    width: int,
+    height: int,
+    *,
+    dpi: int | None = None,
+) -> SimpleCanvasService:
+    stage = _staging_canvas(live, width, height, dpi=dpi)
     stage.replace_layers(command.layers)
     stage.set_active_layer(command.created_ids[-1])
     return stage
@@ -100,7 +131,7 @@ def _validate_layer_images(stage: SimpleCanvasService) -> None:
 
 def _validate_snapshot_budget(stage: SimpleCanvasService) -> None:
     # SnapshotBuilder represents groups with a full-canvas blank image, even
-    # though the PSD hierarchy reader need not allocate group pixel buffers.
+    # though the hierarchy readers need not allocate group pixel buffers.
     pixels = 0
     for layer in stage._layer_tree().flatten_layers():
         pixels += (
@@ -112,7 +143,7 @@ def _validate_snapshot_budget(stage: SimpleCanvasService) -> None:
             if mask is not None:
                 pixels += mask.width() * mask.height()
         if pixels > PsdDocumentReader.MAX_PIXELS:
-            raise ValueError("Prepared PSD snapshot exceeds the import pixel budget")
+            raise ValueError("Prepared document snapshot exceeds the import pixel budget")
 
 
 def prepare_image_document(
@@ -124,11 +155,12 @@ def prepare_image_document(
         raise ValueError("Image document preparation requires a supported canvas")
     source = Path(path)
     identity = _source_identity(source)
-    stage = (
-        _prepare_psd(owner, live, source)
-        if layered
-        else _prepare_raster(owner, live, owner._file_io.read(source))
-    )
+    if not layered:
+        stage = _prepare_raster(owner, live, owner._file_io.read(source))
+    elif source.suffix.lower() == ".clip":
+        stage = _prepare_clip(owner, live, source)
+    else:
+        stage = _prepare_psd(owner, live, source)
     prepared = _finish_prepared_document(stage, source, check_budget=layered)
     if _source_identity(source) != identity:
         raise ValueError("The source image changed while it was being prepared")

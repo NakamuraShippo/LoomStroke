@@ -38,6 +38,8 @@ from __future__ import annotations
 import re
 import zipfile
 
+from .bounded_zip import read_zip_member, read_zip_prefix, validate_zip_entry
+
 MANIFEST_MEMBER = "manifest.json"
 
 # Legacy flat limit, kept for every non-image member.
@@ -115,7 +117,8 @@ class LstrokeArchiveMemberPolicy:
     ) -> None:
         """Raise ``ValueError`` when ``info`` violates the compression policy."""
 
-        if info.compress_size <= 0:
+        validate_zip_entry(info)
+        if info.compress_size == 0:
             return
         ratio = info.file_size / info.compress_size
         if ratio <= DEFAULT_MAX_COMPRESSION_RATIO:
@@ -155,8 +158,7 @@ class LstrokeArchiveMemberPolicy:
                 f"{reject_prefix} and its encoded size ({info.file_size:,} bytes) exceeds "
                 f"the layer image limit ({self._max_image_bytes:,} bytes)"
             )
-        with archive.open(info, "r") as handle:
-            header = handle.read(_PNG_HEADER_PROBE_BYTES)
+        header = read_zip_prefix(archive, info, _PNG_HEADER_PROBE_BYTES)
         try:
             width, height = png_dimensions_from_header(header, safe_name)
         except ValueError as exc:
@@ -194,21 +196,11 @@ class LstrokeArchiveMemberPolicy:
 
     @staticmethod
     def read_manifest_bounded(archive: zipfile.ZipFile) -> bytes:
-        """Read manifest.json without materializing more than the cap.
-
-        ``ZipInfo.file_size`` is validated first, then the stream read is
-        bounded to cap + 1 bytes so even a lying local header cannot force
-        a larger allocation.  Raises ``KeyError`` when the member is absent
-        (callers keep their existing missing-manifest handling).
-        """
+        """Read manifest.json with its header and stream limits enforced."""
 
         info = archive.getinfo(MANIFEST_MEMBER)
         LstrokeArchiveMemberPolicy.validate_manifest_info(info)
-        with archive.open(info, "r") as handle:
-            data = handle.read(MAX_MANIFEST_BYTES + 1)
-        if len(data) > MAX_MANIFEST_BYTES:
-            raise ValueError(f"manifest.json stream exceeds limit ({MAX_MANIFEST_BYTES:,} bytes)")
-        return data
+        return read_zip_member(archive, info, max_bytes=MAX_MANIFEST_BYTES)
 
 
 __all__ = (

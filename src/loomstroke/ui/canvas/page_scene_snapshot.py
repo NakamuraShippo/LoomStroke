@@ -33,11 +33,22 @@ from .render_scene import RenderLayerSnapshot, RenderSceneSnapshot
 __all__ = [
     "array_to_qimage",
     "flatten_render_layers",
+    "has_native_cmyk_layers",
     "page_background",
     "page_dimensions",
     "render_layer_from_snapshot",
     "scene_from_page",
 ]
+
+
+def has_native_cmyk_layers(page: Any) -> bool:
+    pending = list(getattr(page, "layers", ()))
+    while pending:
+        layer = pending.pop()
+        if getattr(layer, "native_cmyk", None) is not None:
+            return True
+        pending.extend(getattr(layer, "children", ()))
+    return False
 
 
 def array_to_qimage(data: np.ndarray) -> QImage:

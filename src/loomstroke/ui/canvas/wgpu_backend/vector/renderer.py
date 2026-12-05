@@ -38,6 +38,7 @@ from loomstroke.core.vector_render_models import (
     VectorRenderLayerSnapshot,
 )
 from loomstroke.ui.canvas.wgpu_backend.types import WgpuRenderTargetHandle
+from loomstroke.ui.canvas.wgpu_backend.vector.frame_resources import VectorFrameResources
 from loomstroke.ui.canvas.wgpu_backend.vector.glyph_atlas import PAGE_SIZE, GlyphAtlasManager
 from loomstroke.ui.canvas.wgpu_backend.vector.stroke import tessellate_stroke
 from loomstroke.ui.canvas.wgpu_backend.vector.tessellator import (
@@ -63,8 +64,8 @@ struct TransformUniform {
 };
 
 @group(0) @binding(0) var<uniform> frame: FrameUniform;
-@group(0) @binding(1) var<uniform> material: MaterialUniform;
-@group(0) @binding(2) var<uniform> layer_transform: TransformUniform;
+@group(1) @binding(1) var<uniform> material: MaterialUniform;
+@group(1) @binding(2) var<uniform> layer_transform: TransformUniform;
 
 @vertex
 fn vs_main(@location(0) position: vec2<f32>) -> @builtin(position) vec4<f32> {
@@ -102,10 +103,10 @@ struct TransformUniform {
 };
 
 @group(0) @binding(0) var<uniform> frame: FrameUniform;
-@group(0) @binding(1) var<uniform> material: MaterialUniform;
-@group(0) @binding(2) var<uniform> layer_transform: TransformUniform;
-@group(0) @binding(3) var glyph_sampler: sampler;
-@group(0) @binding(4) var glyph_atlas: texture_2d<f32>;
+@group(1) @binding(1) var<uniform> material: MaterialUniform;
+@group(1) @binding(2) var<uniform> layer_transform: TransformUniform;
+@group(1) @binding(3) var glyph_sampler: sampler;
+@group(1) @binding(4) var glyph_atlas: texture_2d<f32>;
 
 struct VertexOut {
     @builtin(position) position: vec4<f32>,
@@ -140,7 +141,6 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
 }
 """
 
-_FRAME_UNIFORM_BYTES = 16
 _MATERIAL_UNIFORM_BYTES = 16
 _TRANSFORM_UNIFORM_BYTES = 32
 _VERTEX_STRIDE_BYTES = 8
@@ -238,9 +238,7 @@ class WgpuVectorRenderer:
         self._glyph_sampler: Any | None = None
         self._glyph_atlas: GlyphAtlasManager | None = None
         self._screen_space: _ScreenSpaceResources | None = None
-        self._layer_msaa: tuple[int, int, Any, Any] | None = None  # (w, h, texture, view)
-        self._frame_buffer: Any | None = None
-        self._frame_size: tuple[float, float] | None = None
+        self._frames = VectorFrameResources(bundle, _SCREEN_SPACE_SAMPLES)
         self._geometry: dict[tuple[str, str], _GeometryEntry] = {}
         self._materials: dict[tuple[str, str], _MaterialEntry] = {}
         self._layer_transforms: dict[str, _LayerTransformEntry] = {}
@@ -305,15 +303,18 @@ class WgpuVectorRenderer:
         draw_items = self._collect_draw_items(payload, layer_id, transform_buffer, warnings, lod)
         self._prune_layer_objects(layer_id, set(obj.object_id for obj in payload.objects))
 
-        self._write_frame_uniform(width, height)
         self._destroy_layer_target(layer_id)
         target = create_target(int(width), int(height))
         try:
-            # 4x MSAA into a shared scratch texture, resolved into the layer
-            # target (spec §9.6) so edges match the antialiased QPainter path.
-            msaa_view = self._layer_msaa_view(int(width), int(height))
+            # One 4x MSAA scratch per extent until the encoder submits.
+            msaa_view = self._frames.msaa_view(int(width), int(height))
             self._draw_items_pass(
-                encoder, msaa_view, target.view, _SCREEN_SPACE_SAMPLES, draw_items
+                encoder,
+                msaa_view,
+                target.view,
+                _SCREEN_SPACE_SAMPLES,
+                draw_items,
+                frame_group=self._frames.bind_group(int(width), int(height)),
             )
         except Exception:
             self._destroy_target_handle(target)
@@ -371,13 +372,13 @@ class WgpuVectorRenderer:
         draw_items = self._collect_draw_items(
             payload, layer_id, transform_buffer, warnings, lod_bucket
         )
-        self._write_frame_uniform(width, height)
         self._draw_items_pass(
             encoder,
             resources.msaa_view,
             resources.resolve_target.view,
             _SCREEN_SPACE_SAMPLES,
             draw_items,
+            frame_group=self._frames.bind_group(int(width), int(height)),
         )
         self._counters["vector_screen_space_renders"] += 1
         resources.key = render_key
@@ -404,7 +405,11 @@ class WgpuVectorRenderer:
                 if fill is not None:
                     material = self._material_for_object(obj, "fill", layer_id, transform_buffer)
                     draw_items.append(_DrawItem("fill", fill, material.bind_group))
-            stroke = self._geometry_for_object(obj, "stroke", warnings, lod_bucket)
+            stroke = (
+                self._geometry_for_object(obj, "stroke", warnings, lod_bucket)
+                if obj.style.stroke_visible
+                else None
+            )
             if stroke is not None:
                 material = self._material_for_object(obj, "stroke", layer_id, transform_buffer)
                 draw_items.append(_DrawItem("fill", stroke, material.bind_group))
@@ -417,6 +422,8 @@ class WgpuVectorRenderer:
         resolve_view: Any | None,
         samples: int,
         draw_items: list[_DrawItem],
+        *,
+        frame_group: Any,
     ) -> None:
         render_pass = encoder.begin_render_pass(
             color_attachments=[
@@ -433,6 +440,7 @@ class WgpuVectorRenderer:
                 }
             ]
         )
+        render_pass.set_bind_group(0, frame_group)
         current_pipeline: str | None = None
         for item in draw_items:
             if item.pipeline != current_pipeline:
@@ -441,7 +449,7 @@ class WgpuVectorRenderer:
                 else:
                     render_pass.set_pipeline(self._render_pipeline(samples))
                 current_pipeline = item.pipeline
-            render_pass.set_bind_group(0, item.bind_group, [], 0, 999999)
+            render_pass.set_bind_group(1, item.bind_group, [], 0, 999999)
             render_pass.set_vertex_buffer(0, item.geometry.vertex_buffer)
             render_pass.set_index_buffer(item.geometry.index_buffer, self._wgpu.IndexFormat.uint32)
             render_pass.draw_indexed(item.geometry.index_count, 1, 0, 0, 0)
@@ -484,34 +492,6 @@ class WgpuVectorRenderer:
         self._screen_space = resources
         return resources
 
-    def _layer_msaa_view(self, width: int, height: int) -> Any:
-        """Shared 4x MSAA scratch texture for layer target renders.
-
-        Layer passes run sequentially inside one encoder, so a single
-        canvas-sized scratch texture serves every layer in the frame.
-        """
-
-        existing = self._layer_msaa
-        if existing is not None and existing[0] == width and existing[1] == height:
-            return existing[3]
-        self._destroy_layer_msaa()
-        texture = self._device.create_texture(
-            size=(width, height, 1),
-            sample_count=_SCREEN_SPACE_SAMPLES,
-            usage=self._wgpu.TextureUsage.RENDER_ATTACHMENT,
-            format=self._wgpu.TextureFormat.rgba8unorm,
-        )
-        view = texture.create_view()
-        self._layer_msaa = (width, height, texture, view)
-        return view
-
-    def _destroy_layer_msaa(self) -> None:
-        existing = self._layer_msaa
-        if existing is None:
-            return
-        self._layer_msaa = None
-        self._destroy_buffer(existing[2])
-
     def _destroy_screen_space(self) -> None:
         resources = self._screen_space
         if resources is None:
@@ -531,6 +511,10 @@ class WgpuVectorRenderer:
             for object_id in self._layer_object_ids.pop(layer_id, set()):
                 self._destroy_object_resources(object_id)
 
+    def finish_frame(self) -> None:
+        """Retire unused extents after submission or abandonment of the encoder."""
+        self._frames.finish_frame()
+
     def release(self) -> None:
         for layer_id in list(self._layer_targets):
             self._destroy_layer_target(layer_id)
@@ -541,14 +525,10 @@ class WgpuVectorRenderer:
         self._materials.clear()
         self._layer_object_ids.clear()
         self._destroy_screen_space()
-        self._destroy_layer_msaa()
+        self._frames.release()
         if self._glyph_atlas is not None:
             self._glyph_atlas.release()
             self._glyph_atlas = None
-        if self._frame_buffer is not None:
-            self._destroy_buffer(self._frame_buffer)
-            self._frame_buffer = None
-        self._frame_size = None
         self._pipelines.clear()
         self._glyph_pipelines.clear()
         self._bind_group_layout = None
@@ -685,14 +665,6 @@ class WgpuVectorRenderer:
         bind_group = self._device.create_bind_group(
             layout=self._bind_group_layout_handle(),
             entries=[
-                {
-                    "binding": 0,
-                    "resource": {
-                        "buffer": self._frame_buffer_handle(),
-                        "offset": 0,
-                        "size": _FRAME_UNIFORM_BYTES,
-                    },
-                },
                 {
                     "binding": 1,
                     "resource": {
@@ -877,14 +849,6 @@ class WgpuVectorRenderer:
             layout=self._glyph_bind_group_layout_handle(),
             entries=[
                 {
-                    "binding": 0,
-                    "resource": {
-                        "buffer": self._frame_buffer_handle(),
-                        "offset": 0,
-                        "size": _FRAME_UNIFORM_BYTES,
-                    },
-                },
-                {
                     "binding": 1,
                     "resource": {
                         "buffer": buffer,
@@ -931,11 +895,6 @@ class WgpuVectorRenderer:
             self._glyph_bind_group_layout = self._device.create_bind_group_layout(
                 entries=[
                     {
-                        "binding": 0,
-                        "visibility": self._wgpu.ShaderStage.VERTEX,
-                        "buffer": {"type": self._wgpu.BufferBindingType.uniform},
-                    },
-                    {
                         "binding": 1,
                         "visibility": self._wgpu.ShaderStage.FRAGMENT,
                         "buffer": {"type": self._wgpu.BufferBindingType.uniform},
@@ -968,7 +927,7 @@ class WgpuVectorRenderer:
             return existing
         module = self._device.create_shader_module(code=_VECTOR_GLYPH_WGSL)
         layout = self._device.create_pipeline_layout(
-            bind_group_layouts=[self._glyph_bind_group_layout_handle()]
+            bind_group_layouts=[self._frames.layout(), self._glyph_bind_group_layout_handle()]
         )
         blend_component = {
             "src_factor": self._wgpu.BlendFactor.one,
@@ -1048,32 +1007,10 @@ class WgpuVectorRenderer:
             entry.transform = transform
         return entry.buffer
 
-    def _write_frame_uniform(self, width: int, height: int) -> None:
-        size = (float(max(1, width)), float(max(1, height)))
-        if self._frame_size == size and self._frame_buffer is not None:
-            return
-        buffer = self._frame_buffer_handle()
-        self._queue.write_buffer(buffer, 0, struct.pack("<4f", size[0], size[1], 0.0, 0.0))
-        self._frame_size = size
-
-    def _frame_buffer_handle(self) -> Any:
-        if self._frame_buffer is None:
-            self._frame_buffer = self._device.create_buffer(
-                size=_FRAME_UNIFORM_BYTES,
-                usage=self._wgpu.BufferUsage.UNIFORM | self._wgpu.BufferUsage.COPY_DST,
-            )
-            self._frame_size = None
-        return self._frame_buffer
-
     def _bind_group_layout_handle(self) -> Any:
         if self._bind_group_layout is None:
             self._bind_group_layout = self._device.create_bind_group_layout(
                 entries=[
-                    {
-                        "binding": 0,
-                        "visibility": self._wgpu.ShaderStage.VERTEX,
-                        "buffer": {"type": self._wgpu.BufferBindingType.uniform},
-                    },
                     {
                         "binding": 1,
                         "visibility": self._wgpu.ShaderStage.FRAGMENT,
@@ -1094,7 +1031,7 @@ class WgpuVectorRenderer:
             return existing
         module = self._device.create_shader_module(code=_VECTOR_FILL_WGSL)
         layout = self._device.create_pipeline_layout(
-            bind_group_layouts=[self._bind_group_layout_handle()]
+            bind_group_layouts=[self._frames.layout(), self._bind_group_layout_handle()]
         )
         blend_component = {
             "src_factor": self._wgpu.BlendFactor.one,

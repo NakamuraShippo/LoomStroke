@@ -28,6 +28,8 @@ except Exception:
 from packaging import version
 from packaging.specifiers import SpecifierSet
 
+from .package_files import package_files, require_package_entry
+
 logger = logging.getLogger(__name__)
 
 
@@ -210,12 +212,14 @@ class PluginValidator:
         """
         # Check manifest exists
         manifest_path = plugin_path / "plugin.toml"
-        if not manifest_path.exists():
-            return ValidationResult.INVALID_MANIFEST, "Missing plugin.toml"
-
-        # Parse manifest
         try:
+            require_package_entry(plugin_path, directory=True)
+            require_package_entry(manifest_path, directory=False)
             manifest = PluginManifest.from_toml(manifest_path)
+        except FileNotFoundError:
+            return ValidationResult.INVALID_MANIFEST, "Missing plugin.toml"
+        except OSError as e:
+            return ValidationResult.INVALID_MANIFEST, str(e)
         except ValueError as e:
             return ValidationResult.INVALID_MANIFEST, str(e)
 
@@ -233,7 +237,7 @@ class PluginValidator:
         if require_signature and not manifest.signature:
             return ValidationResult.SIGNATURE_INVALID, "External plugin requires signature"
 
-        if check_signature and manifest.signature:
+        if (check_signature or require_signature) and manifest.signature:
             result, msg = self.verify_signature(plugin_path, manifest)
             if result != ValidationResult.VALID:
                 return result, msg
@@ -441,13 +445,16 @@ class PluginValidator:
         except Exception as exc:
             return ValidationResult.SIGNATURE_INVALID, f"Invalid trusted key material: {exc}"
 
-        payload = self._signature_payload(plugin_path)
         if algorithm != "ed25519":
             return (
                 ValidationResult.SIGNATURE_INVALID,
                 f"Unsupported signature algorithm: {algorithm}",
             )
 
+        try:
+            payload = self._signature_payload(plugin_path)
+        except (OSError, ValueError) as exc:
+            return ValidationResult.SIGNATURE_INVALID, str(exc)
         try:
             public_key.verify(signature, payload)
         except Exception as exc:
@@ -542,21 +549,10 @@ class PluginValidator:
         plugin_signature_key_policy_2026-02-16.md).
         """
         payload = bytearray(b"loomstroke-plugin-signature-v1\n")
-        files: list[Path] = []
-
-        for entry in plugin_path.rglob("*"):
-            if not entry.is_file():
-                continue
-            if entry.is_symlink():
-                continue
-            rel = entry.relative_to(plugin_path)
-            if any(part in {"__pycache__", ".git", ".svn", ".hg"} for part in rel.parts):
-                continue
-            if entry.suffix in {".pyc", ".pyo"}:
-                continue
-            files.append(entry)
-
-        for entry in sorted(files, key=lambda path: path.relative_to(plugin_path).as_posix()):
+        files = sorted(
+            package_files(plugin_path), key=lambda path: path.relative_to(plugin_path).as_posix()
+        )
+        for entry in files:
             rel = entry.relative_to(plugin_path).as_posix()
             rel_bytes = rel.encode("utf-8")
             content = PluginValidator._canonical_file_bytes(entry, rel)
@@ -694,8 +690,8 @@ class PluginValidator:
         hasher = hashlib.sha256()
 
         # Hash all Python files in plugin
-        for py_file in sorted(plugin_path.rglob("*.py")):
-            if "__pycache__" not in str(py_file):
+        for py_file in sorted(package_files(plugin_path)):
+            if py_file.suffix == ".py":
                 with open(py_file, "rb") as f:
                     hasher.update(f.read())
 

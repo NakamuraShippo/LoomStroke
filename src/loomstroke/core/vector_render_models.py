@@ -105,6 +105,7 @@ class VectorStyleSnapshot:
     cap: str = "butt"
     miter_limit: float = 4.0
     dash: tuple[float, ...] = ()
+    stroke_visible: bool = True
 
     @property
     def stroke_geometry_signature(self) -> int:

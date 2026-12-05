@@ -4,6 +4,42 @@
     <context>
     <name>MainWindow</name>
     <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>현재 SVG 내보내기에는 그룹, 레이어 배치, 활성화된 마스크, 클리핑 마스크, 지원되지 않는 혼합 모드 및 실시간 필터가 포함되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke 프로젝트 (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>다른 이름으로 저장...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>선택 영역 반전</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>원래 AI 효과 레이어가 현재 페이지에 없습니다.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>원래 AI 효과 사전 설정이 더 이상 이 기록 항목과 일치하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>AI 효과 레이어의 생성이 끝난 뒤 설정을 복원하세요.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>AI 효과 설정을 복원할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>AI 효과의 입력 레이어 하나를 현재 페이지에서 찾을 수 없습니다.</translation>
+    </message>
+    <message>
         <source>New Document Failed</source>
         <translation>새 문서 생성 실패</translation>
     </message>
@@ -1105,6 +1141,10 @@
     <message>
         <source>ガイド表示/非表示</source>
         <translation>가이드 표시/숨기기</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>스마트 오브젝트 내용 바꾸기</translation>
     </message>
 </context>
     <context>
@@ -3187,6 +3227,126 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
     <context>
         <name>BasicSelectionRectTool</name>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>깊이 래핑</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>깊이 영역으로 자르기</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>패턴 반복</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>깊이 강도</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>원근감</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>깊이 래핑에는 정수 좌표에 배치되고 회전이나 크기 조정이 없는 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>깊이 래핑을 사용하기 전에 높이 참조 레이어를 설정하세요.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>깊이 표면</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>깊이 페인트 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>깊이 표면에 연동</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>깊이 소스에 연동된 페인트 레이어를 만들었습니다.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>레이어를 깊이 표면에 연동했습니다.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>깊이 표면과의 연동을 해제했습니다.</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>깊이 원본 설정</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>활성 레이어를 깊이 원본으로 설정했습니다.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>깊이 원본으로 사용할 레이어를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>현재 페이지에 높이 레이어가 없습니다.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>높이 레이어는 래스터 레이어여야 합니다.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>높이 레이어는 회전이나 크기 조절 없이 정수 픽셀 좌표에 배치해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>높이 원본으로 다른 레이어를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>케이지 변형</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>케이지 변형을 사용하려면 회전이나 크기 조절 없이 정수 좌표에 배치한 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>케이지의 변이 서로 교차하거나 길이가 0이 되면 안 됩니다.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>케이지가 원래 사각형 밖의 픽셀을 읽거나 선택 영역의 일부를 접거나 압축합니다.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>리본 변형</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>리본 축 90° 회전</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>띠를 고리로 감기</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>고리를 띠로 펼치기</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>리본 및 극좌표 변형에는 정수 좌표에 배치되고 회전이나 크기 조정을 하지 않은 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>리본이 접히거나 서로 겹칩니다.</translation>
+    </message>
         <message>
             <source>Unable to apply selection.</source>
             <translation>선택 영역을 적용할 수 없습니다.</translation>
@@ -3326,6 +3486,110 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Transform Y</source>
         <translation>변형 Y</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>모드를 변경하기 전에 현재 변형을 적용하세요.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>레이어 전체를 변형하기 전에 선택을 해제하세요.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>왜곡</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>자유 변형</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>레이어 왜곡</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>레이어 자유 변형</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>픽셀 유동화 브러시로 레이어 변형</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>레이어 메시 변형</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>레이어 원근 변형</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>레이어 기울이기</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>픽셀 유동화 브러시</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>팽창</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>수축</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>밀기</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>왼쪽으로 밀기</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>픽셀 유동화 브러시 크기</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>픽셀 유동화 강도</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>왼쪽으로 소용돌이</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>오른쪽으로 소용돌이</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>메시 분할 수</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>메시 변형</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>원근</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>기울이기</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>이 변형에는 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>이 변형에는 RGB 래스터 선택 영역이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>레이어 변형</translation>
     </message>
 </context>
     <context>
@@ -3996,6 +4260,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Stochastic</source>
         <translation>확률적</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>적응형 어둡게</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>적응형 밝게</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>블렌드 모드</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>하이패스</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>주변 샘플링 반경</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>주변 보정 강도</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>곱하기</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>스크린</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>소프트 라이트</translation>
     </message>
 </context>
 
@@ -5319,6 +5619,38 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Ungroup</source>
         <translation>그룹 해제</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>{extension}(으)로 끝나는 파일 이름을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>스마트 오브젝트의 내용을 내보낼 수 없습니다. 쓰기 가능한 위치를 선택하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>스마트 오브젝트의 내용을 바꿀 수 없습니다. 원본과 캔버스 크기가 같은 지원되는 PSD 또는 PSB 파일을 선택하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop에서 스마트 오브젝트의 미리 보기를 업데이트할 수 없습니다. Photoshop을 사용할 수 있는지 확인하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>스마트 오브젝트 내용 내보내기…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop 문서 (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>스마트 오브젝트 내용 바꾸기…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>대화 상자가 열려 있는 동안 스마트 오브젝트가 변경되었습니다. 다시 선택하고 시도하세요.</translation>
+    </message>
 </context>
 <context>
     <name>ToolPropertiesPanel</name>
@@ -6283,6 +6615,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Stochastic</source>
         <translation>확률적</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>적응형 어둡게</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>적응형 밝게</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>블렌드 모드</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>하이패스</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>주변 샘플링 반경</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>주변 보정 강도</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>곱하기</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>스크린</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>소프트 라이트</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -6297,6 +6665,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>채우기 레이어를 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>채우기 레이어를 업데이트할 수 없습니다.</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>가우시안 블러</translation>
@@ -6765,6 +7141,18 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>disabled</source>
         <translation>비활성화</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>적응형 어둡게</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>적응형 밝게</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>하이패스</translation>
+    </message>
 </context>
 <context>
     <name>EffectPanelPlugin</name>
@@ -7152,6 +7540,38 @@ Drag onto the canvas to place</source>
 </context>
 <context>
     <name>RecoveryDialog</name>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>중단된 저장</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>이 문서의 저장이 중단되면서 남았을 수 있는 파일을 찾았습니다.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>나중에</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>저장 중에 남은 파일 '{file_name}'을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>저장 중에 남은 파일 '{file_name}'을 확인할 수 없어 그대로 두었습니다.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>'{file_name}'의 복사본을 저장할 수 없어 저장 중에 남은 파일을 그대로 두었습니다.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>저장 중에 남은 파일 '{file_name}'을 삭제할 수 없습니다.</translation>
+    </message>
     <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — 복구</translation>
@@ -7680,6 +8100,14 @@ Select a file to recover.</source>
     <message>
         <source>Tip</source>
         <translation>팁</translation>
+    </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>펜 도구</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>필압을 지원하는 펜 도구</translation>
     </message>
 </context>
 <context>
@@ -8516,8 +8944,8 @@ GPU 콤플리터 초기화에 실패했습니다. 그래픽 드라이버를 업�
         <translation>작업이 진행 중입니다. 노드를 다시 로드하기 전에 기다려 주세요.</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>레이어 생성 또는 변경 전에 값을 적용하세요. 적용되는 것은 발행된 파라미터만입니다.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>생성할 때 공개된 매개변수가 자동으로 적용됩니다. 노드 편집 내용을 이 레이어에 저장하려면 ‘값 적용’을 사용하세요.</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -12403,6 +12831,26 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB PDF/X 페이지에는 RGB ICC 프로파일이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>선택한 ICC 프로파일로 이 페이지를 변환할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16비트 CMYK 출력에는 문서의 ICC 프로파일이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>일부 채우기 레이어에 표시되는 CMYK 픽셀이 없습니다. 계속 내보내시겠습니까?
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>PDF/X-1a 후보(수동 검증 필요)</translation>
     </message>
@@ -14822,6 +15270,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name}이(가) 이미 존재하며 대체됩니다. 계속하시겠습니까?</translation>
+    </message>
+    <message>
         <source>Canvas composite is not available.</source>
         <translation>캔버스 복합은 사용할 수 없습니다.</translation>
     </message>
@@ -14992,8 +15444,12 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>SVG로 내보낼 수 있는 벡터 개체가 없습니다.</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>현재 SVG 내보내기에는 그룹, 레이어 배치, 활성화된 마스크, 지원되지 않는 혼합 모드 및 실시간 필터가 포함되지 않습니다.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>현재 SVG 내보내기에는 그룹, 레이어 배치, 활성화된 마스크, 클리핑 마스크, 지원되지 않는 혼합 모드 및 실시간 필터가 포함되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT 파일 (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15668,8 +16124,8 @@ Operation: {operation}
         <translation>값 적용</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>레이어 생성 또는 변경 전에 값을 적용하세요. 적용되는 것은 발행된 파라미터만입니다.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>생성할 때 공개된 매개변수가 자동으로 적용됩니다. 노드 편집 내용을 이 레이어에 저장하려면 ‘값 적용’을 사용하세요.</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -21433,7 +21889,290 @@ Do you want to save them?</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>{path}에 쓰기 실패</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>자동 저장에서 {name}을 복구했습니다. 저장하여 복구된 변경 사항을 유지하세요.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>바꾸기</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>다른 이름으로 저장</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>저장 실패</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>프로젝트 저장</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>이 자동 저장 이후 원본 파일이 변경되었을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name}이(가) 이미 존재하며 대체됩니다. 계속하시겠습니까?</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16비트 CMYK 출력에는 문서의 ICC 프로파일이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB PDF/X 페이지에는 RGB ICC 프로파일이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>선택한 ICC 프로파일로 이 페이지를 변환할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>일부 채우기 레이어에 표시되는 CMYK 픽셀이 없습니다. 계속 내보내시겠습니까?
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>채우기 레이어를 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>채우기 레이어를 업데이트할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>중단된 저장</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>이 문서의 저장이 중단되면서 남았을 수 있는 파일을 찾았습니다.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>나중에</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>저장 중에 남은 파일 '{file_name}'을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>저장 중에 남은 파일 '{file_name}'을 확인할 수 없어 그대로 두었습니다.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>'{file_name}'의 복사본을 저장할 수 없어 저장 중에 남은 파일을 그대로 두었습니다.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>저장 중에 남은 파일 '{file_name}'을 삭제할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke 프로젝트 (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>이 자동 저장 이후 원본 파일이 변경되었을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (절약 모드)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>의상 참조</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>같은 의상 우선</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>정밀 참조 추가</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>투명 배경</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>깊이 래핑</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>깊이 영역으로 자르기</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>패턴 반복</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>깊이 강도</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>원근감</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>깊이 래핑에는 정수 좌표에 배치되고 회전이나 크기 조정이 없는 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>깊이 래핑을 사용하기 전에 높이 참조 레이어를 설정하세요.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>깊이 표면</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>깊이 페인트 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>깊이 표면에 연동</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>깊이 소스에 연동된 페인트 레이어를 만들었습니다.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>레이어를 깊이 표면에 연동했습니다.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>깊이 표면과의 연동을 해제했습니다.</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>선택 영역 반전</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>깊이 원본 설정</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>활성 레이어를 깊이 원본으로 설정했습니다.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>깊이 원본으로 사용할 레이어를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>현재 페이지에 높이 레이어가 없습니다.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>높이 레이어는 래스터 레이어여야 합니다.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>높이 레이어는 회전이나 크기 조절 없이 정수 픽셀 좌표에 배치해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>높이 원본으로 다른 레이어를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>케이지 변형</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>케이지 변형을 사용하려면 회전이나 크기 조절 없이 정수 좌표에 배치한 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>케이지의 변이 서로 교차하거나 길이가 0이 되면 안 됩니다.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>케이지가 원래 사각형 밖의 픽셀을 읽거나 선택 영역의 일부를 접거나 압축합니다.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>리본 변형</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>리본 축 90° 회전</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>띠를 고리로 감기</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>고리를 띠로 펼치기</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>리본 및 극좌표 변형에는 정수 좌표에 배치되고 회전이나 크기 조정을 하지 않은 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>리본이 접히거나 서로 겹칩니다.</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeur 실시간 포즈</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Cascadeur 연결 대기 중…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Cascadeur 포즈 수신 중</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeur 연결이 일시 중지되었습니다</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Cascadeur 포즈 수신기를 시작하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>데생 인형이 변경되었습니다. Cascadeur 미리보기를 다시 여세요.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>Cascadeur에서 캐릭터를 T 포즈로 맞춘 다음 LoomStroke Live Pose 명령을 실행하세요.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Cascadeur 포즈를 렌더링하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Cascadeur 포즈를 적용하지 못했습니다.</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>종이 종류</translation>
@@ -23135,8 +23874,8 @@ Operation: {operation}
         <translation>값 적용</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>레이어 생성 또는 변경 전에 값을 적용하세요. 적용되는 것은 발행된 파라미터만입니다.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>생성할 때 공개된 매개변수가 자동으로 적용됩니다. 노드 편집 내용을 이 레이어에 저장하려면 ‘값 적용’을 사용하세요.</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -37148,8 +37887,8 @@ Click to show as panel</source>
         <translation>추천에 사용할 태그 일부</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>현재 SVG 내보내기에는 그룹, 레이어 배치, 활성화된 마스크, 지원되지 않는 혼합 모드 및 실시간 필터가 포함되지 않습니다.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>현재 SVG 내보내기에는 그룹, 레이어 배치, 활성화된 마스크, 클리핑 마스크, 지원되지 않는 혼합 모드 및 실시간 필터가 포함되지 않습니다.</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -37274,6 +38013,338 @@ Click to show as panel</source>
     <message>
         <source>{count} items</source>
         <translation>{count} items</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>이 인형에서 깊이 맵을 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>이 인형에서 깊이 맵 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>이 창을 닫으면 마지막으로 받은 포즈가 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>적응형 어둡게</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>적응형 밝게</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>AI 효과의 입력 레이어 하나를 현재 페이지에서 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>아직 복원 작업을 준비 중입니다.</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>모드를 변경하기 전에 현재 변형을 적용하세요.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT 파일 (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>내용이 있는 래스터 또는 벡터 레이어를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>주변의 윤곽과 색을 획을 따라 이어서 복원</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>배치 레이어를 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>AI 효과 설정을 복원할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>레이어 전체를 변형하기 전에 선택을 해제하세요.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>왜곡</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>가장자리 혼합</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>지우개 종류</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>자유 변형</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>하이패스</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>인페인트 펜</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>복원 브러시 크기 또는 샘플링 반경이 범위를 벗어났습니다.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>복원은 현재 RGB 래스터 레이어만 지원합니다.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>유효한 브러시 획을 그리세요.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>복원하려면 표시 중이며 잠겨 있지 않은 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>복원하려면 변형되지 않은 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>떡지우개</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>레이어 왜곡</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>레이어 자유 변형</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>픽셀 유동화 브러시로 레이어 변형</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>레이어 메시 변형</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>레이어 원근 변형</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>레이어 기울이기</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>픽셀 유동화 브러시</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>팽창</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>수축</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>밀기</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>왼쪽으로 밀기</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>픽셀 유동화 브러시 크기</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>픽셀 유동화 강도</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>왼쪽으로 소용돌이</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>오른쪽으로 소용돌이</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>주변 샘플링 반경</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>주변 보정 강도</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>메시 분할 수</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>메시 변형</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>이 레이어에 사용할 수 있는 벡터 윤곽이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>개체 수</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>개체 간격 (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>패스를 따라 개체 배치</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>패스를 따라 배치한 개체: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>선택한 구간에 개체가 모두 들어가지 않습니다. 개체 수나 간격을 줄이세요.</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>원근</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>개체 배치</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>재컨투어 매끄러움</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>패스 방향에 맞게 개체 회전</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>샘플링 반경</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>먼저 벡터 패스를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>기울이기</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>원본 레이어</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>쉽게 더러워지지 않음</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>문서가 변경되어 복원 결과를 버렸습니다.</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>지우개 스트로크를 완료하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>복원 결과를 적용하지 못했습니다. 원본 픽셀은 유지되었습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>이 영역을 복원하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>복원 획이 편집 가능한 영역과 겹치지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>복원 획이 래스터 레이어 바깥에 있습니다.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>원래 AI 효과 레이어가 현재 페이지에 없습니다.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>원래 AI 효과 사전 설정이 더 이상 이 기록 항목과 일치하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>이 변형에는 RGB 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>이 변형에는 RGB 래스터 선택 영역이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>레이어 변형</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>떡지우개를 사용하려면 대칭 복사를 끄세요.</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>떡지우개는 편집 가능한 RGB 래스터 레이어에서 사용하세요.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>AI 효과 레이어의 생성이 끝난 뒤 설정을 복원하세요.</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>{extension}(으)로 끝나는 파일 이름을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>스마트 오브젝트의 내용을 내보낼 수 없습니다. 쓰기 가능한 위치를 선택하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>스마트 오브젝트의 내용을 바꿀 수 없습니다. 원본과 캔버스 크기가 같은 지원되는 PSD 또는 PSB 파일을 선택하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop에서 스마트 오브젝트의 미리 보기를 업데이트할 수 없습니다. Photoshop을 사용할 수 있는지 확인하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>스마트 오브젝트 내용 내보내기…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop 문서 (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>스마트 오브젝트 내용 바꾸기…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>대화 상자가 열려 있는 동안 스마트 오브젝트가 변경되었습니다. 다시 선택하고 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>스마트 오브젝트 내용 바꾸기</translation>
     </message>
 </context>
 <context>
@@ -38009,6 +39080,42 @@ Click to show as panel</source>
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeur 실시간 포즈</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Cascadeur 연결 대기 중…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Cascadeur 포즈 수신 중</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeur 연결이 일시 중지되었습니다</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>Cascadeur 포즈 수신기를 시작하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>데생 인형이 변경되었습니다. Cascadeur 미리보기를 다시 여세요.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>Cascadeur에서 캐릭터를 T 포즈로 맞춘 다음 LoomStroke Live Pose 명령을 실행하세요.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>Cascadeur 포즈를 렌더링하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>Cascadeur 포즈를 적용하지 못했습니다.</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>이 모델에 다른 이름을 사용하세요.</translation>
     </message>
@@ -38500,6 +39607,18 @@ Click to show as panel</source>
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>이 인형에서 깊이 맵을 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>이 인형에서 깊이 맵 레이어 만들기</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>이 창을 닫으면 마지막으로 받은 포즈가 유지됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -38510,6 +39629,14 @@ Click to show as panel</source>
     <message>
         <source>Export OpenPose</source>
         <translation>OpenPose 내보내기</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>이 인형에서 깊이 맵을 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>깊이</translation>
     </message>
 </context>
 <context>
@@ -38588,6 +39715,10 @@ Click to show as panel</source>
     <message>
         <source>Delete selected pose preset?</source>
         <translation>선택한 포즈 프리셋을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>포즈 적용</translation>
     </message>
 </context>
 <context>
@@ -38701,6 +39832,26 @@ Click to show as panel</source>
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (절약 모드)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>의상 참조</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>같은 의상 우선</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>정밀 참조 추가</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>투명 배경</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;새 레이어&gt;</translation>
@@ -39236,6 +40387,190 @@ Click to show as panel</source>
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>페인트 도구를 사용하려면 대칭 복제를 끄세요.</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>아직 복원 작업을 준비 중입니다.</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>브러시</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>주변의 윤곽과 색을 획을 따라 이어서 복원</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>가장자리 혼합</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>인페인트 펜</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>복원 브러시 크기 또는 샘플링 반경이 범위를 벗어났습니다.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>복원은 현재 RGB 래스터 레이어만 지원합니다.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>유효한 브러시 획을 그리세요.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>복원하려면 표시 중이며 잠겨 있지 않은 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>복원하려면 변형되지 않은 래스터 레이어가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>샘플링 반경</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>크기</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>문서가 변경되어 복원 결과를 버렸습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>복원 결과를 적용하지 못했습니다. 원본 픽셀은 유지되었습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>이 영역을 복원하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>복원 획이 편집 가능한 영역과 겹치지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>복원 획이 래스터 레이어 바깥에 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>내용이 있는 래스터 또는 벡터 레이어를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>경계선</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>배치 레이어를 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>경로로부터의 거리 (픽셀)</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>경계선을 따라 시작과 끝 핸들을 드래그하세요.</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>종료 (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>이 레이어에 사용할 수 있는 벡터 윤곽이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>개체 수</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>개체 간격 (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>패스를 따라 개체 배치</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>패스를 따라 배치한 개체: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>선택한 구간에 개체가 모두 들어가지 않습니다. 개체 수나 간격을 줄이세요.</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>개체 배치</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>방향 반전</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>패스 방향에 맞게 개체 회전</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>먼저 벡터 패스를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>원본 레이어</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>시작 (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>시작과 끝 교환</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>AI 효과 레이어를 업데이트할 수 없습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>같은 의상 우선</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>정밀 참조 추가</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>없음</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>참조 강도</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>제거</translation>
     </message>
 </context>
 </TS>

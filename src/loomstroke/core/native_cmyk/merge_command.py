@@ -7,6 +7,7 @@ import numpy as np
 
 from loomstroke.core.command_types import Command
 from loomstroke.core.events import Events
+from loomstroke.core.layer_tree_service import LayerTreeQueryService, sync_active_markers
 
 from .color_transform import CmykColorTransform
 from .pixels import NativeCmykPixels
@@ -119,10 +120,8 @@ class NativeCmykMergeCommand(Command):
         ]
         canvas._layers = layers
         canvas._active_layer_id = active_id
-        canvas._active_index = next(
-            i for i, layer in enumerate(canvas._flatten_layers()) if layer.id == active_id
-        )
         canvas._invalidate_layer_cache()
+        sync_active_markers(canvas, LayerTreeQueryService(canvas))
         canvas._recompose()
         canvas._publish_layer_event(
             Events.LAYER_CHANGED, layer=canvas._get_active_layer(), change_type="merged"

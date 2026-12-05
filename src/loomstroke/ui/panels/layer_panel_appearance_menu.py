@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtWidgets import QMenu
+from PySide6.QtWidgets import QMenu, QMessageBox
 
 from loomstroke.core.appearance import AppearanceRegistry, FillSpec, LayerStyleStack
 from loomstroke.ui.appearance_service import AppearanceService
@@ -147,6 +147,10 @@ class LayerPanelAppearanceMenuBuilder:
             return None
         spec = FillSpec(service.new_fill_spec(kind_id, {}).fill_id, spec.kind, dict(spec.params))
         layer_id = service.add_fill_layer(spec)
+        if layer_id is None:
+            QMessageBox.warning(
+                self._panel, _ts("Fill Layer"), _ts("The fill layer could not be created.")
+            )
         self._refresh_panel()
         return layer_id
 
@@ -159,6 +163,10 @@ class LayerPanelAppearanceMenuBuilder:
         if spec is None:
             return False
         ok = service.update_fill(layer_id, spec)
+        if not ok:
+            QMessageBox.warning(
+                self._panel, _ts("Edit Fill"), _ts("The fill layer could not be updated.")
+            )
         self._refresh_panel()
         return ok
 

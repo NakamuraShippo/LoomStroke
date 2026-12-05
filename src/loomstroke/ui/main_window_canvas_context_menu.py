@@ -237,6 +237,13 @@ class MainWindowCanvasContextMenuCoordinator:
                 "order": 70,
             },
             {
+                "label": "Invert Selection",
+                "handler": window._on_select_invert,
+                "enabled": self.has_raster_selection,
+                "group": "edit",
+                "order": 75,
+            },
+            {
                 "action_id": "view.zoom_in",
                 "label": "Zoom &In",
                 "handler": window._on_zoom_in,
@@ -293,7 +300,8 @@ class MainWindowCanvasContextMenuCoordinator:
         ]
         for entry in defaults:
             action_id = entry.get("action_id")
-            if isinstance(action_id, str) and action_id in window._canvas_context_entries:
+            key = action_id or entry.get("label")
+            if key in window._canvas_context_entries:
                 continue
             window.register_canvas_context_action(
                 action_id if isinstance(action_id, str) else None,
@@ -306,6 +314,11 @@ class MainWindowCanvasContextMenuCoordinator:
                 order=entry.get("order", 100),
                 enabled=entry.get("enabled"),
             )
+
+    def has_raster_selection(self) -> bool:
+        host = getattr(self._window, "_host_api", None)
+        canvas = getattr(host, "canvas", None)
+        return canvas is not None and canvas.get_selection() is not None
 
     def on_requested(self, payload: Any) -> None:
         pages = getattr(getattr(self._window, "_host_api", None), "pages", None)

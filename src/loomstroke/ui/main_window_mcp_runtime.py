@@ -137,7 +137,13 @@ class MainWindowMcpRuntimeCoordinator:
         return self._controller().endpoint_info()
 
     def refresh_session_token(self) -> LiveMcpEndpointInfo:
-        return self._controller().rotate_session_token()
+        controller = self._controller()
+        try:
+            return controller.rotate_session_token()
+        except McpStructuredError as exc:
+            title = QCoreApplication.translate("MainWindowMcpRuntime", "LoomStroke MCP")
+            QMessageBox.warning(self._window, title, exc.message)
+            return controller.endpoint_info()
 
     def _controller(self) -> LiveMcpRuntimeController:
         controller = getattr(self._window, "_mcp_runtime_controller", None)

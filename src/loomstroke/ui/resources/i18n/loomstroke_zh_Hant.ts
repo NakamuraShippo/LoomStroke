@@ -4,6 +4,42 @@
     <context>
     <name>MainWindow</name>
     <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>目前 SVG 匯出會省略群組、圖層位置、啟用的遮罩、剪裁遮罩、不支援的混合模式及即時濾鏡。</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke 專案 (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>另存新檔...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>反轉選取範圍</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>原來的 AI 效果圖層不在目前頁面。</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>原來的 AI 效果預設已與這筆歷史記錄不符。</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>請等 AI 效果圖層完成生成後再還原設定。</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>無法還原 AI 效果設定。</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>目前頁面有一個 AI 效果輸入圖層無法使用。</translation>
+    </message>
+    <message>
         <source>New Document Failed</source>
         <translation>創建文檔失敗</translation>
     </message>
@@ -1105,6 +1141,10 @@
     <message>
         <source>ガイド表示/非表示</source>
         <translation>顯示/隱藏參考線</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>取代智慧型物件內容</translation>
     </message>
 </context>
     <context>
@@ -3187,6 +3227,126 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
     <context>
         <name>BasicSelectionRectTool</name>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>深度包覆</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>裁切至深度區域</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>拼貼圖案</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>立體強度</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>遠近透視</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>深度包覆需要位於整數座標且未旋轉或縮放的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>使用深度包覆前請先設定高度參考圖層。</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>深度表面</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>建立深度繪製圖層</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>連動深度表面繪製</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>已建立並關聯至深度參考圖層的繪製圖層。</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>圖層已關聯至深度表面進行繪製。</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>已取消圖層與深度表面的關聯。</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>設定深度來源</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>已將作用中的圖層設定為深度來源。</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>請選擇要用作深度來源的圖層。</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>高度圖層不在目前頁面。</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>高度圖層必須是點陣圖層。</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>高度圖層必須位於整數像素座標，且未經旋轉或縮放。</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>請選擇其他圖層作為高度來源。</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>籠形變形</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>籠形變形需要位於整數座標且未經旋轉或縮放的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>籠形邊緣不得交叉或塌縮。</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>籠形從原始矩形外取樣，或使部分選取範圍翻轉或壓縮。</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>帶狀變形</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>將帶狀軸旋轉 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>將長條捲成圓環</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>將圓環展開為長條</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>帶狀變形和極座標變形需要位於整數座標、未旋轉且未縮放的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>長條發生折疊或自身重疊。</translation>
+    </message>
         <message>
             <source>Unable to apply selection.</source>
             <translation>無法應用選區。</translation>
@@ -3326,6 +3486,110 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Transform Y</source>
         <translation>變形 Y</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>切換模式前請先應用當前變形。</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>變形整個圖層前請先取消選區。</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>扭曲</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>自由變形</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>扭曲圖層</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>自由變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>用液化筆刷變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>網格變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>透視變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>斜切圖層</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>液化筆刷</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>膨脹</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>收縮</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>推移</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>向左推移</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>液化筆刷大小</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>液化強度</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>向左旋轉</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>向右旋轉</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>網格分割數</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>網格變形</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>透視</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>斜切</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>此變形需要 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>此變形需要 RGB 點陣選區。</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>變形圖層</translation>
     </message>
 </context>
     <context>
@@ -3996,6 +4260,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Stochastic</source>
         <translation>隨機生成</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>自適應暗部</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>自適應提亮</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>混合模式</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>高反差保留</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>局部取樣半徑</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>局部校正強度</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>色彩增值</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>濾色</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>柔光</translation>
     </message>
 </context>
 
@@ -5319,6 +5619,38 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Ungroup</source>
         <translation>解組</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>請選擇以 {extension} 結尾的檔案名稱。</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>無法匯出智慧型物件內容。請選擇可寫入的位置後再試一次。</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>無法取代智慧型物件內容。請選擇支援的 PSD 或 PSB 檔案，確認畫布尺寸與原檔相同，再試一次。</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop 無法更新智慧型物件的預覽。請確認 Photoshop 可用，再試一次。</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>匯出智慧型物件內容…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop 文件 (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>取代智慧型物件內容…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>對話框開啟期間，智慧型物件已變更。請重新選取後再試一次。</translation>
+    </message>
 </context>
 <context>
     <name>ToolPropertiesPanel</name>
@@ -6283,6 +6615,42 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Stochastic</source>
         <translation>隨機生成</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>自適應暗部</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>自適應提亮</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>混合模式</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>高反差保留</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>局部取樣半徑</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>局部校正強度</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>色彩增值</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>濾色</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>柔光</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -6297,6 +6665,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>無法建立填充圖層。</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>無法更新填充圖層。</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>高斯模糊</translation>
@@ -6765,6 +7141,18 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>disabled</source>
         <translation>禁用</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>自適應暗部</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>自適應提亮</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>高反差保留</translation>
+    </message>
 </context>
 <context>
     <name>EffectPanelPlugin</name>
@@ -7152,6 +7540,38 @@ Drag onto the canvas to place</source>
 </context>
 <context>
     <name>RecoveryDialog</name>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>儲存已中斷</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>找到一個可能是此文件儲存中斷時留下的檔案。
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>稍後</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>要刪除儲存中斷時留下的檔案「{file_name}」嗎？此操作無法復原。</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>無法驗證儲存中斷時留下的檔案「{file_name}」。該檔案已保留。</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>無法儲存「{file_name}」的副本。儲存中斷時留下的檔案已保留。</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>無法刪除儲存中斷時留下的檔案「{file_name}」。</translation>
+    </message>
     <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — 復原</translation>
@@ -7680,6 +8100,14 @@ Select a file to recover.</source>
     <message>
         <source>Tip</source>
         <translation>尖端</translation>
+    </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>畫筆工具</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>支援壓感的畫筆工具</translation>
     </message>
 </context>
 <context>
@@ -8516,8 +8944,8 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
         <translation>正在進行操作，請等待後再重新加載節點。</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>生成或修改圖層前需應用參數值。僅已發佈的參數會被應用。</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>生成時會自動應用公開的參數。要將節點編輯儲存到此圖層，請選擇“應用值”。</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -12404,6 +12832,26 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB PDF/X 頁面需要 RGB ICC 描述檔。</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>所選的 ICC 描述檔無法轉換此頁面。</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16 位元 CMYK 輸出必須使用文件的 ICC 描述檔。</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>部分填充圖層沒有可見的 CMYK 像素。要繼續匯出嗎？
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>PDF/X-1a 候選檔案（需手動驗證）</translation>
     </message>
@@ -14823,6 +15271,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} 已存在並將被替換。是否繼續？</translation>
+    </message>
+    <message>
         <source>Canvas composite is not available.</source>
         <translation>畫布合成不可用。</translation>
     </message>
@@ -14993,8 +15445,12 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <translation>沒有可匯出為 SVG 的向量物件。</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>目前 SVG 匯出會省略群組、圖層位置、啟用的遮罩、不支援的混合模式及即時濾鏡。</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>目前 SVG 匯出會省略群組、圖層位置、啟用的遮罩、剪裁遮罩、不支援的混合模式及即時濾鏡。</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT 文件 (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15669,8 +16125,8 @@ Operation: {operation}
         <translation>應用值</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>生成或修改圖層前需應用參數值。僅已發佈的參數會被應用。</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>生成時會自動應用公開的參數。要將節點編輯儲存到此圖層，請選擇“應用值”。</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -21434,7 +21890,290 @@ Do you want to save them?</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>無法寫入 {path}</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>從自動保存中恢復了 {name}。保存以保留恢復的更改。</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>取代</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>另存爲</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>保存失敗</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>保存項目</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>原始檔案可能在這次自動儲存後有變更。</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} 已存在並將被替換。是否繼續？</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>16 位元 CMYK 輸出必須使用文件的 ICC 描述檔。</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>RGB PDF/X 頁面需要 RGB ICC 描述檔。</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>所選的 ICC 描述檔無法轉換此頁面。</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>部分填充圖層沒有可見的 CMYK 像素。要繼續匯出嗎？
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>無法建立填充圖層。</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>無法更新填充圖層。</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>儲存已中斷</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>找到一個可能是此文件儲存中斷時留下的檔案。
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>稍後</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>要刪除儲存中斷時留下的檔案「{file_name}」嗎？此操作無法復原。</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>無法驗證儲存中斷時留下的檔案「{file_name}」。該檔案已保留。</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>無法儲存「{file_name}」的副本。儲存中斷時留下的檔案已保留。</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>無法刪除儲存中斷時留下的檔案「{file_name}」。</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>LoomStroke 專案 (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>原始檔案可能在這次自動儲存後有變更。</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full（節省模式）</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>服裝參考</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>優先使用相同服裝</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>新增精確參考</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>透明背景</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>深度包覆</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>裁切至深度區域</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>拼貼圖案</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>立體強度</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>遠近透視</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>深度包覆需要位於整數座標且未旋轉或縮放的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>使用深度包覆前請先設定高度參考圖層。</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>深度表面</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>建立深度繪製圖層</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>連動深度表面繪製</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>已建立並關聯至深度參考圖層的繪製圖層。</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>圖層已關聯至深度表面進行繪製。</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>已取消圖層與深度表面的關聯。</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>反轉選取範圍</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>設定深度來源</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>已將作用中的圖層設定為深度來源。</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>請選擇要用作深度來源的圖層。</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>高度圖層不在目前頁面。</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>高度圖層必須是點陣圖層。</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>高度圖層必須位於整數像素座標，且未經旋轉或縮放。</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>請選擇其他圖層作為高度來源。</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>籠形變形</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>籠形變形需要位於整數座標且未經旋轉或縮放的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>籠形邊緣不得交叉或塌縮。</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>籠形從原始矩形外取樣，或使部分選取範圍翻轉或壓縮。</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>帶狀變形</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>將帶狀軸旋轉 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>將長條捲成圓環</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>將圓環展開為長條</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>帶狀變形和極座標變形需要位於整數座標、未旋轉且未縮放的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>長條發生折疊或自身重疊。</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeur 即時姿勢</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>正在等待 Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>正在接收 Cascadeur 姿勢</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeur 連線已暫停</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>無法啟動 Cascadeur 姿勢接收器。</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>繪畫人偶已變更。請重新開啟 Cascadeur 預覽。</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>在 Cascadeur 中將角色設為 T 形姿勢，再執行 LoomStroke Live Pose 指令。</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>無法繪製 Cascadeur 姿勢。</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>無法套用 Cascadeur 姿勢。</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>紙張類型</translation>
@@ -23136,8 +23875,8 @@ Operation: {operation}
         <translation>應用值</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>生成或修改圖層前需應用參數值。僅已發佈的參數會被應用。</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>生成時會自動應用公開的參數。要將節點編輯儲存到此圖層，請選擇“應用值”。</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -37150,8 +37889,8 @@ Click to show as panel</source>
         <translation>用於建議的標籤片段</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>目前 SVG 匯出會省略群組、圖層位置、啟用的遮罩、不支援的混合模式及即時濾鏡。</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>目前 SVG 匯出會省略群組、圖層位置、啟用的遮罩、剪裁遮罩、不支援的混合模式及即時濾鏡。</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -37276,6 +38015,338 @@ Click to show as panel</source>
     <message>
         <source>{count} items</source>
         <translation>{count} items</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>無法從此人偶建立深度圖。</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>從此人偶建立深度圖圖層</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>關閉此視窗時會保留最後收到的姿勢。</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>自適應暗部</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>自適應提亮</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>目前頁面有一個 AI 效果輸入圖層無法使用。</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>仍在準備局部修復。</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>切換模式前請先應用當前變形。</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>CLIP STUDIO PAINT 文件 (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>請選擇包含內容的點陣圖層或向量圖層。</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>沿筆畫延伸周圍的輪廓和顏色</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>無法創建排布圖層。</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>無法還原 AI 效果設定。</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>變形整個圖層前請先取消選區。</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>扭曲</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>邊緣融合</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>橡皮類型</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>自由變形</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>高反差保留</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>局部修復筆</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>修復畫筆的大小或取樣半徑超出范圍。</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>局部修復目前僅支持 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>請繪制有效的畫筆筆畫。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>局部修復需要可見且未鎖定的點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>局部修復需要未經變形的點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>軟橡皮</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>扭曲圖層</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>自由變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>用液化筆刷變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>網格變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>透視變形圖層</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>斜切圖層</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>液化筆刷</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>膨脹</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>收縮</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>推移</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>向左推移</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>液化筆刷大小</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>液化強度</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>向左旋轉</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>向右旋轉</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>局部取樣半徑</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>局部校正強度</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>網格分割數</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>網格變形</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>此圖層沒有可用的向量輪廓。</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>對象數量</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>對象間距 (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>沿路徑排布對象</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>沿路徑排布的對象: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>所選區段放不下全部對象。請減少數量或縮小間距。</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>透視</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>布置對象</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>重新輪廓平滑度</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>沿路徑旋轉對象</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>取樣半徑</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>請先選擇向量路徑。</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>斜切</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>源圖層</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>不易變髒</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>文檔已更改，局部修復結果已丟棄。</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>無法完成橡皮筆畫。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>修復筆無法應用結果。原始像素已保留。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>修復筆無法修復此區域。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>修復筆畫未覆蓋任何可編輯區域。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>修復筆畫位于點陣圖層之外。</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>原來的 AI 效果圖層不在目前頁面。</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>原來的 AI 效果預設已與這筆歷史記錄不符。</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>此變形需要 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>此變形需要 RGB 點陣選區。</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>變形圖層</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>要使用軟橡皮，請關閉對稱複製。</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>軟橡皮請使用可編輯的 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>請等 AI 效果圖層完成生成後再還原設定。</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>請選擇以 {extension} 結尾的檔案名稱。</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>無法匯出智慧型物件內容。請選擇可寫入的位置後再試一次。</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>無法取代智慧型物件內容。請選擇支援的 PSD 或 PSB 檔案，確認畫布尺寸與原檔相同，再試一次。</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop 無法更新智慧型物件的預覽。請確認 Photoshop 可用，再試一次。</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>匯出智慧型物件內容…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Photoshop 文件 (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>取代智慧型物件內容…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>對話框開啟期間，智慧型物件已變更。請重新選取後再試一次。</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>取代智慧型物件內容</translation>
     </message>
 </context>
 <context>
@@ -38011,6 +39082,42 @@ Click to show as panel</source>
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Cascadeur 即時姿勢</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>正在等待 Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>正在接收 Cascadeur 姿勢</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Cascadeur 連線已暫停</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>無法啟動 Cascadeur 姿勢接收器。</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>繪畫人偶已變更。請重新開啟 Cascadeur 預覽。</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>在 Cascadeur 中將角色設為 T 形姿勢，再執行 LoomStroke Live Pose 指令。</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>無法繪製 Cascadeur 姿勢。</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>無法套用 Cascadeur 姿勢。</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>請為此模型使用其他名稱。</translation>
     </message>
@@ -38502,6 +39609,18 @@ Click to show as panel</source>
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>無法從此人偶建立深度圖。</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>從此人偶建立深度圖圖層</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>關閉此視窗時會保留最後收到的姿勢。</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -38512,6 +39631,14 @@ Click to show as panel</source>
     <message>
         <source>Export OpenPose</source>
         <translation>匯出OpenPose</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>無法從此人偶建立深度圖。</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>深度</translation>
     </message>
 </context>
 <context>
@@ -38590,6 +39717,10 @@ Click to show as panel</source>
     <message>
         <source>Delete selected pose preset?</source>
         <translation>刪除所選姿勢預設？</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>套用姿勢</translation>
     </message>
 </context>
 <context>
@@ -38703,6 +39834,26 @@ Click to show as panel</source>
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full（節省模式）</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>服裝參考</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>優先使用相同服裝</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>新增精確參考</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>透明背景</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;新增圖層&gt;</translation>
@@ -39238,6 +40389,190 @@ Click to show as panel</source>
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>請關閉對稱複製以使用繪畫工具。</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>仍在準備局部修復。</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>畫筆</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>沿筆畫延伸周圍的輪廓和顏色</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>邊緣融合</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>局部修復筆</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>修復畫筆的大小或取樣半徑超出范圍。</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>局部修復目前僅支持 RGB 點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>請繪制有效的畫筆筆畫。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>局部修復需要可見且未鎖定的點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>局部修復需要未經變形的點陣圖層。</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>取樣半徑</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>文檔已更改，局部修復結果已丟棄。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>修復筆無法應用結果。原始像素已保留。</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>修復筆無法修復此區域。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>修復筆畫未覆蓋任何可編輯區域。</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>修復筆畫位于點陣圖層之外。</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>請選擇包含內容的點陣圖層或向量圖層。</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>輪廓</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>無法創建排布圖層。</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>路徑距離（px）</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>沿輪廓拖動起始和結束控制點。</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>結束 (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>此圖層沒有可用的向量輪廓。</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>對象數量</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>對象間距 (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>沿路徑排布對象</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>沿路徑排布的對象: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>所選區段放不下全部對象。請減少數量或縮小間距。</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>布置對象</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>反轉方向</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>沿路徑旋轉對象</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>請先選擇向量路徑。</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>源圖層</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>起始 (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>交換起點和終點</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>無法更新 AI 效果圖層。</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>優先使用相同服裝</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>新增精確參考</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>無</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>參考強度</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
     </message>
 </context>
 </TS>

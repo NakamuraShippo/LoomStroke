@@ -25,8 +25,9 @@ from loomstroke.core.selection_liquify import (
 from loomstroke.core.selection_projective import _image_array, _mask_array
 
 from ..common.page_context import page_context
-from .liquify_layer_preview import LiquifyLayerFrame, LiquifyLayerPreview
+from .liquify_layer_preview import LiquifyLayerPreview
 from .projective_preview import _apply_preview, update_preview_mask
+from .selection_layer_preview import SelectionLayerFrame
 from .selection_worker_signals import SelectionWorkerSignals
 
 if TYPE_CHECKING:
@@ -34,6 +35,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 Batch = tuple[tuple[Segment, ...], str, int, float]
+_MAX_GROUPED_SEGMENTS = 8
+# A 256 px radius dab already samples a 512 x 512 patch.
+_GROUPED_BRUSH_PIXELS = 512 * 512
 
 
 class _LiquifyWorker(QRunnable):
@@ -44,7 +48,7 @@ class _LiquifyWorker(QRunnable):
         bounds: tuple[int, int, int, int],
         batch: Batch,
         binary_mask: bool,
-        base: LiquifyLayerFrame | None,
+        base: SelectionLayerFrame | None,
         payload: SelectionPayload,
     ) -> None:
         super().__init__()
@@ -52,7 +56,7 @@ class _LiquifyWorker(QRunnable):
         self.segments, self.mode, self.radius, self.strength = batch
         self.binary_mask = binary_mask
         self.base, self.payload = base, payload
-        self.frame: LiquifyLayerFrame | None = None
+        self.frame: SelectionLayerFrame | None = None
         self.signals = SelectionWorkerSignals()
 
     def run(self) -> None:
@@ -69,7 +73,12 @@ class _LiquifyWorker(QRunnable):
             )
             if self.base is not None:
                 self.frame = self.base.compose(
-                    self.payload, self.image, self.mask, self.bounds, binary=self.binary_mask
+                    self.payload,
+                    self.image,
+                    self.mask,
+                    self.bounds,
+                    binary=self.binary_mask,
+                    additive=True,
                 )
             self.signals.finished.emit(changed, None)
         except Exception as error:
@@ -124,7 +133,7 @@ class LiquifyController(QObject):
         ):
             self._notify("This transform requires an RGB raster selection.")
             return False
-        original = LiquifyLayerFrame.capture(layer) if _is_qimage_layer(layer) else None
+        original = SelectionLayerFrame.capture(layer) if _is_qimage_layer(layer) else None
         if not tool._ensure_transform_session(preview=False, fast_cut=True):
             return False
         payload = tool._transform_payload
@@ -137,7 +146,7 @@ class LiquifyController(QObject):
         return True
 
     def begin(
-        self, payload: SelectionPayload, mode: str, original: LiquifyLayerFrame | None
+        self, payload: SelectionPayload, mode: str, original: SelectionLayerFrame | None
     ) -> bool:
         host = self._tool.host_api
         if host is None or mode not in MODES:
@@ -167,7 +176,6 @@ class LiquifyController(QObject):
                 original, host.canvas, bounds, self._tool._layer_transform.active
             )
             self._display_canvas = host.canvas
-            host.canvas._liquify_layer_preview = self._display
         self._publish(keep_selection=self._tool._layer_transform.active)
         return True
 
@@ -181,10 +189,7 @@ class LiquifyController(QObject):
         self._generation += 1
         if self._display is not None:
             canvas = self._display_canvas
-            if getattr(canvas, "_liquify_layer_preview", None) is self._display:
-                canvas._liquify_layer_preview = None
-                if canvas._selection_preview_image is self._display.current.image:
-                    canvas._selection_preview_image = None
+            self._display.clear(canvas)
             self._display = self._display_canvas = None
         self.active = False
         self.cursor = self._drag_previous = None
@@ -295,7 +300,7 @@ class LiquifyController(QObject):
             return
         if self._image is self._original_image:
             self._image, self._mask = self._image.copy(), self._mask.copy()
-        batch = self._pending.popleft()
+        batch = self._next_batch()
         worker = _LiquifyWorker(
             self._image,
             self._mask,
@@ -309,6 +314,20 @@ class LiquifyController(QObject):
         self._worker = worker
         self._running = (self._generation, context)
         QThreadPool.globalInstance().start(worker)
+
+    def _next_batch(self) -> Batch:
+        segments, mode, radius, strength = self._pending.popleft()
+        limit = max(1, min(_MAX_GROUPED_SEGMENTS, _GROUPED_BRUSH_PIXELS // (2 * radius) ** 2))
+        while self._pending:
+            following = self._pending[0]
+            if (
+                following[1:] != (mode, radius, strength)
+                or len(segments) + len(following[0]) > limit
+            ):
+                break
+            # Preserve every deformation step but compose the layer once for this batch.
+            segments += self._pending.popleft()[0]
+        return segments, mode, radius, strength
 
     @Slot(object, object)
     def _finished(self, changed: Any, error: Any) -> None:  # noqa: PLR0911
@@ -339,6 +358,9 @@ class LiquifyController(QObject):
             return
         self.changed |= bool(changed)
         if self._pending:
+            if self._drag_previous is not None and not self._commit_requested:
+                # Publish before the next worker mutates the shared selection mask.
+                self._publish(worker.frame)
             self._start_next()
             return
         if self._commit_requested:
@@ -357,7 +379,7 @@ class LiquifyController(QObject):
             self._submit()
 
     def _publish(
-        self, frame: LiquifyLayerFrame | None = None, *, keep_selection: bool = False
+        self, frame: SelectionLayerFrame | None = None, *, keep_selection: bool = False
     ) -> None:
         host = self._tool.host_api
         if host is None or not self.active or self._image is None or self._mask is None:
@@ -367,10 +389,7 @@ class LiquifyController(QObject):
         if self._bounds is None:
             return
         if self._display is not None:
-            self._display.current = frame or self._display.original
-            canvas._selection_preview_image = self._display.current.image
-            # Layer-owned pixels are already in the scene; the floating overlay needs no bounds.
-            canvas._selection_preview_bounds = None
+            self._display.publish(canvas, frame or self._display.original)
             if not keep_selection:
                 update_preview_mask(canvas, self._mask, self._bounds, width, height)
             self._tool._recompose_canvas()

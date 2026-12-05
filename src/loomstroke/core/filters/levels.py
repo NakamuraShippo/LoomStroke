@@ -9,7 +9,66 @@ from numpy.typing import NDArray
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
+from loomstroke.core.command_image_utils import _qimage_to_numpy_view
+
 from . import BaseFilter, FilterParamSchema
+from ._photoshop_levels_gamma import photoshop_gamma_lut
+
+_RGB_LEVEL_PREFIXES = ("red_", "green_", "blue_")
+_IDENTITY_LEVELS = (0, 255, 1.0, 0, 255)
+
+
+def _level_values(params: dict[str, Any], prefix: str = "") -> tuple[int, int, float, int, int]:
+    return (
+        int(params.get(prefix + "in_black", 0)),
+        int(params.get(prefix + "in_white", 255)),
+        float(params.get(prefix + "gamma", 1.0)),
+        int(params.get(prefix + "out_black", 0)),
+        int(params.get(prefix + "out_white", 255)),
+    )
+
+
+def has_channel_levels(params: dict[str, Any]) -> bool:
+    # PSD stores neutral records for unused channels and cannot distinguish
+    # them from channels the user explicitly reset before exporting.
+    return any(_level_values(params, prefix) != _IDENTITY_LEVELS for prefix in _RGB_LEVEL_PREFIXES)
+
+
+def build_channel_levels_lut(params: dict[str, Any]) -> NDArray[np.uint8]:
+    """Build RGB tables by applying individual channel levels before the master levels."""
+    values = np.arange(256, dtype=np.float64)
+
+    def byte_lut(prefix: str) -> NDArray[np.uint8]:
+        output = _evaluate_levels(values, *_level_values(params, prefix), quantize_steps=True)
+        return np.floor(output + 0.5).astype(np.uint8)
+
+    master = byte_lut("")
+    return np.column_stack([master[byte_lut(prefix)] for prefix in _RGB_LEVEL_PREFIXES])
+
+
+def _evaluate_levels(
+    values: NDArray[np.float64],
+    in_black: int,
+    in_white: int,
+    gamma: float,
+    out_black: int,
+    out_white: int,
+    *,
+    quantize_steps: bool = False,
+) -> NDArray[np.float64]:
+    in_black = max(0, min(254, in_black))
+    in_white = max(in_black + 1, min(255, in_white))
+    gamma = max(0.01, min(9.99, gamma))
+    out_black = max(0, min(255, out_black))
+    out_white = max(0, min(255, out_white))
+    normalized = np.clip((values - in_black) / (in_white - in_black), 0.0, 1.0)
+    if quantize_steps and gamma != 1.0:
+        indices = np.floor(normalized * 255.0 + 0.5).astype(np.uint8)
+        corrected = photoshop_gamma_lut(gamma)[indices] / 255.0
+    else:
+        # With identity gamma, Photoshop rounds only the final range remapping.
+        corrected = np.power(normalized, 1.0 / gamma)
+    return np.clip(out_black + corrected * (out_white - out_black), 0, 255)
 
 
 class LevelsFilter(BaseFilter):
@@ -76,11 +135,9 @@ class LevelsFilter(BaseFilter):
         params: dict[str, Any],
         mask: QImage | None = None,
     ) -> QImage:
-        in_black = int(params.get("in_black", 0))
-        in_white = int(params.get("in_white", 255))
-        gamma = float(params.get("gamma", 1.0))
-        out_black = int(params.get("out_black", 0))
-        out_white = int(params.get("out_white", 255))
+        if has_channel_levels(params):
+            return self._apply_channel_levels(source, params, mask)
+        levels = _level_values(params)
 
         src = source.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         w, h = src.width(), src.height()
@@ -99,7 +156,7 @@ class LevelsFilter(BaseFilter):
         )
 
         # Build LUT (256 entries)
-        lut = self._build_lut(in_black, in_white, gamma, out_black, out_white)
+        lut = self._build_lut(*levels)
 
         # Apply LUT to straight (un-premultiplied) RGB, then re-premultiply.
         # Channel order in memory (BGRA): B=0, G=1, R=2, A=3
@@ -145,21 +202,33 @@ class LevelsFilter(BaseFilter):
         out_white: int,
     ) -> NDArray[Any]:
         """Build a 256-entry uint8 lookup table for levels adjustment."""
-        in_black = max(0, min(254, in_black))
-        in_white = max(in_black + 1, min(255, in_white))
-        gamma = max(0.01, min(9.99, gamma))
-        out_black = max(0, min(255, out_black))
-        out_white = max(0, min(255, out_white))
+        values = np.arange(256, dtype=np.float64)
+        return _evaluate_levels(values, in_black, in_white, gamma, out_black, out_white).astype(
+            np.uint8
+        )
 
-        x = np.arange(256, dtype=np.float64)
-        # Normalize to input range
-        normalized = (x - in_black) / (in_white - in_black)
-        normalized = np.clip(normalized, 0.0, 1.0)
-        # Apply gamma
-        gamma_corrected = np.power(normalized, 1.0 / gamma)
-        # Map to output range
-        result = out_black + gamma_corrected * (out_white - out_black)
-        return np.clip(result, 0, 255).astype(np.uint8)
+    def _apply_channel_levels(
+        self, source: QImage, params: dict[str, Any], mask: QImage | None
+    ) -> QImage:
+        straight = source.convertToFormat(QImage.Format.Format_RGBA8888)
+        premultiplied = QImage.Format.Format_ARGB32_Premultiplied
+        if straight.isNull():
+            return straight.convertToFormat(premultiplied)
+        pixels = _qimage_to_numpy_view(straight)
+        assert pixels is not None
+        lut = build_channel_levels_lut(params)
+        for channel in range(3):
+            pixels[..., channel] = lut[pixels[..., channel], channel]
+        adjusted = straight.convertToFormat(premultiplied)
+        if mask is None:
+            return adjusted
+        original = source.convertToFormat(premultiplied)
+        original_pixels = _qimage_to_numpy_view(original)
+        adjusted_pixels = _qimage_to_numpy_view(adjusted)
+        assert original_pixels is not None and adjusted_pixels is not None
+        width, height = adjusted.width(), adjusted.height()
+        blended = self._apply_mask(original_pixels, adjusted_pixels, mask, width, height)
+        return QImage(blended.data, width, height, width * 4, premultiplied).copy()
 
     @staticmethod
     def _apply_mask(

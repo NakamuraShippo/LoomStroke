@@ -30,11 +30,13 @@ from ...core.commands import (
     _qimage_from_bgra,
     _resolve_target_layer,
     _set_selection_full_bounds,
+    _set_selection_full_mask,
     _supports_layer_expansion,
     _transform_payload_raster,
 )
 from ...core.events import Events
 from ...core.geometry import Affine2D
+from ...core.paste_new_layer_command import PasteToNewLayerCommand
 from ...core.selection_clipboard import SelectionPayload
 from ...core.selection_mesh import Mesh, regular_mesh, resample_mesh
 from ...core.selection_projective import Quad
@@ -76,6 +78,7 @@ from ...plugins.vector_tools.common import (
     ensure_vector_element_ids,
     make_vector_object,
 )
+from .affine_preview_raster import integer_translation_patch
 from .affine_preview_source import AffinePreviewSource
 from .free_selection_controller import FreeSelectionController
 from .layer_transform_controller import LayerTransformController
@@ -84,18 +87,34 @@ from .mesh_geometry import drag_mesh, mesh_handles
 from .mesh_preview_controller import MeshPreviewController
 from .projective_geometry import drag_quad, point_inside_quad, quad_handles
 from .projective_preview_controller import ProjectivePreviewController
+from .rect_edit_lifecycle import RectEditLifecycle
 from .rect_raster_controller import (
     RasterSelectionController,
 )
 from .rect_raster_controller import RasterTransformDragState as _TransformDragState
 from .rect_vector_controller import VectorSelectionController
+from .selection_layer_preview import SelectionLayerFrame
 from .selection_settings import SelectionSettings as SelectionSettings  # noqa: PLC0414
 from .selection_transform_overlay import SelectionTransformOverlay
 from .vector_selection_targets import resolve_vector_selection_targets
+from .warp_controller import WARP_MODES, WarpController
 
 logger = logging.getLogger(__name__)
 
 MIN_VECTOR_SCALE_SPAN = 4.0
+_RIBBON_ACTIONS = (
+    ("selection.transform.ribbon", "Ribbon Warp"),
+    ("selection.ribbon.rotate_axis", "Rotate Ribbon Axis"),
+    ("selection.transform.polar_wrap", "Wrap into Ring"),
+    ("selection.transform.polar_unwrap", "Unwrap Ring"),
+    ("selection.transform.cage", "Cage Warp"),
+)
+_DEPTH_WRAP_ACTIONS = (
+    ("selection.depth_wrap.set_source", "Set Depth Source"),
+    ("selection.transform.depth_wrap", "Depth Wrap"),
+    ("selection.depth_wrap.toggle_clip_zero", "Clip to Depth"),
+    ("selection.depth_wrap.toggle_tile", "Tile Pattern"),
+)
 
 
 def _ts(text: str) -> str:
@@ -115,10 +134,12 @@ class BasicSelectionRectTool:
         self._free_selection_controller = FreeSelectionController(self)
         self._selection_overlay = SelectionTransformOverlay(self)
         self._mesh_preview = MeshPreviewController(self)
+        self._warp = WarpController(self)
         self._projective_preview = ProjectivePreviewController(self)
         self._liquify = LiquifyController(self)
         self._layer_transform = LayerTransformController(self)
         self._affine_preview_source = AffinePreviewSource()
+        self._edit_lifecycle = RectEditLifecycle(self)
         self._start: StrokePoint | None = None
         self._current: StrokePoint | None = None
 
@@ -503,6 +524,34 @@ class BasicSelectionRectTool:
                     default_value=self.settings.mesh_divisions,
                 ),
                 PropertySpec(
+                    key="depth_wrap_strength",
+                    display_name=_ts("Depth Strength"),
+                    type=PropertyType.INT,
+                    min_value=0,
+                    max_value=500,
+                    default_value=self.settings.depth_wrap_strength,
+                ),
+                PropertySpec(
+                    key="depth_wrap_perspective",
+                    display_name=_ts("Depth Perspective"),
+                    type=PropertyType.INT,
+                    min_value=0,
+                    max_value=100,
+                    default_value=self.settings.depth_wrap_perspective,
+                ),
+                PropertySpec(
+                    key="depth_wrap_clip_zero",
+                    display_name=_ts("Clip to Depth"),
+                    type=PropertyType.BOOL,
+                    default_value=self.settings.depth_wrap_clip_zero,
+                ),
+                PropertySpec(
+                    key="depth_wrap_tile",
+                    display_name=_ts("Tile Pattern"),
+                    type=PropertyType.BOOL,
+                    default_value=self.settings.depth_wrap_tile,
+                ),
+                PropertySpec(
                     key="liquify_radius",
                     display_name=_ts("Liquify Size"),
                     type=PropertyType.INT,
@@ -616,6 +665,28 @@ class BasicSelectionRectTool:
                                 ("mesh", "Mesh Transform"),
                             )
                         ),
+                        *(
+                            ToolActionSpec(
+                                key=key,
+                                label=_ts(label),
+                                kind="button",
+                                enabled_when="has_selection",
+                            )
+                            for key, label in _RIBBON_ACTIONS
+                        ),
+                        *(
+                            ToolActionSpec(
+                                key=key,
+                                label=_ts(label),
+                                kind="button",
+                                enabled_when=(
+                                    None
+                                    if key == "selection.depth_wrap.set_source"
+                                    else "has_selection"
+                                ),
+                            )
+                            for key, label in _DEPTH_WRAP_ACTIONS
+                        ),
                         ToolActionSpec(
                             key="selection.transform.flip_h",
                             label=_ts("Flip H"),
@@ -698,6 +769,10 @@ class BasicSelectionRectTool:
                 "feather_enabled",
                 "feather_radius",
                 "mesh_divisions",
+                "depth_wrap_strength",
+                "depth_wrap_perspective",
+                "depth_wrap_clip_zero",
+                "depth_wrap_tile",
                 "liquify_radius",
                 "liquify_strength",
             ],
@@ -738,6 +813,10 @@ class BasicSelectionRectTool:
                     kind="button",
                     label=_ts("Mesh Transform"),
                 ),
+                *(
+                    ContextWidgetSpec(key=key, kind="button", label=_ts(label), row=1)
+                    for key, label in (*_RIBBON_ACTIONS, *_DEPTH_WRAP_ACTIONS)
+                ),
                 ContextWidgetSpec(
                     key="selection.liquify.push",
                     kind="button",
@@ -770,6 +849,8 @@ class BasicSelectionRectTool:
 
     def activate(self, host: HostAPI) -> None:
         self.host_api = host
+        self._edit_lifecycle.bind(getattr(host, "canvas", None))
+        self._warp.bind(host)
 
     def enable(self) -> None:
         self._selection_overlay.enabled = True
@@ -790,6 +871,8 @@ class BasicSelectionRectTool:
             self._hover_cursor_set = apply_hover_cursor(None, is_set=self._hover_cursor_set)
 
     def deactivate(self) -> None:
+        self._edit_lifecycle.unbind()
+        self._warp.unbind()
         self._selection_overlay.clear()
         self._cancel_transform_session()
         if self._vector_drag_mode in {"move", "scale", "rotate"}:
@@ -815,7 +898,7 @@ class BasicSelectionRectTool:
         if self._is_vector_mode():
             self._vector_controller.on_pointer_down(pt, alt=alt, shift=shift, ctrl=ctrl, meta=meta)
             return
-        if self._free_selection_controller.enabled:
+        if self._free_selection_controller.enabled and not self._warp.active:
             self._free_selection_controller.down(pt, alt=alt, shift=shift, ctrl=ctrl, meta=meta)
             return
         self._raster_controller.on_pointer_down(pt, alt=alt, shift=shift, ctrl=ctrl, meta=meta)
@@ -828,7 +911,7 @@ class BasicSelectionRectTool:
         if self._is_vector_mode():
             self._vector_controller.on_pointer_move(points)
             return
-        if self._free_selection_controller.enabled:
+        if self._free_selection_controller.enabled and not self._warp.active:
             self._free_selection_controller.move(points)
             return
         self._raster_controller.on_pointer_move(points)
@@ -840,7 +923,7 @@ class BasicSelectionRectTool:
         if self._is_vector_mode():
             self._vector_controller.on_pointer_up(pt)
             return
-        if self._free_selection_controller.enabled:
+        if self._free_selection_controller.enabled and not self._warp.active:
             self._free_selection_controller.up(pt)
             return
         self._raster_controller.on_pointer_up(pt)
@@ -868,8 +951,23 @@ class BasicSelectionRectTool:
             cursor = cursor_for_handle(*handle_result)
         self._hover_cursor_set = apply_hover_cursor(cursor, is_set=self._hover_cursor_set)
 
+    def owns_history(self) -> bool:
+        return self._warp.depth_active
+
+    def can_undo(self) -> bool:
+        return self._warp.can_step_depth_draft(-1)
+
+    def can_redo(self) -> bool:
+        return self._warp.can_step_depth_draft(1)
+
+    def on_undo(self) -> bool:
+        return self._warp.step_depth_draft(-1)
+
+    def on_redo(self) -> bool:
+        return self._warp.step_depth_draft(1)
+
     def on_key(self, key: str, pressed: bool) -> bool:  # noqa: PLR0911, PLR0912
-        if self._free_selection_controller.key(key, pressed):
+        if not self._warp.active and self._free_selection_controller.key(key, pressed):
             return True
         key_lower = key.lower()
 
@@ -885,6 +983,9 @@ class BasicSelectionRectTool:
         if not pressed:
             return False
         if key_lower in {"enter", "return"} and self._transform_active:
+            if self._warp.depth_active:
+                self._warp.apply()
+                return True
             cmd = self._build_transform_commit_command()
             if cmd:
                 if cmd.clear_selection_after:
@@ -930,8 +1031,11 @@ class BasicSelectionRectTool:
             payload_obj = self._clipboard_payload()
             if payload_obj is None:
                 return []
-            layer_id = self._create_paste_layer()
             position = self._default_paste_position()
+            canvas = getattr(self.host_api, "canvas", None)
+            if PasteToNewLayerCommand.supports(canvas):
+                return [PasteToNewLayerCommand(payload_obj, position)]
+            layer_id = self._create_paste_layer()
             return [PasteSelectionCommand(payload_obj, position=position, layer_id=layer_id)]
         if action_key == "selection.select_all":
             self._cancel_transform_session()
@@ -977,8 +1081,25 @@ class BasicSelectionRectTool:
             "selection.transform.skew",
             "selection.transform.perspective",
             "selection.transform.mesh",
+            "selection.transform.ribbon",
+            "selection.transform.polar_wrap",
+            "selection.transform.polar_unwrap",
+            "selection.transform.cage",
+            "selection.transform.depth_wrap",
         }:
             self._begin_transform_mode(action_key.rsplit(".", 1)[-1])
+            return []
+        if action_key == "selection.ribbon.rotate_axis":
+            self._warp.rotate_axis()
+            return []
+        if action_key == "selection.depth_wrap.set_source":
+            self._warp.set_depth_source()
+            return []
+        if action_key == "selection.depth_wrap.toggle_clip_zero":
+            self._warp.toggle_depth_wrap_clip_zero()
+            return []
+        if action_key == "selection.depth_wrap.toggle_tile":
+            self._warp.toggle_depth_wrap_tile()
             return []
         if action_key.startswith("selection.liquify."):
             self._liquify.start(action_key.rsplit(".", 1)[-1])
@@ -1003,6 +1124,9 @@ class BasicSelectionRectTool:
             return []
         if action_key == "selection.transform.apply":
             if self._apply_vector_toolbar_transform():
+                return []
+            if self._warp.depth_active:
+                self._warp.apply()
                 return []
             cmd = self._build_transform_commit_command()
             if cmd is not None and cmd.clear_selection_after:
@@ -1117,6 +1241,14 @@ class BasicSelectionRectTool:
 
     def set_settings(self, settings: ToolSettings | dict[str, Any]) -> None:
         self._free_selection_controller.reset()
+        if self._warp.active:
+            mode = (
+                settings.get("selection_mode")
+                if isinstance(settings, dict)
+                else getattr(settings, "selection_mode", None)
+            )
+            if mode is not None and mode != self.settings.selection_mode:
+                self._cancel_transform_session()
         if isinstance(settings, dict):
             for k, v in settings.items():
                 if hasattr(self.settings, k):
@@ -1130,6 +1262,18 @@ class BasicSelectionRectTool:
                     elif k == "mesh_divisions":
                         self._set_mesh_divisions(v)
                         continue
+                    elif k == "depth_wrap_strength":
+                        self._warp.set_depth_wrap_strength(v)
+                        continue
+                    elif k == "depth_wrap_perspective":
+                        self._warp.set_depth_wrap_perspective(v)
+                        continue
+                    elif k == "depth_wrap_clip_zero":
+                        self._warp.set_depth_wrap_clip_zero(v)
+                        continue
+                    elif k == "depth_wrap_tile":
+                        self._warp.set_depth_wrap_tile(v)
+                        continue
                     elif k == "liquify_strength":
                         val = max(1, min(100, int(v)))
                     elif k.startswith("transform_"):
@@ -1139,10 +1283,20 @@ class BasicSelectionRectTool:
         if isinstance(settings, SelectionSettings):
             self._set_mesh_divisions(settings.mesh_divisions)
             settings.mesh_divisions = self.settings.mesh_divisions
+            self._warp.set_depth_wrap_strength(settings.depth_wrap_strength)
+            settings.depth_wrap_strength = self.settings.depth_wrap_strength
+            self._warp.set_depth_wrap_perspective(settings.depth_wrap_perspective)
+            settings.depth_wrap_perspective = self.settings.depth_wrap_perspective
+            self._warp.set_depth_wrap_clip_zero(settings.depth_wrap_clip_zero)
+            settings.depth_wrap_clip_zero = self.settings.depth_wrap_clip_zero
+            self._warp.set_depth_wrap_tile(settings.depth_wrap_tile)
+            settings.depth_wrap_tile = self.settings.depth_wrap_tile
             self.settings = settings
 
     def set_setting(self, key: str, value: Any) -> None:
         if key == "selection_mode" and value != self.settings.selection_mode:
+            if self._warp.active:
+                self._cancel_transform_session()
             self._free_selection_controller.reset()
         if hasattr(self.settings, key):
             if key.startswith("transform_"):
@@ -1158,6 +1312,18 @@ class BasicSelectionRectTool:
             elif key == "mesh_divisions":
                 self._set_mesh_divisions(value)
                 return
+            elif key == "depth_wrap_strength":
+                self._warp.set_depth_wrap_strength(value)
+                return
+            elif key == "depth_wrap_perspective":
+                self._warp.set_depth_wrap_perspective(value)
+                return
+            elif key == "depth_wrap_clip_zero":
+                self._warp.set_depth_wrap_clip_zero(value)
+                return
+            elif key == "depth_wrap_tile":
+                self._warp.set_depth_wrap_tile(value)
+                return
             elif key == "liquify_strength":
                 val = max(1, min(100, int(value)))
             setattr(self.settings, key, val)
@@ -1170,7 +1336,7 @@ class BasicSelectionRectTool:
             if updated is None:
                 return
             self._transform_mesh = updated
-            self._mesh_preview.cancel()
+            self._mesh_preview.invalidate()
             self._update_transform_preview()
         self.settings.mesh_divisions = divisions
 
@@ -2419,7 +2585,10 @@ class BasicSelectionRectTool:
     # --- Transform helpers -------------------------------------------------
 
     def _begin_transform_mode(self, mode: str) -> None:
-        if self._liquify.active:
+        if mode in WARP_MODES:
+            self._warp.begin(mode)
+            return
+        if self._liquify.active or self._warp.active:
             self._notify_message(_ts("Apply the current transform before changing mode."))
             return
         projective = mode in {"free", "distort", "skew", "perspective"}
@@ -2442,7 +2611,15 @@ class BasicSelectionRectTool:
         ):
             self._notify_message(_ts("Apply the current transform before changing mode."))
             return
-        if not self._ensure_transform_session(preview=not non_affine, fast_cut=non_affine):
+        source = None
+        if (
+            non_affine
+            and self._transform_mesh is None
+            and self._transform_quad is None
+            and _is_qimage_layer(layer)
+        ):
+            source = SelectionLayerFrame.capture(layer, provisional_cut=self._transform_cut_command)
+        if not self._ensure_transform_session(preview=False, fast_cut=non_affine):
             return
         if projective and self._transform_quad is None:
             payload = self._transform_payload
@@ -2462,10 +2639,15 @@ class BasicSelectionRectTool:
             divisions = max(1, min(10, int(self.settings.mesh_divisions)))
             local = regular_mesh((0, 0, payload.bounds[2], payload.bounds[3]), divisions)
             self._transform_mesh = tuple(matrix.apply(x, y) for x, y in local)
+        if source is not None:
+            preview = self._mesh_preview if mode == "mesh" else self._projective_preview
+            preview.begin_display(canvas, source)
         self._transform_mode_override = mode
         self._update_transform_preview()
 
-    def _ensure_transform_session(self, *, preview: bool = True, fast_cut: bool = False) -> bool:
+    def _ensure_transform_session(
+        self, *, preview: bool = True, fast_cut: bool = False, cut: bool = True
+    ) -> bool:
         if self._transform_active:
             return True
         payload = self._extract_selection_payload()
@@ -2486,7 +2668,7 @@ class BasicSelectionRectTool:
         self._transform_cut_command = None
         self._capture_transform_base_selection()
         self._transform_active = True
-        if not self._apply_preview_cut(fast_cut=fast_cut):
+        if cut and not self._apply_preview_cut(fast_cut=fast_cut):
             self._transform_active = False
             self._transform_payload = None
             self._transform_matrix = None
@@ -2585,6 +2767,9 @@ class BasicSelectionRectTool:
         self._transform_base_full_bounds = self._normalize_bounds(
             getattr(canvas, "_selection_bounds_full", None)
         )
+        self._raster_controller.transform.base_full_mask = getattr(
+            canvas, "_selection_mask_full", None
+        )
 
     def _restore_transform_base_selection(self) -> None:
         if not self.host_api:
@@ -2603,6 +2788,7 @@ class BasicSelectionRectTool:
             if hasattr(canvas, "_selection_bounds"):
                 canvas._selection_bounds = bounds
         _set_selection_full_bounds(canvas, self._transform_base_full_bounds)
+        _set_selection_full_mask(canvas, self._raster_controller.transform.base_full_mask)
         self._recompose_canvas()
 
     def _begin_transform_drag(  # noqa: PLR0912
@@ -2618,11 +2804,11 @@ class BasicSelectionRectTool:
         hit = self._hit_test_transform_handle(pt)
         if self._transform_mode_override:
             mode = self._transform_mode_override
-            if mode in {"free", "distort", "skew", "perspective", "mesh"}:
+            if self._warp.active or mode in {"free", "distort", "skew", "perspective", "mesh"}:
                 if hit is None:
                     return False
                 handle = hit[0]
-                if handle == "rotate":
+                if handle == "rotate" and not self._warp.active:
                     return False
             elif mode == "move":
                 handle = "move-area"
@@ -2636,14 +2822,23 @@ class BasicSelectionRectTool:
             handle, mode = hit
 
         duplicate = bool(alt)
-        if duplicate and self._transform_cut_command is not None:
+        if self._warp.active:
+            self._warp.drag_origin = self._warp.shape
+        elif duplicate and self._transform_cut_command is not None:
             if not self._restore_preview_cut():
                 return False
         elif (
             not duplicate and self._transform_cut_command is None and not self._apply_preview_cut()
         ):
             return False
+        duplicate_changed = self._transform_duplicate_latched != duplicate
         self._transform_duplicate_latched = duplicate
+        if duplicate_changed and self._warp.active:
+            self._warp.refresh()
+        elif duplicate_changed and self._transform_mesh is not None:
+            self._mesh_preview.request(self._transform_mesh)
+        elif duplicate_changed and self._transform_quad is not None:
+            self._projective_preview.request(self._transform_quad)
 
         pointer0 = (float(pt.pos[0]), float(pt.pos[1]))
         matrix0 = self._transform_matrix
@@ -2706,6 +2901,9 @@ class BasicSelectionRectTool:
         drag = self._transform_drag
         matrix0 = drag.matrix0
         cx, cy = float(pt.pos[0]), float(pt.pos[1])
+        if self._warp.active:
+            self._warp.drag(drag.handle, cx - drag.pointer0[0], cy - drag.pointer0[1])
+            return
         if drag.mode == "mesh":
             if drag.mesh0 is None:
                 return
@@ -2832,21 +3030,31 @@ class BasicSelectionRectTool:
         if self.host_api:
             self.host_api.input.release_capture(self.descriptor().id)
         self._transform_drag = None
+        if self._warp.active:
+            self._warp.finish_drag()
+            return
+        if self._transform_mesh is not None:
+            self._mesh_preview.prepare_after_drag()
+        elif self._transform_quad is not None:
+            self._projective_preview.finish_drag(self._transform_quad)
         if self._transform_quad is None and self._transform_mesh is None:
             self._transform_mode_override = None
 
     def _cancel_transform_session(self) -> None:
         if not self._transform_active:
             return
+        same_page = not self._warp.active or self._warp.same_page()
+        self._warp.cancel()
         self._liquify.cancel()
         self._mesh_preview.cancel()
         self._projective_preview.cancel()
         if self._transform_cut_command is not None:
             if not self._restore_preview_cut():
                 return
-        else:
+        elif same_page:
             self._restore_transform_base_selection()
-        self._clear_transform_preview()
+        if same_page:
+            self._clear_transform_preview()
         self._transform_active = False
         self._transform_payload = None
         self._transform_matrix = None
@@ -2861,6 +3069,9 @@ class BasicSelectionRectTool:
 
     def _build_transform_commit_command(self) -> TransformSelectionCommand | None:
         if not self._transform_active or not self._transform_payload or not self._transform_matrix:
+            return None
+        warp = self._warp.for_commit() if self._warp.active else None
+        if not self._transform_active or (self._warp.active and warp is None):
             return None
         liquify = self._liquify.result() if self._liquify.active else None
         if self._liquify.active and liquify is None:
@@ -2894,14 +3105,19 @@ class BasicSelectionRectTool:
             prepared_projective=prepared,
             mesh_points=mesh,
             prepared_mesh=prepared_mesh,
+            prepared_warp=warp,
             liquify_raster=liquify,
             clear_selection_after=self._layer_transform.active,
             layer_id=(
                 self._transform_payload.source_layer_id
-                if self._transform_quad is not None or mesh is not None or liquify is not None
+                if self._transform_quad is not None
+                or mesh is not None
+                or liquify is not None
+                or warp is not None
                 else None
             ),
         )
+        self._warp.cancel()
         self._liquify.cancel()
         self._mesh_preview.cancel()
         self._projective_preview.cancel()
@@ -2918,23 +3134,26 @@ class BasicSelectionRectTool:
         self._layer_transform.finish()
         return cmd
 
-    def _submit_ready_transform_command(self, command: TransformSelectionCommand) -> None:
+    def _submit_ready_transform_command(
+        self, command: TransformSelectionCommand, *, queue_on_failure: bool = True
+    ) -> bool:
         if command.clear_selection_after:
             self._layer_transform.submit_prepared(command)
-            return
+            return False
         host = self.host_api
         if host is None:
-            return
+            return False
         try:
             success = bool(host.canvas.submit(command))
         except Exception:
             logger.exception("Selection transform could not be submitted")
             success = False
-        if not success:
+        if not success and queue_on_failure:
             self._pending_commands.append(command)
+        return success
 
     def _apply_transform_flip(self, fx: float, fy: float) -> None:
-        if self._liquify.active:
+        if self._liquify.active or self._warp.active:
             self._notify_message(_ts("Apply the current transform before changing mode."))
             return
         if not self._ensure_transform_session() or not self._transform_matrix:
@@ -2969,6 +3188,9 @@ class BasicSelectionRectTool:
         self._update_transform_preview()
 
     def _reset_transform(self) -> None:
+        if self._warp.active:
+            self._cancel_transform_session()
+            return
         if self._liquify.active:
             self._liquify.reset()
             return
@@ -2989,6 +3211,7 @@ class BasicSelectionRectTool:
             self._transform_quad is not None
             or self._transform_mesh is not None
             or self._liquify.active
+            or self._warp.active
         ):
             return
         if not hasattr(self.settings, key):
@@ -3039,7 +3262,7 @@ class BasicSelectionRectTool:
             return False
         try:
             from PySide6.QtCore import Qt  # noqa: PLC0415
-            from PySide6.QtGui import QImage, QPainter, QTransform  # noqa: PLC0415
+            from PySide6.QtGui import QColor, QImage, QPainter, QTransform  # noqa: PLC0415
         except Exception:
             return False
         if not isinstance(payload.image, QImage) or not isinstance(payload.mask, QImage):
@@ -3076,6 +3299,8 @@ class BasicSelectionRectTool:
                 ),
                 True,
             )
+        if preview_image is None:
+            preview_image = integer_translation_patch(masked_source, transform, clipped_bounds)
         if preview_image is None:
             preview_image = QImage(dest_w, dest_h, QImage.Format.Format_ARGB32_Premultiplied)
             preview_image.fill(Qt.GlobalColor.transparent)
@@ -3155,7 +3380,11 @@ class BasicSelectionRectTool:
                     transform.ty,
                 )
             )
-            painter.drawImage(0, 0, mask_source)
+            coverage = self._affine_preview_source.uniform_coverage
+            if coverage is not None and mask_source.devicePixelRatio() == 1:
+                painter.fillRect(mask_source.rect(), QColor(0, 0, 0, coverage))
+            else:
+                painter.drawImage(0, 0, mask_source)
             painter.end()
 
         UpdateSelectionMaskCommand._set_selection(canvas, mask_full, clipped_bounds)
@@ -3168,7 +3397,7 @@ class BasicSelectionRectTool:
     def _update_transform_preview(self) -> None:
         if not self._transform_active or not self._transform_payload or not self._transform_matrix:
             return
-        if self._liquify.active:
+        if self._liquify.active or self._warp.active:
             return
         canvas = getattr(self.host_api, "canvas", None) if self.host_api else None
         if canvas is None:
@@ -3286,6 +3515,8 @@ class BasicSelectionRectTool:
         return self._selection_overlay.hit_test(pt)
 
     def _handle_positions(self) -> dict[str, tuple[float, float]] | None:
+        if self._warp.active:
+            return self._warp.handles()
         if self._transform_mesh is not None:
             return mesh_handles(self._transform_mesh)
         if self._transform_quad is not None:

@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication
 
 from loomstroke.core.canvas_invalidation import RenderInvalidation
+from loomstroke.gpu.device_lifetime import release_after_compile
 
 from .bitmap_style_preparation import BitmapStylePreparation
 from .canvas_presenter import CanvasPresenterDiagnostics
@@ -139,10 +140,15 @@ class WgpuBitmapPresenter:
             return None
         if self._last_image.width() != scene.width or self._last_image.height() != scene.height:
             return None
+        # A live figure can change beyond a simultaneous raster stroke's dirty rect.
+        pose_preview_changed = scene.cascadeur_pose_preview_scene is not getattr(
+            self._last_document_scene, "cascadeur_pose_preview_scene", None
+        )
         if (
             invalidation.full_recompose
             or invalidation.mask_dirty_layer_ids
             or not invalidation.gpu_resources.is_empty
+            or pose_preview_changed
         ):
             return None
         dirty_rect = invalidation.dirty_rect_copy()
@@ -215,8 +221,9 @@ class WgpuBitmapPresenter:
         return self._last_image.copy() if self._last_image is not None else None
 
     def release(self) -> None:
+        active_compile = None
         if self._style_preparation is not None:
-            self._style_preparation.release()
+            active_compile = self._style_preparation.release()
             self._style_preparation = None
         projection = getattr(self, "_native_cmyk_projection", None)
         if projection is not None:
@@ -226,9 +233,11 @@ class WgpuBitmapPresenter:
             self._channels_renderer.release()
             self._channels_renderer = None
         self._last_document_scene = None
-        release = getattr(self._renderer, "release", None)
+        self._frame_preview_export_scene = None
+        renderer, self._renderer = self._renderer, None
+        release = getattr(renderer, "release", None)
         if callable(release):
-            release()
+            release_after_compile(active_compile, release)
         self._last_image = None
         self._last_pixmap = None
 

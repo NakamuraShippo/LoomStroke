@@ -10,6 +10,7 @@ from loomstroke.core.command_types import LayerTransform
 from .models import PanelFrameError, Rect, validate_rect
 
 PLACEMENT_KEY = "loomstroke.comictools.placement"
+PLACEMENT_ORIGIN_KEY = "loomstroke.comictools.placement_origin"
 
 
 @dataclass(frozen=True, slots=True)

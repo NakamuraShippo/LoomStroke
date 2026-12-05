@@ -24,6 +24,7 @@ from .japanese_text.typography import has_typography
 from .text_edit_geometry import TextEditGeometry
 from .text_line_geometry import horizontal_line_geometry, vertical_line_geometry
 from .text_shape_geometry import shape_line_geometry
+from .vector_stroke_visibility import is_fill_only
 from .vector_text_layout import TextLayoutCalculator
 from .vector_text_selection import (
     SelectionRenderEngine,
@@ -132,7 +133,9 @@ class TextRenderPrimitives(TextLayoutCalculator, SelectionRenderEngine):
 
             style = getattr(vec, "style", None)
             pen, brush = canvas._vector_style_paint(style)
-            painter.setPen(pen)
+            painter.setPen(
+                Qt.PenStyle.NoPen if is_fill_only(style, getattr(vec, "meta", None)) else pen
+            )
             painter.setBrush(brush)
 
             cached_qpaths = canvas._get_cached_qpaths(vec)

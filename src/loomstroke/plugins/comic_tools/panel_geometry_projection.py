@@ -88,7 +88,7 @@ def project_panel_geometry(state, command, page_size):
         elif isinstance(item, PanelFrameMaterializeCommand):
             source = models[item._source_id]
             target = siblings(source.parent_id)
-            node = item._prepare_group(source)
+            node = item.build_detached_group(source)
             source.vector_objects = [
                 obj for obj in source.vector_objects if obj.id != item._expected.id
             ]

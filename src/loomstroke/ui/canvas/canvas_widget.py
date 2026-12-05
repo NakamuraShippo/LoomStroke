@@ -6,6 +6,7 @@ import logging
 import os
 import sys
 import time
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -56,6 +57,7 @@ from .render_scene import (
     build_render_scene_snapshot,
 )
 from .screen_space_overlay import ScreenSpaceOverlayManager
+from .selection_outline import selection_outline_path
 from .three_d_interaction import Canvas3DLayerInteractionController
 from .trim_preview_overlay import draw_bleed_overlay, draw_trim_preview
 from .vector_selection_overlay import draw_vector_selection_overlay
@@ -168,6 +170,7 @@ class CanvasWidget(_CanvasWidgetBase):
 
         self.state = CanvasState()
         self.viewport = Viewport()
+        self._window_resize_origin: QPointF | None = None
         self.input_handler = InputHandler(self)
         self._three_d_interaction = Canvas3DLayerInteractionController(self)
 
@@ -388,6 +391,8 @@ class CanvasWidget(_CanvasWidgetBase):
     def async_cleanup(self) -> None:
         """Async cleanup."""
         logger.info("Canvas widget cleanup")
+        self.set_guide_controller(None)
+        self._bind_figure_guide_sync(None)
         release_layer_snapshot_renderer(self)
         self._update_timer.stop()
         self._release_wgpu_bitmap_presenter()
@@ -979,7 +984,12 @@ class CanvasWidget(_CanvasWidgetBase):
             painter.setOpacity(1.0)
             painter.drawImage(layer.offset_x, layer.offset_y, overlay)
 
-    def _draw_overlays(self, painter: QPainter) -> None:
+    def _draw_overlays(
+        self,
+        painter: QPainter,
+        *,
+        selection_outline: tuple[QImage | None, QRect | None] | None = None,
+    ) -> None:
         """Draw grid, guides, buffers, and marching ants."""
         if self.state.grid_visible:
             self._draw_grid(painter)
@@ -1001,7 +1011,10 @@ class CanvasWidget(_CanvasWidgetBase):
             painter.drawPixmap(0, 0, self._temp_buffer)
         draw_trim_preview(painter, self)
         self._guide_snap_feedback.draw(painter)
-        self._draw_marching_ants(painter)
+        if selection_outline is None:
+            self._draw_marching_ants(painter)
+        else:
+            self._draw_marching_ants(painter, selection_outline=selection_outline)
         self._draw_vector_selection_overlay(painter)
         self._three_d_interaction.draw_overlay(painter)
         if self._canvas_agent_overlay_fn is not None:
@@ -1294,6 +1307,25 @@ class CanvasWidget(_CanvasWidgetBase):
                 # SSO Phase 1 (R-1): overlay も logical widget size を知る必要がある
                 self._overlay_manager.set_widget_size(size.width(), size.height())
 
+    def begin_window_edge_resize(self, origin: QPointF | None = None) -> None:
+        if self._window_resize_origin is None:
+            self._window_resize_origin = self.mapToGlobal(QPointF()) if origin is None else origin
+
+    def end_window_edge_resize(self) -> None:
+        self._window_resize_origin = None
+
+    def _update_viewport_widget_size(
+        self, width: int, height: int, *, origin: QPointF | None = None
+    ) -> None:
+        previous_origin = self._window_resize_origin
+        origin_delta = None
+        if previous_origin is not None and width > 0 and height > 0:
+            origin = self.mapToGlobal(QPointF()) if origin is None else origin
+            delta = origin - previous_origin
+            origin_delta = (delta.x(), delta.y())
+            self._window_resize_origin = origin
+        self.viewport.set_widget_size(width, height, origin_delta=origin_delta)
+
     def resizeEvent(self, event: Any) -> None:
         """Handle resize event."""
         super().resizeEvent(event)
@@ -1307,13 +1339,14 @@ class CanvasWidget(_CanvasWidgetBase):
 
         if new_size != old_size:
             logger.debug(f"Canvas resized: {new_size.width()}x{new_size.height()}")
-            self._invalidate_wgpu_bitmap_resources("widget resized")
 
+            # The bitmap presenter renders at document size. The viewport
+            # maps its result to the new widget size.
             # Reinitialize buffers
             self._initialize_buffers()
 
             # Update viewport with valid size
-            self.viewport.set_widget_size(new_size.width(), new_size.height())
+            self._update_viewport_widget_size(new_size.width(), new_size.height())
 
             # SSO Phase 1 (R-1): resizeGL は空関数のため resizeEvent で hook。
             # set_widget_size 内部で entries/preview_image をクリアして次フレーム再生成。
@@ -1885,12 +1918,18 @@ class CanvasWidget(_CanvasWidgetBase):
         Args:
             host_api: HostAPI instance
         """
+        previous_canvas = getattr(self._host_api, "canvas", None)
+        canvas = getattr(host_api, "canvas", None)
+        if previous_canvas is not canvas and previous_canvas is not None:
+            with suppress(AttributeError, RuntimeError, TypeError):
+                previous_canvas.composited_changed.disconnect(self._on_composited_changed)
         self._host_api = host_api
         bind_layer_snapshot_renderer(self, host_api)
+        self._bind_figure_guide_sync(getattr(host_api, "canvas", None))
 
         # Connect to canvas service signals if available
-        if host_api and hasattr(host_api.canvas, "composited_changed"):
-            host_api.canvas.composited_changed.connect(self._on_composited_changed)
+        if canvas is not previous_canvas and hasattr(canvas, "composited_changed"):
+            canvas.composited_changed.connect(self._on_composited_changed)
 
         # Bitmap compositing uses wgpu even though the retired GL flag stays false.
         # Preview must treat composited_changed pixmaps as GPU invalidation signals.
@@ -1899,8 +1938,21 @@ class CanvasWidget(_CanvasWidgetBase):
             if canvas and hasattr(canvas, "set_gpu_rendering"):
                 canvas.set_gpu_rendering(True)
 
+    def _bind_figure_guide_sync(self, canvas: Any) -> None:
+        from loomstroke.ui.drawing_figure_guide_sync import bind_figure_guide_sync  # noqa: PLC0415
+
+        previous = getattr(self, "_figure_guide_sync", None)
+        if previous is not None and previous.canvas is not canvas:
+            previous.close()
+        self._figure_guide_sync = bind_figure_guide_sync(canvas, self)
+
     def set_guide_controller(self, controller: GuideController | None) -> None:
+        previous = self._guide_controller
+        if previous is controller:
+            return
         self._guide_controller = controller
+        if previous is not None:
+            previous.dispose()
 
     def set_context_toolbar_manager(self, manager: Any) -> None:
         """Set the ContextToolbarManager for key interception."""
@@ -2034,7 +2086,12 @@ class CanvasWidget(_CanvasWidgetBase):
         self._marching_ants_offset = (self._marching_ants_offset + 1.0) % 16.0
         self.update()
 
-    def _draw_marching_ants(self, painter: QPainter) -> None:
+    def _draw_marching_ants(
+        self,
+        painter: QPainter,
+        *,
+        selection_outline: tuple[QImage | None, QRect | None] | None = None,
+    ) -> None:
         """Draw animated marching-ants border around the selection.
 
         Photoshop-style: traces the pixel-level boundary of the mask
@@ -2042,9 +2099,12 @@ class CanvasWidget(_CanvasWidgetBase):
         """
         if not self._host_api:
             return
-        canvas = self._host_api.canvas
-        mask = getattr(canvas, "_selection_mask", None)
-        bounds = getattr(canvas, "_selection_bounds", None)
+        if selection_outline is None:
+            canvas = self._host_api.canvas
+            mask = getattr(canvas, "_selection_mask", None)
+            bounds = getattr(canvas, "_selection_bounds", None)
+        else:
+            mask, bounds = selection_outline
         if mask is None or bounds is None:
             return
         if bounds.isEmpty():
@@ -2071,7 +2131,7 @@ class CanvasWidget(_CanvasWidgetBase):
 
         painter.restore()
 
-    def _get_selection_outline_path(  # noqa: PLR0911, PLR0912
+    def _get_selection_outline_path(  # noqa: PLR0911
         self, mask: QImage, bounds: QRect | None = None
     ) -> QPainterPath | None:
         """Build (and cache) a QPainterPath tracing the pixel boundary of *mask*.
@@ -2116,59 +2176,7 @@ class CanvasWidget(_CanvasWidgetBase):
         except (TypeError, ValueError):
             return None
 
-        if np.all(sel):
-            path = QPainterPath()
-            # Keep the same separate subpaths and order as boundary scanning
-            # so each edge retains its existing marching-ants dash phase.
-            for start, end in (
-                ((x0, y0), (x0 + w, y0)),
-                ((x0, y0 + h), (x0 + w, y0 + h)),
-                ((x0, y0), (x0, y0 + h)),
-                ((x0 + w, y0), (x0 + w, y0 + h)),
-            ):
-                path.moveTo(*start)
-                path.lineTo(*end)
-            self._ants_path_cache = path
-            self._ants_path_mask_key = key
-            return path
-
-        if not np.any(sel):
-            self._ants_path_cache = None
-            self._ants_path_mask_key = key
-            return None
-
-        # Pad with False border so boundary detection includes image edges
-        padded = np.zeros((h + 2, w + 2), dtype=bool)
-        padded[1 : h + 1, 1 : w + 1] = sel
-
-        path = QPainterPath()
-
-        # Horizontal edges: between row r and row r+1 in padded
-        hdiff = padded[:-1, :] != padded[1:, :]  # shape (h+1, w+2)
-        for y in range(h + 1):
-            row = hdiff[y, 1 : w + 1]  # only interior columns
-            if not np.any(row):
-                continue
-            changes = np.diff(np.concatenate(([False], row, [False])).astype(np.int8))
-            starts = np.where(changes == 1)[0]
-            ends = np.where(changes == -1)[0]
-            for s, e in zip(starts, ends, strict=False):
-                path.moveTo(float(x0 + s), float(y0 + y))
-                path.lineTo(float(x0 + e), float(y0 + y))
-
-        # Vertical edges: between col c and col c+1 in padded
-        vdiff = padded[:, :-1] != padded[:, 1:]  # shape (h+2, w+1)
-        for x in range(w + 1):
-            col = vdiff[1 : h + 1, x]  # only interior rows
-            if not np.any(col):
-                continue
-            changes = np.diff(np.concatenate(([False], col, [False])).astype(np.int8))
-            starts = np.where(changes == 1)[0]
-            ends = np.where(changes == -1)[0]
-            for s, e in zip(starts, ends, strict=False):
-                path.moveTo(float(x0 + x), float(y0 + s))
-                path.lineTo(float(x0 + x), float(y0 + e))
-
+        path = selection_outline_path(sel, x0, y0)
         self._ants_path_cache = path
         self._ants_path_mask_key = key
         return path

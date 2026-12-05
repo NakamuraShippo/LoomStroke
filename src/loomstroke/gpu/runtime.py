@@ -11,7 +11,9 @@ from .adapter_policy import (
     is_wgpu_importable,
     requested_render_backend,
 )
+from .device_lifetime import destroy_owned_device
 from .diagnostics import GpuDiagnostics
+from .dx12_presentation import prefer_direct_composition
 from .failure_policy import GpuFailurePolicy
 from .pipelines import GpuPipelineLibrary
 from .resources import GpuResourceRegistry
@@ -56,11 +58,13 @@ class GpuRuntime:
         if not is_wgpu_importable():
             raise GpuRuntimeUnavailableError("optional dependency 'wgpu' is not installed")
         try:
-            return importlib.import_module("wgpu")
+            wgpu = importlib.import_module("wgpu")
         except Exception as exc:  # pragma: no cover - depends on local install state
             raise GpuRuntimeUnavailableError(
                 f"optional dependency 'wgpu' could not be imported: {exc}"
             ) from exc
+        prefer_direct_composition()
+        return wgpu
 
     def is_available(self) -> bool:
         try:
@@ -103,9 +107,14 @@ class GpuRuntime:
         return self._context
 
     def release(self) -> None:
-        self.resources.clear()
-        self.pipelines.invalidate()
+        context = self._context
         self._context = None
+        try:
+            self.resources.clear()
+        finally:
+            self.pipelines.invalidate()
+            if context is not None:
+                destroy_owned_device(context.device)
 
     @staticmethod
     def _adapter_info(adapter: Any) -> dict[str, Any]:

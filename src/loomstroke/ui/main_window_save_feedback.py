@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..io.lstroke_paths import document_save_path
+
 
 @dataclass
 class ManualSaveFeedback:
@@ -12,8 +14,5 @@ class ManualSaveFeedback:
     failure_notice_shown: bool = False
 
     def matches_path(self, path: Path | None) -> bool:
-        """Match the built-in writer's existing .lstroke suffix normalization."""
-        target = self.target
-        if target.suffix.lower() != ".lstroke":
-            target = target.with_suffix(".lstroke")
-        return path == target
+        """Match the final archive path reported by the built-in writer."""
+        return path == document_save_path(self.target)

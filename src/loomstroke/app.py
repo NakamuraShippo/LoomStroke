@@ -344,10 +344,12 @@ class LoomStrokeApp:
 
         event_bus = get_extended_event_bus()
 
+        assert self.settings is not None, "Settings must be initialized before HostAPI"
         canvas_service = SimpleCanvasService(
             width=1920,
             height=1080,
             background=QColor(255, 255, 255),
+            max_history_steps=self.settings.get_int("performance/max_undo_steps", 50),
         )
         if hasattr(canvas_service, "set_event_bus"):
             canvas_service.set_event_bus(event_bus)
@@ -402,7 +404,6 @@ class LoomStrokeApp:
         from .core.speaker_style_service import bind_speaker_styles  # noqa: PLC0415
 
         bind_speaker_styles(page_service, document_service._metadata_service)
-        assert self.settings is not None, "Settings must be initialized before HostAPI"
         shortcut_manager = ShortcutManager(self.settings)
         shortcut_service = ShortcutServiceAdapter(shortcut_manager)
 
@@ -634,10 +635,6 @@ class LoomStrokeApp:
             self.main_window.show()
             app_window_ai_wiring.schedule_local_runtime(self)
 
-            # Defer recovery check until after event loop is running
-            if hasattr(self, "_autosave_manager"):
-                QTimer.singleShot(500, self._autosave_manager.check_recovery)
-
             logger.info("Main window created and shown")
 
         except Exception as e:
@@ -674,8 +671,13 @@ class LoomStrokeApp:
 
         if ai_features_enabled():
             from .plugins.comfyui.local_runtime import cancel_watch  # noqa: PLC0415
+            from .sam31.server_manager import shutdown_sam31_server_manager  # noqa: PLC0415
 
             await cancel_watch(self)
+            try:
+                await asyncio.to_thread(shutdown_sam31_server_manager)
+            except Exception:
+                logger.exception("SAM 3.1 worker cleanup failed")
 
         try:
             if hasattr(self, "_autosave_manager"):
@@ -779,6 +781,11 @@ class LoomStrokeApp:
                 quit_future.set_result(0)
 
         self.app.aboutToQuit.connect(on_quit)
+        # The initialization loop calls QApplication.exit() when it finishes.
+        # Do not enter the recovery dialog's local loop during that transition.
+        autosave_manager = getattr(self, "_autosave_manager", None)
+        if autosave_manager is not None:
+            QTimer.singleShot(500, autosave_manager.check_recovery)
         return await quit_future
 
 

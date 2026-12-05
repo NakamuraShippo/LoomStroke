@@ -238,17 +238,18 @@ class ComicEditCommand(Command):
             layer = self._get_layer(canvas, layer_id)
             if layer is not None:
                 layer.metadata = copy.deepcopy(before)
+                touched.add(layer_id)
         for layer_id in reversed(self._created_layer_ids):
             remove_layer = getattr(canvas, "remove_layer", None)
             if callable(remove_layer):
                 remove_layer(layer_id)
-        self._bump(canvas, touched)
         for layer_id, visible in self._visibility_before.items():
             layer = self._get_layer(canvas, layer_id)
             if layer is not None:
                 layer.visible = visible
                 touched.add(layer_id)
         self._rollback_raster_parts(canvas, touched)
+        self._bump(canvas, touched)
         self._added = []
         self._replaced = []
         self._removed = []

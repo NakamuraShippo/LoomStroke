@@ -36,9 +36,6 @@ def _install_page_canvas_geometry(canvas: Any, spec: CanvasSpec) -> None:
     canvas._width, canvas._height, canvas._dpi = width, height, dpi
     canvas._background = background
     if pixmap is not None:
-        canvas._selection_mask = None
-        canvas._selection_bounds = None
-        if getattr(canvas, "_vector_selection", None) is not None:
-            canvas._vector_selection = None
+        canvas._selection_state().clear_selection_state()
         canvas._qpath_cache.clear()
         CanvasCompositedPixmapStateService.store_composited_pixmap(canvas, pixmap)

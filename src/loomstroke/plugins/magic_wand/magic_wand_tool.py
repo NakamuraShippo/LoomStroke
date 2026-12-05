@@ -23,6 +23,7 @@ from ...plugins.sdk.tool import (
 from ..common.tool_icons import resolve_tool_icon_path
 from .drawing_assist_controller import MagicWandDrawingAssist
 from .magic_wand_command import MagicWandCommand
+from .refinement_context import WandRefinementContext
 
 if TYPE_CHECKING:
     from ...core.commands import Command
@@ -37,13 +38,10 @@ def _ts(text: str) -> str:
     return translated_literal_domain("MagicWand", text, use_fallback=True)
 
 
-_OP_LABELS: list[str] = [_ts("Replace"), _ts("Add"), _ts("Subtract"), _ts("Intersect")]
-_OP_MAP: dict[str, SelectionOp] = {
-    "Replace": SelectionOp.REPLACE,
-    "Add": SelectionOp.ADD,
-    "Subtract": SelectionOp.SUBTRACT,
-    "Intersect": SelectionOp.INTERSECT,
-}
+def _operation_labels() -> list[str]:
+    from loomstroke.ui.translations import TranslatedLiteral  # noqa: PLC0415
+
+    return [TranslatedLiteral(op.value, op.value.title(), "MagicWand") for op in SelectionOp]
 
 
 class MagicWandPlugin:
@@ -57,9 +55,10 @@ class MagicWandPlugin:
         self._operation: SelectionOp = SelectionOp.REPLACE
         self._pending_commands: list[Command] = []
 
-        # Last click info for re-applying on parameter change
         self._last_seed: tuple[int, int] | None = None
         self._last_layer_id: str | None = None
+        self._pending_refinement: MagicWandCommand | None = None
+        self._refinement_context: WandRefinementContext | None = None
 
         self.metadata = PluginMetadata(
             id="loomstroke.magic_wand",
@@ -113,8 +112,8 @@ class MagicWandPlugin:
                     key="operation",
                     display_name=_ts("Operation"),
                     type=PropertyType.ENUM,
-                    enum_items=_OP_LABELS,
-                    default_value="Replace",
+                    enum_items=_operation_labels(),
+                    default_value=SelectionOp.REPLACE.value,
                 ),
             ],
         )
@@ -144,14 +143,14 @@ class MagicWandPlugin:
         self._pending_commands.clear()
         self._last_seed = None
         self._last_layer_id = None
+        self._clear_refinement()
 
     def deactivate(self) -> None:
-        self._assist.cancel()
+        self.disable()
         if self.host_api:
             unregister = getattr(self.host_api, "unregister_tool", None)
             if callable(unregister):
                 unregister(self.descriptor().id)
-        self._pending_commands.clear()
         self.host_api = None
 
     def on_pointer_down(
@@ -164,14 +163,14 @@ class MagicWandPlugin:
         meta: bool = False,
     ) -> None:
         del alt, meta
-        if not self.host_api:
+        if not self.host_api or self._assist.worker is not None:
             return
 
         seed_x = round(pt.pos[0])
         seed_y = round(pt.pos[1])
         layer_id = self._active_layer_id()
 
-        # Store for re-application on parameter change
+        self._clear_refinement()
         self._last_seed = (seed_x, seed_y)
         self._last_layer_id = layer_id
 
@@ -193,7 +192,10 @@ class MagicWandPlugin:
             tolerance=self._tolerance,
             operation=op,
             contiguous=self._contiguous,
+            capture_refinement=op == SelectionOp.REPLACE,
         )
+        if op == SelectionOp.REPLACE:
+            self._pending_refinement = command
         self._pending_commands.append(command)
 
     def on_pointer_move(self, pts: Iterable[StrokePoint]) -> None:
@@ -201,6 +203,9 @@ class MagicWandPlugin:
 
     def on_pointer_up(self, pt: StrokePoint) -> None:
         del pt
+        command, self._pending_refinement = self._pending_refinement, None
+        if command is not None and command.refinement_key is not None:
+            self._remember_refinement(command.refinement_key)
 
     def on_pointer_hover(self, pt: StrokePoint) -> None:
         del pt
@@ -208,6 +213,7 @@ class MagicWandPlugin:
     def on_key(self, key: str, pressed: bool) -> bool:
         if pressed and key.lower() in {"escape", "esc"}:
             self._assist.cancel()
+            self._clear_refinement()
             return True
         del key, pressed
         return False
@@ -236,25 +242,32 @@ class MagicWandPlugin:
 
     def set_setting(self, key: str, value: Any) -> None:
         if key == "tolerance":
-            self._tolerance = _clamp_int(value, 0, 255)
+            tolerance = _clamp_int(value, 0, 255)
+            if tolerance == self._tolerance:
+                return
+            self._tolerance = tolerance
         elif key == "contiguous":
-            self._contiguous = bool(value)
+            contiguous = bool(value)
+            if contiguous == self._contiguous:
+                return
+            self._contiguous = contiguous
         elif key == "operation":
             self._set_operation(value)
+            return
         else:
             return
-        # Re-apply selection with updated parameters
         self._reapply_selection()
 
     def create_options_widget(self) -> Any:
         return None
 
     def _reapply_selection(self) -> None:
-        """Re-execute magic wand at the last seed point with current parameters."""
-        if self._last_seed is None or self.host_api is None:
+        """Refine the result of the latest replace click while it is current."""
+        host = self.host_api
+        if self._last_seed is None or host is None or self._refinement_context is None:
             return
-        canvas = getattr(self.host_api, "canvas", None)
-        if canvas is None:
+        if self._refinement_context != WandRefinementContext.capture(host):
+            self._clear_refinement()
             return
         seed_x, seed_y = self._last_seed
         if self._assist.prepare(StrokePoint((seed_x, seed_y)), SelectionOp.REPLACE):
@@ -266,10 +279,27 @@ class MagicWandPlugin:
             tolerance=self._tolerance,
             operation=SelectionOp.REPLACE,
             contiguous=self._contiguous,
+            capture_refinement=True,
         )
-        submit = getattr(canvas, "submit", None)
-        if callable(submit):
-            submit(cmd)
+        if host.canvas.submit(cmd):
+            self._remember_refinement(cmd.refinement_key)
+
+    def _remember_refinement(self, expected_key: int | None) -> None:
+        if self.host_api is None or expected_key is None:
+            self._refinement_context = None
+            return
+        context = WandRefinementContext.capture(self.host_api)
+        self._refinement_context = (
+            context
+            if context.selection_key == expected_key
+            and context.layer_id == self._last_layer_id
+            and context.redo_count == 0
+            else None
+        )
+
+    def _clear_refinement(self) -> None:
+        self._pending_refinement = None
+        self._refinement_context = None
 
     # --- helpers ---
 
@@ -285,11 +315,11 @@ class MagicWandPlugin:
         if isinstance(value, SelectionOp):
             self._operation = value
         elif isinstance(value, str):
-            op = _OP_MAP.get(value)
-            if op is None:
-                source = getattr(value, "source_text", None) or value
-                op = _OP_MAP.get(source, SelectionOp.REPLACE)
-            self._operation = op
+            source = (getattr(value, "source_text", None) or value).strip().casefold()
+            self._operation = next(
+                (op for op in SelectionOp if source == op.value or value == _ts(op.value.title())),
+                SelectionOp.REPLACE,
+            )
 
     def _active_layer_id(self) -> str | None:
         if not self.host_api:

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from loomstroke.core.event_bus_extensions import get_extended_event_bus
 from loomstroke.core.events import Events
+from loomstroke.platform.async_task_owner import AsyncTaskOwner
 from loomstroke.platform.user_dirs import ensure_directory, plugin_data_dir
 from loomstroke.ui.translations import (
     TranslationBinder,
@@ -59,6 +60,8 @@ class WorkflowManager(QWidget):
             parent: Parent widget
         """
         super().__init__(parent)
+        self._ui_tasks = AsyncTaskOwner()
+        self.destroyed.connect(self._ui_tasks.cancel_owned_tasks)
         self.service = service
         self.current_workflow: WorkflowModel | None = None
         self.current_file: Path | None = None
@@ -238,8 +241,6 @@ class WorkflowManager(QWidget):
             )
             return
 
-        import asyncio  # noqa: PLC0415
-
         async def load():
             try:
                 workflow = await self.service.load_workflow(path)
@@ -273,12 +274,11 @@ class WorkflowManager(QWidget):
 
         def schedule_load():
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(load())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(load(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for load")
 
-        QTimer.singleShot(0, schedule_load)
+        QTimer.singleShot(0, self, schedule_load)
 
     def save_workflow(self) -> None:
         """Save the current workflow."""
@@ -317,8 +317,6 @@ class WorkflowManager(QWidget):
         if not self.current_workflow or not self.service:
             return
 
-        import asyncio  # noqa: PLC0415
-
         async def save():
             try:
                 await self.service.save_workflow(self.current_workflow, path)
@@ -349,12 +347,11 @@ class WorkflowManager(QWidget):
 
         def schedule_save():
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(save())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(save(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for save")
 
-        QTimer.singleShot(0, schedule_save)
+        QTimer.singleShot(0, self, schedule_save)
 
     def new_workflow(self) -> None:
         """Create a new workflow."""

@@ -26,7 +26,6 @@ from loomstroke.core.canvas_history_entry_outcome import (
 from loomstroke.core.canvas_history_port import CLOSE_POLICY_COMMIT, PageHistoryBundle
 from loomstroke.core.commands import (
     Command,
-    UpdateSelectionMaskCommand,
 )
 from loomstroke.host_api import LayerRef
 
@@ -41,6 +40,7 @@ LayerValue: TypeAlias = LayerRef | Mapping[str, int] | bool | str | int | None
 
 
 if TYPE_CHECKING:
+    from loomstroke.core.canvas_selection_history_service import SelectionContentDamage
     from loomstroke.core.canvas_service_simple_accessors import CanvasServiceAccessorsMixin
 
     class _CanvasServiceHistoryApiBase(CanvasServiceAccessorsMixin):
@@ -55,14 +55,16 @@ else:
 
 
 class CanvasServiceHistoryApiMixin(_CanvasServiceHistoryApiBase):
-    def _record_selection_history(self, cmd: UpdateSelectionMaskCommand) -> None:
+    def _record_selection_history(self, cmd: Command) -> None:
         self._selection_history().record_selection_history(cmd)
 
     def _record_selection_snapshot_history(self, before: Any | None, after: Any | None) -> None:
         self._selection_history().record_snapshot_history(before, after)
 
-    def _record_selection_command_history(self, cmd: Any, *, label: str) -> None:
-        self._selection_history().record_content_command_history(cmd, label=label)
+    def _record_selection_command_history(
+        self, cmd: Any, *, label: str
+    ) -> SelectionContentDamage | None:
+        return self._selection_history().record_content_command_history(cmd, label=label)
 
     def _fit_selection_mask(self, mask: QImage) -> QImage:
         return self._selection_history().fit_selection_mask(mask)

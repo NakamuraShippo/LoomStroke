@@ -133,7 +133,8 @@ class PanelFrameMaterializeCommand(Command):
         if depth + 2 > self._max_depth:
             raise PanelFrameError("frame conversion exceeds compositor group depth")
 
-    def _prepare_group(self, source: Any) -> _Layer:
+    def build_detached_group(self, source: Any) -> _Layer:
+        """Assemble new frame layers from an already prepared conversion."""
         group = _Layer(
             id=self._frame.panel_group_id,
             name=self._expected.id,
@@ -183,7 +184,7 @@ class PanelFrameMaterializeCommand(Command):
         self.last_error = ""
         try:
             source, siblings, index = self._validate_source(canvas)
-            group = self._created or self._prepare_group(source)
+            group = self._created or self.build_detached_group(source)
             incoming = [group.id, *(layer.id for layer in group.children)]
             if any(canvas._get_layer_by_id(layer_id) is not None for layer_id in incoming):
                 raise PanelFrameError("materialized layer identity already exists")

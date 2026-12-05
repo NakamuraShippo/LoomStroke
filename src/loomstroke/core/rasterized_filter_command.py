@@ -33,7 +33,7 @@ class RasterizedFilterCommand(FilterPenStrokeCommand):
 
     def apply(self, canvas: Any) -> bool:
         layer = canvas._get_layer_by_id(self.layer_id)
-        if layer is not self.target.source:
+        if layer is None or layer.layer_type != self.target.before["layer_type"]:
             return False
         if not self._ever_applied and not self.target.valid(canvas):
             return False
@@ -73,7 +73,7 @@ class RasterizedFilterCommand(FilterPenStrokeCommand):
 
     def revert(self, canvas: Any) -> bool:
         layer = canvas._get_layer_by_id(self.layer_id)
-        if not self._executed or layer is not self.target.source:
+        if not self._executed or layer is None or layer.layer_type != self._after.layer_type:
             return False
         for key, value in self.target.before.items():
             setattr(layer, key, deepcopy(value) if key == "vector_objects" else value)

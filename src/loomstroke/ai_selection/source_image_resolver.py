@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from .page_source import PageSourceResolver
 from .sam3_source_mapping import Sam3SourceMapping
 from .sam3_source_readiness import Sam3SourceReadiness
 from .selection_bounds_source import SelectionBoundsSourceResolver
-from .selection_bridge import Sam3SelectionScope
+from .selection_bridge import Sam3SelectionContext, Sam3SelectionScope
 
 SAM3_AI_SELECT_SOURCE_IMAGE_SCHEMA_VERSION = "sam3.ai_select_source_image.v1"
 
@@ -176,6 +176,19 @@ def describe_ai_select_source(
         resolved.page_id,
         resolved.layer_id,
         resolved.crop_bounds,
+    )
+
+
+def refresh_selection_context(
+    context: Sam3SelectionContext, *, host_api: object
+) -> Sam3SelectionContext:
+    """Read the current target without re-rendering the candidate's source image."""
+    document_id = _resolve_document_id(getattr(host_api, "canvas", None))
+    page_id = _resolve_page_id(host_api)
+    return replace(
+        context,
+        document_id=document_id if document_id is not None else context.document_id,
+        page_id=page_id if page_id is not None else context.page_id,
     )
 
 

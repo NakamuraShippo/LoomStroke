@@ -1,17 +1,25 @@
-"""Piecewise projective sampling for a raster selection mesh."""
+"""Continuous cell sampling for a raster selection mesh."""
 
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, wait
 
 import cv2
 import numpy as np
 from numpy.typing import NDArray
 
 from .selection_clipboard import SelectionPayload
-from .selection_projective import Quad, _image_array, _mask_array, valid_quad
+from .selection_mesh_maps import MeshMapKernel, prepare_map_kernel, ready_map_kernel
+from .selection_projective import Quad, read_selection_pixels, valid_quad
 
 Mesh = tuple[tuple[float, float], ...]
+
+# The pool starts threads only for large cells and shares the limit across canvases.
+_ROW_WORKERS = 4
+_PARALLEL_CELL_PIXELS = 512 * 512
+_ROW_POOL = ThreadPoolExecutor(max_workers=_ROW_WORKERS, thread_name_prefix="mesh-rows")
 
 
 def regular_mesh(bounds: tuple[int, int, int, int], divisions: int = 2) -> Mesh:
@@ -88,6 +96,158 @@ def valid_mesh(mesh: Mesh) -> bool:
     return all(sign == signs[0] for sign in signs)
 
 
+def _inverse_bilinear(
+    corners: NDArray[np.float32], x: NDArray[np.float32], y: NDArray[np.float32]
+) -> tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.bool_]]:
+    """Invert A + B*u + C*v + D*u*v for pixel centers in a convex cell."""
+    a = corners[0]
+    b, c = corners[1] - a, corners[3] - a
+    d = a - corners[1] + corners[2] - corners[3]
+    qx, qy = x - a[0], y - a[1]
+    determinant = float(b[0] * c[1] - b[1] * c[0])
+    if not np.any(d):
+        u = (qx * c[1] - qy * c[0]) / determinant
+        v = (b[0] * qy - b[1] * qx) / determinant
+        inside = (u >= -1e-5) & (u <= 1.00001) & (v >= -1e-5) & (v <= 1.00001)
+        return u, v, inside
+    quadratic = float(b[1] * d[0] - b[0] * d[1])
+    linear = qx * d[1] - qy * d[0] - determinant
+    constant = qx * c[1] - qy * c[0]
+    if abs(quadratic) < 1e-8:
+        u = np.divide(
+            -constant, linear, out=np.full_like(constant, -1), where=np.abs(linear) > 1e-8
+        )
+        real = np.ones_like(u, dtype=bool)
+    else:
+        discriminant = linear * linear - 4 * quadratic * constant
+        # For a convex cell the valid root's derivative has the opposite sign
+        # to its Jacobian. Select that root directly, including reflected cells.
+        real = discriminant >= 0
+        np.maximum(discriminant, 0, out=discriminant)
+        root = np.sqrt(discriminant, out=discriminant)
+        np.copysign(root, -determinant, out=root)
+        denominator = -linear - root
+        u = np.divide(
+            2 * constant,
+            denominator,
+            out=np.full_like(constant, -1),
+            where=np.abs(denominator) > 1e-8,
+        )
+        direct = linear * determinant > 0
+        if np.any(direct):
+            u[direct] = (-linear[direct] + root[direct]) / (2 * quadratic)
+    # Taking the cross product with B cancels B*u without subtracting large
+    # nearly equal coordinates, which also keeps thin convex cells stable.
+    numerator = b[0] * qy - b[1] * qx
+    denominator = determinant - quadratic * u
+    v = np.divide(
+        numerator,
+        denominator,
+        out=np.full_like(numerator, -1),
+        where=np.abs(denominator) > 1e-8,
+    )
+    inside = real & (u >= -1e-5) & (u <= 1.00001) & (v >= -1e-5) & (v <= 1.00001)
+    return u, v, inside
+
+
+def _sample_bilinear_cell(
+    image: NDArray[np.uint8],
+    mask: NDArray[np.uint8],
+    dest: NDArray[np.float32],
+    *,
+    source: NDArray[np.float32],
+    clipped: tuple[int, int, int, int],
+    origin: tuple[int, int],
+    result_image: NDArray[np.uint8],
+    result_mask: NDArray[np.uint8],
+    mask_mode: str,
+    kernel: MeshMapKernel | None,
+) -> bool:
+    """Remap short row bands and report whether this cell can use parallel workers."""
+    left, top, right, bottom = clipped
+    x = np.arange(left, right, dtype=np.float32)[None, :] + 0.5
+    width = right - left
+    band_height = max(1, min(128, 128 * 1024 // width))
+    bands = range(top, bottom, band_height)
+    large_cell = width * (bottom - top) >= _PARALLEL_CELL_PIXELS and len(bands) > 1
+    if not large_cell:
+        kernel = None
+    sx, sy = source[0]
+    sw, sh = source[1, 0] - sx, source[3, 1] - sy
+
+    def sample_rows(rows: range) -> None:
+        for band_top in rows:
+            band_bottom = min(bottom, band_top + band_height)
+            y = np.arange(band_top, band_bottom, dtype=np.float32)[:, None] + 0.5
+            if kernel is None:
+                u, v, inside = _inverse_bilinear(dest, x, y)
+                map_x = sx + u * sw - 0.5
+                map_y = sy + v * sh - 0.5
+            else:
+                map_x, map_y, inside = kernel(dest, x, y, sx, sy, sw, sh)
+            sampled_image = cv2.remap(image, map_x, map_y, cv2.INTER_LINEAR)
+            sampled_mask = cv2.remap(
+                mask,
+                map_x,
+                map_y,
+                cv2.INTER_LINEAR if mask_mode == "soft" else cv2.INTER_NEAREST,
+            )
+            if mask_mode == "binary":
+                cv2.threshold(sampled_mask, 127, 255, cv2.THRESH_BINARY, dst=sampled_mask)
+            oy, ox = band_top - origin[1], left - origin[0]
+            height = band_bottom - band_top
+            target_mask = result_mask[oy : oy + height, ox : ox + width]
+            target_image = result_image[oy : oy + height, ox : ox + width]
+            present = (inside & (sampled_mask > 0)).view(np.uint8)
+            cv2.copyTo(sampled_mask, present, dst=target_mask)
+            cv2.copyTo(sampled_image, present, dst=target_image)
+
+    if not large_cell:
+        sample_rows(bands)
+        return False
+    # Rows are disjoint. Finish this cell before the next one writes its shared edges.
+    worker_count = min(_ROW_WORKERS, len(bands))
+    jobs = [_ROW_POOL.submit(sample_rows, bands[i::worker_count]) for i in range(worker_count)]
+    wait(jobs)
+    for job in jobs:
+        job.result()
+    return True
+
+
+def _copy_regular_grid(
+    image: NDArray[np.uint8],
+    mask: NDArray[np.uint8],
+    points: NDArray[np.float32],
+    divisions: int,
+    bounds: tuple[int, int, int, int],
+    mask_mode: str,
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
+    """Copy an integer translation with an unchanged grid at pixel-aligned coordinates."""
+    height, width = mask.shape
+    origin_x, origin_y = map(int, points[0])
+    # At very distant coordinates float32 rounding of the grid can change the
+    # interpolation weights. Use the general sampler there.
+    if (
+        divisions == 1
+        or np.max(np.abs(points)) >= 32767
+        or not np.array_equal(points[0], (origin_x, origin_y))
+    ):
+        return None
+    grid = regular_mesh((origin_x, origin_y, width, height), divisions)
+    if not np.array_equal(points, np.asarray(grid, dtype=np.float32)):
+        return None
+    x, y, out_width, out_height = bounds
+    sx, sy = x - origin_x, y - origin_y
+    region = np.s_[sy : sy + out_height, sx : sx + out_width]
+    selected = mask[region]
+    result_mask = (
+        cv2.threshold(selected, 127, 255, cv2.THRESH_BINARY)[1]
+        if mask_mode == "binary"
+        else selected.copy()
+    )
+    return cv2.copyTo(image[region], result_mask), result_mask, bounds
+
+
 def warp_mesh_payload(
     payload: SelectionPayload,
     mesh: Mesh,
@@ -95,16 +255,31 @@ def warp_mesh_payload(
     premultiplied: bool,
     mask_mode: str,
     canvas_size: tuple[int, int] | None = None,
+    on_large_sample: Callable[[], None] | None = None,
 ) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     """Sample each cell into one image and mask patch in canvas coordinates."""
     if not valid_mesh(mesh):
         return None
-    image, mask = _image_array(payload, premultiplied=premultiplied), _mask_array(payload)
-    if image is None or mask is None or image.shape[:2] != mask.shape:
-        return None
+    with read_selection_pixels(payload, premultiplied=premultiplied) as (image, mask):
+        if image is None or mask is None or image.shape[:2] != mask.shape or 0 in mask.shape:
+            return None
+        return _warp_mesh_arrays(image, mask, mesh, mask_mode, canvas_size, on_large_sample)
+
+
+def prepare_mesh_sampler() -> None:
+    """Prepare accelerated sampling after a large interactive edit becomes idle."""
+    prepare_map_kernel(_ROW_POOL)
+
+
+def _warp_mesh_arrays(
+    image: NDArray[np.uint8],
+    mask: NDArray[np.uint8],
+    mesh: Mesh,
+    mask_mode: str,
+    canvas_size: tuple[int, int] | None,
+    on_large_sample: Callable[[], None] | None,
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     height, width = mask.shape
-    if width < 1 or height < 1:
-        return None
     points = np.asarray(mesh, dtype=np.float32)
     if not np.isfinite(points).all():
         return None
@@ -116,9 +291,16 @@ def warp_mesh_payload(
     out_width, out_height = x1 - x0, y1 - y0
     if out_width < 1 or out_height < 1 or out_width * out_height > 100_000_000:
         return None
+    divisions = mesh_divisions(mesh)
+    copied = _copy_regular_grid(
+        image, mask, points, divisions, (x0, y0, out_width, out_height), mask_mode
+    )
+    if copied is not None:
+        return copied
     result_image = np.zeros((out_height, out_width, 4), dtype=np.uint8)
     result_mask = np.zeros((out_height, out_width), dtype=np.uint8)
-    divisions = mesh_divisions(mesh)
+    kernel = ready_map_kernel()
+    used_workers = False
     for row in range(divisions):
         for col in range(divisions):
             source = np.asarray(
@@ -137,6 +319,22 @@ def warp_mesh_payload(
             bottom = min(y1, math.ceil(float(dest[:, 1].max())))
             if right <= left or bottom <= top:
                 continue
+            if divisions > 1:
+                large_cell = _sample_bilinear_cell(
+                    image,
+                    mask,
+                    dest,
+                    source=source,
+                    clipped=(left, top, right, bottom),
+                    origin=(x0, y0),
+                    result_image=result_image,
+                    result_mask=result_mask,
+                    mask_mode=mask_mode,
+                    kernel=kernel,
+                )
+                used_workers |= large_cell
+                continue
+            # A single cell retains the existing four-corner projective behavior.
             matrix = cv2.getPerspectiveTransform(source - 0.5, dest - 0.5)
             matrix[0, :] -= left * matrix[2, :]
             matrix[1, :] -= top * matrix[2, :]
@@ -159,4 +357,6 @@ def warp_mesh_payload(
             present = sampled_mask > 0
             target_mask[present] = sampled_mask[present]
             target_image[present] = sampled_image[present]
+    if used_workers and kernel is None and on_large_sample is not None:
+        on_large_sample()
     return result_image, result_mask, (x0, y0, out_width, out_height)

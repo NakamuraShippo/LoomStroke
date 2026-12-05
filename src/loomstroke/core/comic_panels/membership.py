@@ -96,6 +96,27 @@ class MembershipChange:
         self.layer.metadata = copy.deepcopy(self.before_metadata if before else self.after_metadata)
 
 
+def balloon_objects_for_panel(objects: list[Any], panel_id: str) -> list[Any]:
+    updated = []
+    for obj in objects:
+        original_meta = getattr(obj, "meta", None) or {}
+        links = [
+            key for key in (BALLOON_KEY, TEXT_KEY) if isinstance(original_meta.get(key), Mapping)
+        ]
+        if not links:
+            updated.append(obj)
+            continue
+        meta = copy.deepcopy(original_meta)
+        for key in links:
+            link = dict(meta[key])
+            if link.get("schema_version") != 1:
+                raise PanelFrameError("unsupported balloon membership version")
+            link["panel_id"] = panel_id
+            meta[key] = link
+        updated.append(replace(obj, meta=meta))
+    return updated
+
+
 def prepare_reparent_membership(
     query: Any, layer: Any, new_parent_id: str | None
 ) -> tuple[MembershipChange, ...]:
@@ -123,25 +144,7 @@ def prepare_reparent_membership(
             assert after_metadata is not None
             del after_metadata[FRONT_KEY]
         objects = list(getattr(node, "vector_objects", ()) or ())
-        updated = []
-        for obj in objects:
-            original_meta = getattr(obj, "meta", None) or {}
-            links = [
-                key
-                for key in (BALLOON_KEY, TEXT_KEY)
-                if isinstance(original_meta.get(key), Mapping)
-            ]
-            if links:
-                meta = copy.deepcopy(original_meta)
-                for key in links:
-                    link = dict(meta[key])
-                    if link.get("schema_version") != 1:
-                        raise PanelFrameError("unsupported balloon membership version")
-                    link["panel_id"] = current_owner
-                    meta[key] = link
-                updated.append(replace(obj, meta=meta))
-            else:
-                updated.append(obj)
+        updated = balloon_objects_for_panel(objects, current_owner)
         if objects != updated or metadata != after_metadata:
             changes.append(
                 MembershipChange(node, copy.deepcopy(objects), updated, metadata, after_metadata)

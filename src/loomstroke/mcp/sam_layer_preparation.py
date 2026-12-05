@@ -26,7 +26,7 @@ class ExtractionPlacement:
             source.offset_x, source.offset_y
         )
         self.source = source
-        self._layers: dict[str, tuple[SimpleNamespace, _MaskValue]] = {}
+        self._snapshots: dict[str, tuple[SimpleNamespace, _MaskValue]] = {}
         if not self.requires_projection:
             return
 
@@ -36,21 +36,21 @@ class ExtractionPlacement:
             snapshot = SimpleNamespace(
                 parent_id=node.parent_id, layer_mask=mask.image, mask_enabled=mask.enabled
             )
-            self._layers[node.id] = (snapshot, mask)
+            self._snapshots[node.id] = (snapshot, mask)
             node = _resolve_layer_by_id(canvas, node.parent_id) if node.parent_id else None
 
-        self.source = self._layers[layer.id][0]
+        self.source = self._snapshots[layer.id][0]
         self.source.image = source.image
         self.source.transform = self.transform
 
     def _find_layer_by_id_tree(self, layer_id: str) -> SimpleNamespace | None:
-        entry = self._layers.get(layer_id)
+        entry = self._snapshots.get(layer_id)
         return entry[0] if entry is not None else None
 
     def matches(self, canvas: Any, layer: Any) -> bool:
         if _layer_transform(layer) != self.transform:
             return False
-        for layer_id, (snapshot, mask) in self._layers.items():
+        for layer_id, (snapshot, mask) in self._snapshots.items():
             node = _resolve_layer_by_id(canvas, layer_id)
             if node is None or node.parent_id != snapshot.parent_id or not mask.matches(node):
                 return False

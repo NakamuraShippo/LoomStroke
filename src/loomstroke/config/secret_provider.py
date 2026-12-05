@@ -59,8 +59,9 @@ class SecretProvider:
     Credential Manager / macOS Keychain / Linux Secret Service).
     """
 
-    def __init__(self, app_name: str = "LoomStroke") -> None:
+    def __init__(self, app_name: str = "LoomStroke", *, keyring_only: bool = False) -> None:
         self._app_name = app_name
+        self._keyring_only = keyring_only
         # Lazy-construct the SecurityConfig: keyring init does a tiny
         # amount of I/O, no point paying for it until the first
         # access. Once built, the manager itself does not retain the
@@ -71,7 +72,7 @@ class SecretProvider:
         if self._security is None:
             from loomstroke.config.security_config import SecurityConfig as _SC  # noqa: PLC0415
 
-            self._security = _SC(app_name=self._app_name)
+            self._security = _SC(app_name=self._app_name, keyring_only=self._keyring_only)
         return self._security
 
     @contextmanager
@@ -145,4 +146,9 @@ class SecretProvider:
         return self._manager().delete_credential(service, username)
 
 
-__all__ = ["SecretNotConfigured", "SecretProvider"]
+def mcp_session_token_provider() -> SecretProvider:
+    """Use an isolated, OS-only namespace for the live MCP listener."""
+    return SecretProvider(app_name="LoomStroke.MCP", keyring_only=True)
+
+
+__all__ = ["SecretNotConfigured", "SecretProvider", "mcp_session_token_provider"]

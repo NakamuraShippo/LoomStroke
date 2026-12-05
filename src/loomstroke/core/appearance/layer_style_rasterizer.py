@@ -1,7 +1,8 @@
 """Independent RGB appearance baking/reference, with the fixed ten-style order.
 
-Gaussian preprocesses content; outer decoration sits below it, overlays and
-relief shade the content, and the outline sits above. Never mutates its source.
+Gaussian preprocesses content. Outer decoration and PSD stroke underlays sit
+below it. Overlays and relief shade the content, and native strokes sit above.
+Never mutates its source.
 Live canvas rendering uses the GPU implementations.
 """
 
@@ -12,9 +13,17 @@ from typing import Any, ClassVar
 import numpy as np
 
 from .appearance_registry import AppearanceRegistry
-from .extended_style_rasterizer import blur_image, clipped_color, gradient_overlay, relief
+from .extended_style_rasterizer import blur_image, clipped_color, gaussian, gradient_overlay, relief
+from .layer_style_spec import LayerStyleSpec
 from .layer_style_stack import LayerStyleStack
-from .live_styles import style_padding
+from .live_styles import (
+    has_psd_stroke_edges,
+    is_psd_stroke_underlay,
+    shadow_blur_sigma_factor,
+    style_padding,
+    style_render_order,
+)
+from .psd_stroke_coverage import psd_stroke_alpha_rows, psd_stroke_rows
 from .style_blending import style_blend, style_over
 
 __all__ = ["LayerStyleRasterizer"]
@@ -36,16 +45,12 @@ class LayerStyleRasterizer:
             np.pad(rgba, ((padding, padding), (padding, padding), (0, 0))).astype(np.float32)
             / 255.0
         )
-        for style in stack.render_order():
-            if style.kind == "gaussian_blur":
-                params, _ = self._registry.validate("style", style.kind, style.params)
-                base = blur_image(
-                    base, params["radius"], style.opacity * params["opacity"], style.blend_mode
-                )
+        ordered_styles = style_render_order(stack)
+        base = self._apply_gaussian_blurs(base, ordered_styles)
         below = np.zeros_like(base)
         composed = None
         overlaid = base.copy()
-        for style in stack.render_order():
+        for style in ordered_styles:
             params, _issues = self._registry.validate("style", style.kind, style.params)
             opacity = float(style.opacity) * float(params.get("opacity", 1.0))
             if style.kind == "drop_shadow":
@@ -54,6 +59,10 @@ class LayerStyleRasterizer:
                 below = style_over(below, self._glow(base, params, opacity), style.blend_mode)
             elif style.kind == "color_overlay":
                 overlaid = self._overlay(overlaid, params, opacity, style.blend_mode)
+            elif is_psd_stroke_underlay(style):
+                size = min(self.MAX_RADIUS, int(params["size"]))
+                coverage = self._dilate_psd_stroke(base[..., 3], size, underlay=True)
+                below = self._over(below, self._colored(coverage * opacity, params["color"]))
             elif style.kind == "stroke":
                 composed = style_over(
                     composed if composed is not None else self._over(below, overlaid),
@@ -61,12 +70,9 @@ class LayerStyleRasterizer:
                     style.blend_mode,
                 )
             elif style.kind == "inner_shadow":
-                shifted = self._shift(
-                    base[..., 3], round(params["offset_x"]), round(params["offset_y"])
-                )
                 overlaid = clipped_color(
                     overlaid,
-                    1 - self._blur(shifted, params["blur"]),
+                    1 - self._shadow_coverage(base, params),
                     params["color"],
                     opacity,
                     style.blend_mode,
@@ -100,10 +106,27 @@ class LayerStyleRasterizer:
 
     # -- styles ------------------------------------------------------------------------
 
+    def _apply_gaussian_blurs(
+        self, base: np.ndarray, ordered_styles: tuple[LayerStyleSpec, ...]
+    ) -> np.ndarray:
+        for style in ordered_styles:
+            if style.kind == "gaussian_blur":
+                params, _ = self._registry.validate("style", style.kind, style.params)
+                base = blur_image(
+                    base, params["radius"], style.opacity * params["opacity"], style.blend_mode
+                )
+        return base
+
     def _shadow(self, base: np.ndarray, params: dict[str, Any], opacity: float) -> np.ndarray:
+        return self._colored(self._shadow_coverage(base, params) * opacity, params["color"])
+
+    def _shadow_coverage(self, base: np.ndarray, params: dict[str, Any]) -> np.ndarray:
         alpha = self._shift(base[..., 3], round(params["offset_x"]), round(params["offset_y"]))
-        alpha = self._blur(alpha, int(params["blur"]))
-        return self._colored(alpha * opacity, params["color"])
+        radius = int(params["blur"])
+        factor = shadow_blur_sigma_factor(params)
+        if factor:
+            return gaussian(alpha, radius, sigma=radius * factor)
+        return self._blur(alpha, radius)
 
     def _glow(self, base: np.ndarray, params: dict[str, Any], opacity: float) -> np.ndarray:
         size = min(self.MAX_RADIUS, int(params["size"]))
@@ -112,7 +135,13 @@ class LayerStyleRasterizer:
 
     def _stroke(self, base: np.ndarray, params: dict[str, Any], opacity: float) -> np.ndarray:
         size = min(self.MAX_RADIUS, int(params["size"]))
-        ring = np.clip(self._dilate(base[..., 3], size) - base[..., 3], 0.0, 1.0)
+        alpha = base[..., 3]
+        dilated = (
+            self._dilate_psd_stroke(alpha, size)
+            if has_psd_stroke_edges(params)
+            else self._dilate(alpha, size)
+        )
+        ring = np.clip(dilated - alpha, 0.0, 1.0)
         return self._colored(ring * opacity, params["color"])
 
     @staticmethod
@@ -174,6 +203,37 @@ class LayerStyleRasterizer:
                 if dx * dx + dy * dy > radius * radius or (dx == 0 and dy == 0):
                     continue
                 np.maximum(out, cls._shift(alpha, dx, dy), out=out)
+        return out
+
+    @classmethod
+    def _dilate_psd_stroke(
+        cls, alpha: np.ndarray, radius: int, *, underlay: bool = False
+    ) -> np.ndarray:
+        import cv2  # noqa: PLC0415
+
+        rows = psd_stroke_alpha_rows(radius) if underlay else psd_stroke_rows(radius)
+        bound = len(rows) - 1
+        width = 2 * bound + 1
+        footprint = np.zeros((width, width), dtype=np.uint8)
+        for dy in range(-bound, bound + 1):
+            opaque_end, _partial = rows[abs(dy)]
+            if opaque_end >= 0:
+                footprint[dy + bound, bound - opaque_end : bound + opaque_end + 1] = 1
+        interior = (alpha > 0).astype(np.uint8) if underlay else alpha
+        out = cv2.dilate(interior, footprint, borderType=cv2.BORDER_CONSTANT, borderValue=0)
+        if underlay:
+            out = out.astype(alpha.dtype)
+        for dy in range(-bound, bound + 1):
+            opaque_end, partial = rows[abs(dy)]
+            for dx, sample in enumerate(partial, start=opaque_end + 1):
+                for x_offset in (-dx, dx) if dx else (0,):
+                    shifted = cls._shift(alpha, x_offset, dy)
+                    if underlay:
+                        np.add(shifted, sample / 255, where=shifted > 0, out=shifted)
+                        np.clip(shifted, 0, 1, out=shifted)
+                    else:
+                        shifted *= sample / 255
+                    np.maximum(out, shifted, out=out)
         return out
 
     @staticmethod

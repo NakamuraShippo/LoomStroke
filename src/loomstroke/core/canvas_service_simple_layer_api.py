@@ -31,6 +31,7 @@ from loomstroke.core.commands import (
 )
 from loomstroke.core.imported_3d_layer import try_add_3d_layer_with_history
 from loomstroke.core.selection_clipboard import SelectionPayload
+from loomstroke.core.selection_edit_boundary import interrupt_selection_edit
 from loomstroke.core.selection_state import SelectionStateService
 from loomstroke.host_api import DocumentRef, LayerRef, Selection
 
@@ -300,7 +301,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         return self._layer_snapshot()._snapshot_image_for_layer(target_layer)
 
     def _rasterize_3d_layer(self, layer: _Layer) -> QImage:
-        return self._layer_snapshot().rasterize_3d_layer(layer)
+        """Capture the current 3D input for an AI Effect slot."""
+        return self._layer_snapshot().rasterize_3d_layer(layer, include_live_pose=True)
 
     @staticmethod
     def _snapshot_format(fmt: str) -> str:
@@ -525,6 +527,13 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Args:
             layer_id: ID of layer to activate
         """
+        previous_id = self._active_layer_id
+        if (
+            layer_id != previous_id
+            and self._get_layer_by_id(layer_id) is not None
+            and (not interrupt_selection_edit(self) or self._active_layer_id != previous_id)
+        ):
+            return
         session = getattr(self, "_paint_tool_session", None)
         if session is not None and not session.applying and layer_id != session.layer.id:
             session.close(stale=not session.current())

@@ -45,6 +45,7 @@ class Sam31ServerManager:
         readiness_checker: Any | None = None,
     ) -> None:
         self._lock = threading.RLock()
+        self._shutting_down = threading.Event()
         self._client: Sam31WorkerClient | None = None
         self._client_factory = client_factory or self._default_client_factory
         self._readiness_checker = readiness_checker or check_sam31_readiness
@@ -82,6 +83,8 @@ class Sam31ServerManager:
 
     def start(self, config: Sam31RuntimeConfig) -> dict[str, Any]:
         with self._lock:
+            if self._shutting_down.is_set():
+                raise Sam31ServerError("WORKER_STOPPED", "SAM 3.1 is shutting down")
             if self.worker_state() == WORKER_RUNNING:
                 return self.health()
             readiness = self._readiness_checker(config)
@@ -94,6 +97,8 @@ class Sam31ServerManager:
             client.start()
             self._client = client
             try:
+                if self._shutting_down.is_set():
+                    raise Sam31ServerError("WORKER_STOPPED", "SAM 3.1 is shutting down")
                 return self.health()
             except Sam31ServerError:
                 self.stop()
@@ -111,6 +116,15 @@ class Sam31ServerManager:
         self.stop()
         return self.start(config)
 
+    def shutdown(self) -> None:
+        """Stop the app-owned worker even when a request holds the image lock."""
+        self._shutting_down.set()
+        client = self._client
+        if client is not None:
+            # Do not wait for a model load or video propagation to complete.
+            client.stop(graceful_timeout_s=0.5)
+        self._last_model_state = protocol.MODEL_UNLOADED
+
     # ── worker requests ────────────────────────────────────────────────
 
     def _request(self, command: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -123,7 +137,7 @@ class Sam31ServerManager:
             except Sam31WorkerClientError as exc:
                 raise Sam31ServerError(exc.code, str(exc)) from exc
             state = result.get("modelState")
-            if isinstance(state, str):
+            if isinstance(state, str) and not self._shutting_down.is_set():
                 self._last_model_state = state
             return result
 
@@ -193,10 +207,19 @@ def get_sam31_server_manager() -> Sam31ServerManager:
         return _manager
 
 
+def shutdown_sam31_server_manager() -> None:
+    global _manager  # noqa: PLW0603 - release the process-wide owner at app shutdown
+    with _manager_lock:
+        manager, _manager = _manager, None
+    if manager is not None:
+        manager.shutdown()
+
+
 __all__ = [
     "WORKER_RUNNING",
     "WORKER_STOPPED",
     "Sam31ServerError",
     "Sam31ServerManager",
     "get_sam31_server_manager",
+    "shutdown_sam31_server_manager",
 ]

@@ -7,14 +7,15 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any, cast
 
-import numpy as np
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QImage, QPainter
 
 from loomstroke.core.canvas_blend_service import CanvasBlendService
 from loomstroke.core.canvas_layer_query_service import CanvasLayerQueryService
 from loomstroke.core.canvas_masked_raster_merge import (
+    blend_merge_images,
     submit_masked_raster_merge,
+    submit_vector_merge_down,
     supports_masked_raster_merge,
 )
 from loomstroke.core.command_image_utils import _affine_bounds
@@ -23,6 +24,7 @@ from loomstroke.core.geometry import Affine2D
 from loomstroke.core.layer_3d_rendering import refresh_3d_layer_preview, render_3d_layer
 from loomstroke.core.mask_coverage import mask_coverage_alpha8
 from loomstroke.core.native_cmyk.merge_service import NativeCmykMergeService
+from loomstroke.core.raster_affine_sampling import sample_affine_region
 
 
 def _layer_affine(layer: Any) -> tuple[float, float, float, float, float, float] | None:
@@ -34,9 +36,8 @@ def _layer_affine(layer: Any) -> tuple[float, float, float, float, float, float]
     to it.  The GPU version lives in the UI layer and cannot be imported here.
     """
 
-    transform = getattr(layer, "_preview_transform", None)
-    if transform is None:
-        transform = getattr(layer, "transform", None)
+    preview = getattr(layer, "_preview_transform", None)
+    transform = preview if preview is not None else getattr(layer, "transform", None)
     if transform is None:
         return None
     to_affine = getattr(transform, "to_affine", None)
@@ -70,7 +71,7 @@ def _layer_affine(layer: Any) -> tuple[float, float, float, float, float, float]
         and abs(tx) <= 1e-8
         and abs(ty) <= 1e-8
     )
-    return None if is_identity else values
+    return None if is_identity and preview is None else values
 
 
 def _invert_affine(
@@ -95,30 +96,6 @@ def _raster_merge_bounds(layer: Any) -> tuple[int, int, int, int] | None:
     if affine is None:
         return (int(layer.offset_x), int(layer.offset_y), width, height)
     return _affine_bounds(Affine2D(*affine), width, height)
-
-
-def _qimage_to_rgba(image: QImage) -> np.ndarray:
-    """Return an ``(h, w, 4)`` view of *image* in its native byte order."""
-
-    source = image
-    if source.format() != QImage.Format.Format_ARGB32_Premultiplied:
-        source = source.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-    height, width = source.height(), source.width()
-    bits = source.constBits()
-    raw = np.frombuffer(bits, dtype=np.uint8).reshape(height, source.bytesPerLine())
-    return raw[:, : width * 4].reshape(height, width, 4).copy()
-
-
-def _rgba_to_qimage(array: np.ndarray) -> QImage:
-    height, width = array.shape[:2]
-    contiguous = np.ascontiguousarray(array)
-    return QImage(
-        contiguous.data,
-        width,
-        height,
-        width * 4,
-        QImage.Format.Format_ARGB32_Premultiplied,
-    ).copy()
 
 
 class CanvasMergeFlattenService:
@@ -164,13 +141,19 @@ class CanvasMergeFlattenService:
             )
         source = owner._get_layer_by_id(source_id)
         target = owner._get_layer_by_id(target_id)
-        if source is None or target is None:
-            return False
-        if getattr(target, "layer_type", "") == "3d":
+        if source is None or target is None or getattr(target, "layer_type", "") == "3d":
             return False
         self._refresh_3d_layer_image(source)
 
         source_index = self.find_top_level_layer_index(owner._layers, source_id)
+        if "vector" in (source.layer_type, target.layer_type):
+            return (
+                source_index > 0
+                and owner._layers[source_index - 1] is target
+                and submit_vector_merge_down(
+                    owner, source, target, self.layer_canvas_image, _raster_merge_bounds
+                )
+            )
         if source.image is None or target.image is None or source_index < 0:
             return False
         if (
@@ -305,25 +288,7 @@ class CanvasMergeFlattenService:
             return
         self._refresh_3d_layer_image(source)
         if source.image is not None and target.image is not None:
-            if owner._needs_custom_blend(source.blend_mode):
-                tw, th = target.image.width(), target.image.height()
-                tmp = QImage(tw, th, QImage.Format.Format_ARGB32_Premultiplied)
-                tmp.fill(Qt.GlobalColor.transparent)
-                painter = QPainter(tmp)
-                dx = source.offset_x - int(getattr(target, "offset_x", 0))
-                dy = source.offset_y - int(getattr(target, "offset_y", 0))
-                painter.drawImage(dx, dy, source.image)
-                painter.end()
-                owner._custom_blend(target.image, tmp, source.blend_mode, source.opacity)
-            else:
-                mode = owner._get_composition_mode(source.blend_mode)
-                painter = QPainter(target.image)
-                painter.setCompositionMode(mode)
-                painter.setOpacity(source.opacity)
-                dx = source.offset_x - int(getattr(target, "offset_x", 0))
-                dy = source.offset_y - int(getattr(target, "offset_y", 0))
-                painter.drawImage(dx, dy, source.image)
-                painter.end()
+            blend_merge_images(owner, source, target, target.image)
             target.texture_version += 1
         result = owner._find_parent(entry.source_id)
         if result is not None:
@@ -695,36 +660,7 @@ class CanvasMergeFlattenService:
             return self._blank_canvas(region)
         if region is None:
             region = QRect(0, 0, self._owner._width, self._owner._height)
-        width, height = region.width(), region.height()
-        source_rgba = _qimage_to_rgba(source)
-        source_h, source_w = source_rgba.shape[:2]
-
-        inv_a, inv_b, inv_c, inv_d, inv_tx, inv_ty = inverse
-        centres_y, centres_x = np.mgrid[0:height, 0:width]
-        pixel_x = centres_x + (region.x() + 0.5)
-        pixel_y = centres_y + (region.y() + 0.5)
-        local_x = inv_a * pixel_x + inv_b * pixel_y + inv_tx
-        local_y = inv_c * pixel_x + inv_d * pixel_y + inv_ty
-
-        # The shader's nearest sample resolves to ``ceil(local) - 1``, not
-        # ``floor``: a source texel spans ``(n, n+1]``.  For any offset that is
-        # not an exact half-pixel the two agree, but on a boundary ``floor``
-        # picks the next texel over — shifting the whole layer one pixel
-        # against the canvas and duplicating the far edge column.
-        #
-        # An offset of exactly half a pixel puts *every* destination pixel on a
-        # texel boundary, and the compositor resolves that tie by f32 rounding
-        # that varies with the canvas size, so the two can still land a pixel
-        # apart there.  Nothing to match: the tie has no stable answer.
-        texel_x = np.ceil(local_x).astype(np.int64) - 1
-        texel_y = np.ceil(local_y).astype(np.int64) - 1
-        inside = (texel_x >= 0) & (texel_y >= 0) & (local_x <= source_w) & (local_y <= source_h)
-        texel_x = np.clip(texel_x, 0, source_w - 1)
-        texel_y = np.clip(texel_y, 0, source_h - 1)
-
-        out = np.zeros((height, width, 4), dtype=np.uint8)
-        out[inside] = source_rgba[texel_y[inside], texel_x[inside]]
-        return _rgba_to_qimage(out)
+        return sample_affine_region(source, inverse, region)
 
     @staticmethod
     def _apply_layer_mask(

@@ -21,7 +21,7 @@ class NativeSelectionLayerCommand(Command):
         super().__init__()
         self.layer_id = layer.id
         self.before = (
-            layer.native_cmyk,
+            layer.native_cmyk.snapshot(),
             QImage(layer.image),
             layer.transform,
             layer.offset_x,
@@ -35,7 +35,7 @@ class NativeSelectionLayerCommand(Command):
         pixels = NativeCmykPixels(inks, alpha, pixels.profile)
         transform = rebase(layer, bounds.x(), bounds.y())
         self.after = (
-            NativeCmykBuffer(pixels),
+            pixels,
             ChannelPixelPolicy.image(pixels.preview(), straight=True),
             transform,
             round(transform.tx),
@@ -61,7 +61,7 @@ class NativeSelectionLayerCommand(Command):
         if layer is None:
             return False
         native, image, transform, x, y = state
-        layer.native_cmyk, layer.image = native, QImage(image)
+        layer.native_cmyk, layer.image = NativeCmykBuffer(native), QImage(image)
         _set_layer_transform(layer, transform)
         layer.offset_x, layer.offset_y = x, y
         layer.texture_version += 1

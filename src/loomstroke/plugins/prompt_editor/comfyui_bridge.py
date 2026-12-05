@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -96,15 +97,25 @@ class ComfyUIBridge:
         """  # noqa: RUF002
         self.event_bus = event_bus
         self._active_workflows: dict[str, WorkflowResult] = {}
+        self._subscriptions: list[tuple[str, Any, Callable[..., Any]]] = []
         self._register_handlers()
 
     def _register_handlers(self) -> None:
         """イベントハンドラーの登録"""
-        # ComfyUIからのレスポンスハンドラー
-        self.event_bus.subscribe("comfyui.workflow.started", self._handle_workflow_started)
-        self.event_bus.subscribe("comfyui.workflow.progress", self._handle_workflow_progress)
-        self.event_bus.subscribe("comfyui.workflow.completed", self._handle_workflow_completed)
-        self.event_bus.subscribe("comfyui.workflow.failed", self._handle_workflow_failed)
+        for event, handler in (
+            ("comfyui.workflow.started", self._handle_workflow_started),
+            ("comfyui.workflow.progress", self._handle_workflow_progress),
+            ("comfyui.workflow.completed", self._handle_workflow_completed),
+            ("comfyui.workflow.failed", self._handle_workflow_failed),
+        ):
+            token = self.event_bus.subscribe(event, handler)
+            self._subscriptions.append((event, token, handler))
+
+    def cleanup(self) -> None:
+        """Detach the responses owned by this bridge instance."""
+        subscriptions, self._subscriptions = self._subscriptions, []
+        for event, token, _handler in subscriptions:
+            self.event_bus.off(event, token)
 
     async def send_to_comfyui(
         self, prompt: ComposedPrompt, params: ComfyUIWorkflowParams | None = None, priority: int = 0

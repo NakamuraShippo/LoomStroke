@@ -9,15 +9,22 @@ from typing import Any
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QTransform
 
+from loomstroke.core.selection_cage import Cage
+from loomstroke.core.selection_depth_wrap import DepthWrap
 from loomstroke.core.selection_mesh import mesh_divisions
 from loomstroke.plugins.sdk.handles import handle_positions_for_rect, hit_test_handle_points
 from loomstroke.ui._dock_safe import is_valid
+
+from .projective_geometry import point_inside_quad
+from .warp_handles import is_cage_vertex
+from .warp_overlay import paint_warp
 
 
 class SelectionTransformOverlay:
     """Keep the drawn controls and their pointer targets in the same coordinate space."""
 
     ROTATION_OFFSET = 28.0
+    CAGE_MIDPOINT_MIN_EDGE = 24.0
 
     def __init__(self, tool: Any) -> None:
         self._tool = tool
@@ -69,6 +76,15 @@ class SelectionTransformOverlay:
         handles = {name: mapping(*point) for name, point in self.document_handles().items()}
         if not handles or not all(math.isfinite(v) for point in handles.values() for v in point):
             return {}
+        if self._tool._warp.active:
+            shape = self._tool._warp.shape
+            if isinstance(shape, Cage):
+                count = len(shape.destination)
+                for i in range(count):
+                    edge = math.dist(handles[f"cage-{i}"], handles[f"cage-{(i + 1) % count}"])
+                    if edge < self.CAGE_MIDPOINT_MIN_EDGE:
+                        handles.pop(f"cage-mid-{i}", None)
+            return handles
         if self._tool._transform_quad is not None or self._tool._transform_mesh is not None:
             return handles
         tx, ty = handles["edge-top"]
@@ -95,6 +111,16 @@ class SelectionTransformOverlay:
 
         px, py = mapping(*point.pos)
         handles = self.screen_handles(mapping)
+        if self._tool._warp.active:
+            name = _hit_test_warp_handle(handles, (px, py))
+            if name is not None:
+                return (name, self._tool._transform_mode_override)
+            shape = self._tool._warp.shape
+            if isinstance(shape, DepthWrap) and point_inside_quad(
+                shape.frame_corners(), float(point.pos[0]), float(point.pos[1])
+            ):
+                return ("move-area", self._tool._transform_mode_override)
+            return None
         if self._tool._transform_mesh is not None:
             for name in sorted(handles, key=lambda key: math.dist((px, py), handles[key])):
                 if math.dist((px, py), handles[name]) <= 7.0:
@@ -137,6 +163,9 @@ class SelectionTransformOverlay:
             pen = QPen(QColor(20, 120, 255), 2.0)
             painter.setPen(pen)
             painter.setBrush(Qt.BrushStyle.NoBrush)
+            if self._tool._warp.active:
+                paint_warp(self._tool._warp, painter, handles, mapping)
+                return
             if self._tool._transform_mesh is not None:
                 divisions = mesh_divisions(self._tool._transform_mesh)
                 side = divisions + 1
@@ -187,3 +216,17 @@ class SelectionTransformOverlay:
             painter.drawEllipse(QPointF(*center), radius, radius)
         finally:
             painter.restore()
+
+
+def _hit_test_warp_handle(
+    handles: dict[str, tuple[float, float]], pointer: tuple[float, float]
+) -> str | None:
+    targets = {name: math.dist(pointer, point) for name, point in handles.items()}
+    hits = {name: distance for name, distance in targets.items() if distance <= 7.0}
+    if not hits:
+        return None
+    closest = min(hits, key=lambda name: (hits[name], not name.startswith("tangent")))
+    if closest.startswith("cage-mid-"):
+        vertices = (name for name in hits if is_cage_vertex(name))
+        return min(vertices, key=hits.__getitem__, default=closest)
+    return closest

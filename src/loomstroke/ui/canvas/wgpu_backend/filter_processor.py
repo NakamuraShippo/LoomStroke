@@ -7,6 +7,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from loomstroke.core.filter_layer_blend import adaptive_filter_has_no_output
 from loomstroke.core.filters import FilterRegistry
 from loomstroke.core.filters.adaptive_dark import adaptive_dark_params
 from loomstroke.core.filters.adaptive_light import adaptive_light_params
@@ -17,6 +18,7 @@ from loomstroke.core.filters.gradient_map import (
     _parse_stops,
 )
 from loomstroke.core.filters.high_pass import high_pass_radius
+from loomstroke.core.filters.levels import build_channel_levels_lut, has_channel_levels
 from loomstroke.core.filters.local_context import local_context_params
 from loomstroke.core.filters.screentone import FILTER_TYPE as SCREENTONE_FILTER_TYPE
 from loomstroke.core.filters.screentone import (
@@ -189,6 +191,14 @@ fn apply_effect(rgb: vec3<f32>, alpha: f32, uv: vec2<f32>) -> vec3<f32> {
         );
     }
     if (effect_id == 3) {
+        if (params.p5 > 0.5) {
+            let index = vec3<i32>(rgb * 255.0 + 0.5);
+            return vec3<f32>(
+                textureLoad(lut_tex, vec2<i32>(index.r, 0), 0).r,
+                textureLoad(lut_tex, vec2<i32>(index.g, 0), 0).g,
+                textureLoad(lut_tex, vec2<i32>(index.b, 0), 0).b,
+            );
+        }
         let in_black = clamp(params.p0, 0.0, 254.0) / 255.0;
         let in_white = max(in_black + (1.0 / 255.0), clamp(params.p1, 1.0, 255.0) / 255.0);
         let gamma = clamp(params.p2, 0.01, 9.99);
@@ -735,6 +745,8 @@ class WgpuFilterProcessor(FilterProcessorLegacyAliases):
             return WgpuFilterResult(texture=source, owned_targets=[])
         cache_id = str(getattr(layer, "id", "<unknown>"))
         params_dict = getattr(layer, "filter_params", getattr(layer, "effect_params", {})) or {}
+        if adaptive_filter_has_no_output(filter_type, params_dict):
+            return WgpuFilterResult(texture=source, owned_targets=[])
         mode = getattr(layer, "blend_mode", "normal")
         mode = str(getattr(mode, "value", mode))
         if filter_type == SCREENTONE_FILTER_TYPE:
@@ -1470,6 +1482,7 @@ class WgpuFilterProcessor(FilterProcessorLegacyAliases):
             values[3] = float(params.get("gamma", 1.0))
             values[4] = float(params.get("out_black", 0))
             values[5] = float(params.get("out_white", 255))
+            values[6] = float(has_channel_levels(params))
         elif filter_type == "hue_saturation":
             values[1] = float(params.get("hue", 0.0))
             values[2] = float(params.get("saturation", 0.0))
@@ -1493,6 +1506,10 @@ class WgpuFilterProcessor(FilterProcessorLegacyAliases):
         return values
 
     def _lut_for_filter(self, filter_type: str, params: dict[str, Any]) -> WgpuTextureHandle:
+        if filter_type == "levels" and has_channel_levels(params):
+            rgb = build_channel_levels_lut(params)
+            rgba = np.column_stack((rgb, np.full(256, 255, dtype=np.uint8)))
+            return self._upload_lut(("levels", rgba.tobytes()), rgba)
         if filter_type == "curves":
             lut = CurvesFilter.build_lut_from_params(params)
             rgba = np.stack([lut, lut, lut, np.full(256, 255, dtype=np.uint8)], axis=1)

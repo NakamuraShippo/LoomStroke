@@ -41,6 +41,8 @@ class LayerPanelContextMenuBuilder:
         self.build_edit_actions(menu, layer_id)
 
         self.build_path_object_placement_action(menu, layer_id, layer)
+        self.build_smart_object_actions(menu, layer)
+        self.build_depth_surface_actions(menu, layer_id, layer)
 
         menu.addSeparator()
         selected_ids = panel._get_selected_layer_ids()
@@ -113,6 +115,20 @@ class LayerPanelContextMenuBuilder:
         action_convert_to_vector = menu.addAction(panel._ts("Convert to Vector"))
         action_convert_to_vector.setEnabled(panel._is_shape_layer(layer_id))
         action_convert_to_vector.triggered.connect(lambda: panel._convert_to_vector(layer_id))
+
+    def build_smart_object_actions(self, menu: QMenu, layer: Any) -> None:
+        if layer is None:
+            return
+        from .layer_panel_smart_object_actions import add_smart_object_actions  # noqa: PLC0415
+
+        add_smart_object_actions(self._panel, menu, layer)
+
+    def build_depth_surface_actions(self, menu: QMenu, layer_id: str, layer: Any) -> None:
+        if layer is None:
+            return
+        from .layer_panel_depth_actions import add_depth_surface_actions  # noqa: PLC0415
+
+        add_depth_surface_actions(self._panel, menu, layer_id, layer)
 
     def build_mask_and_filter_menu(
         self, menu: QMenu, layer_id: str, layer: object, is_group: bool

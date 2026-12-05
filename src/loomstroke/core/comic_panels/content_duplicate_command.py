@@ -8,6 +8,8 @@ from .content_copy_command import PanelContentCopyCommand
 
 
 class PanelContentDuplicateCommand(PanelContentCopyCommand):
+    _copy_live_figure_pose = True
+
     def apply(self, canvas):
         self.active = canvas._active_layer_id
         self.selection = copy.deepcopy(getattr(canvas, "_vector_selection", None))

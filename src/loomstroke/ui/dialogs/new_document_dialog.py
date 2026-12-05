@@ -48,6 +48,7 @@ from ..startpage_models import (
 from ..startpage_paper_dimensions import paper_dimensions
 from ..startpage_presets_store import load_presets, save_presets
 from ..translations import TranslationBinder, translate_with_fallback, translated_literal
+from ..widget_event_subscriptions import WidgetEventSubscriptions
 from ..widgets.new_document_color_controls import NewDocumentColorControls
 from ..widgets.spinbox_sizing import apply_spinbox_entry_policy
 
@@ -137,8 +138,7 @@ class NewDocumentDialog(QDialog):
         self._settings = settings
         self._event_bus = get_extended_event_bus()
         self._translation_binder = TranslationBinder(self._translate_runtime)
-        self._event_handlers: list[Any] = []
-        self._event_tokens: list[Any] = []
+        self._language_events = WidgetEventSubscriptions(self)
         self._categories = load_presets()
         self._category_labels: dict[str, str] = {}
         self._custom_preset_label = "Custom"
@@ -151,7 +151,9 @@ class NewDocumentDialog(QDialog):
         self._register_translation_templates()
         self._build_ui()
         self._load_last_canvas()
-        self._subscribe_language_events()
+        self._language_events.subscribe(
+            self._event_bus, Events.LANGUAGE_CHANGED, self._on_language_changed
+        )
 
     def spec(self) -> StartPageCanvasSpec | None:
         return self._spec
@@ -605,16 +607,6 @@ class NewDocumentDialog(QDialog):
             preset = self._preset_combo.itemData(idx)
             if isinstance(preset, CanvasPreset):
                 self._preset_combo.setItemText(idx, self._translate_preset_label(preset.label))
-
-    def _subscribe_language_events(self) -> None:
-        handler = self._on_language_changed
-        self._event_handlers.append(handler)
-        subscribe = getattr(self._event_bus, "on", None) or getattr(
-            self._event_bus, "subscribe", None
-        )
-        if callable(subscribe):
-            token = subscribe(Events.LANGUAGE_CHANGED, handler)
-            self._event_tokens.append(token)
 
     def _on_language_changed(self, _payload: Any) -> None:
         self.refresh_translations()

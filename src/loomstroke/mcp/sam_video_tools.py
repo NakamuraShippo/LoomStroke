@@ -14,7 +14,7 @@ TOOLS = (
         "loomstroke_sam31_track_video",
         "Track a text concept in 1-32 ordered registered image frames (same size, total 64 MP). "
         "Persist per-frame masks and a job. Explicitly starts/loads the local worker if needed; "
-        "closes its private video session.",
+        "closes its private video session. Set waitForCompletion=false to poll or cancel the job.",
         schema(
             {
                 "frameAssetIds": {
@@ -25,6 +25,7 @@ TOOLS = (
                 },
                 "prompt": {"type": "string", "minLength": 1, "maxLength": 2048},
                 "fps": {"type": "number", "minimum": 0.01, "maximum": 240},
+                "waitForCompletion": {"type": "boolean", "default": True},
             },
             ["frameAssetIds", "prompt"],
         ),

@@ -129,8 +129,8 @@ class PromptComposerWidget(QWidget):
         self._catalog_initialized = True
         self._init_catalog()
         self._populate_composition_combo()
+        self._rebuild_chips()
         if self._components:
-            self._rebuild_chips()
             self._recompose()
 
     # ------------------------------------------------------------------

@@ -85,11 +85,22 @@ class CanvasFillGradientSubmitService:
 
         self._owner._alpha_preservation().restore_layer_alpha(alpha_layer, saved_alpha)
 
-        if capture is not None:
-            if not capture.record(cmd, "Gradient"):
-                return False
+        def restore() -> None:
+            if not cmd.revert(self._owner):
+                raise RuntimeError("Could not restore rejected gradient")
+
+        def record() -> bool | None:
+            if capture is not None:
+                return capture.record(cmd, "Gradient")
+            return self._owner._record_history_command("Gradient", cmd)
+
+        # Owned previews already roll back pixels and history at their submit boundary.
+        if getattr(cmd, "_gradient_preview_owner", None) is not None:
+            recorded = record() is not False
         else:
-            self._owner._record_history_command("Gradient", cmd)
+            recorded = record_raster_history(self._owner, record, restore)
+        if not recorded:
+            return False
         dirty = cmd.dirty_region
         layer_id = getattr(cmd, "_layer_id", None)
         self._owner._command_dirty_region().notify_layer_dirty_region(

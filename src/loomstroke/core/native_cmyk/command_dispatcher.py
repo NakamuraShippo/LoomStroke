@@ -5,8 +5,10 @@ from __future__ import annotations
 import logging
 
 from loomstroke.core import commands
+from loomstroke.core.appearance.native_fill import NativeFillLayerCommand
 from loomstroke.core.command_layer_access import _resolve_target_layer
 from loomstroke.core.commands_layer_blend_mode import SetLayerBlendModeCommand
+from loomstroke.core.commands_layer_image_replace import ReplaceLayerImageCommand
 from loomstroke.core.commands_layer_metadata_key import SetLayerMetadataKeyCommand
 from loomstroke.core.commands_layer_opacity import SetLayerOpacityCommand
 from loomstroke.core.commands_layer_rename import RenameLayerCommand
@@ -20,6 +22,7 @@ from loomstroke.core.fill.commands_fill import (
 from loomstroke.core.fill.prepared_fill_command import PreparedFillCommand
 from loomstroke.core.fill.prepared_pattern_command import PreparedPatternFillCommand
 from loomstroke.core.filter_pen.command import FilterPenStrokeCommand
+from loomstroke.core.paint_tool_session import PaintToolCommand
 from loomstroke.core.pen_taper_command import PenTaperCommand
 from loomstroke.core.recontour.commands import RecontourCommand
 from loomstroke.core.standalone_mask_invert import _InvertStandaloneMaskCommand
@@ -41,6 +44,39 @@ def _submit_native_edit(canvas, command, label: str) -> bool:
     return True
 
 
+def _routes_to_rgb_mask(canvas, command, active) -> bool:  # noqa: PLR0911
+    if isinstance(
+        command, (commands.PaintCommand, commands.StampBrushCommand, commands.EraseCommand)
+    ):
+        layer_id = command.layer_id
+        target = canvas._get_layer_by_id(layer_id) if layer_id else active
+        return target is not None and (
+            canvas.channels().is_alpha(target)
+            or (target.mask_edit_mode and target.layer_mask is not None)
+        )
+
+    if not canvas.channels().is_alpha(active):
+        return False
+    if isinstance(command, ReplaceLayerImageCommand):
+        return command.layer_id == active.id
+    if isinstance(command, (FloodFillCommand, PatternFillCommand)):
+        return command.reference_layer_id in (None, active.id)
+    if isinstance(command, GradientCommand):
+        return command._layer_id in (None, active.id)
+    if isinstance(command, commands.ApplyImageCommand):
+        return (command.metadata or {}).get("target_layer_id") in (None, active.id)
+    # Selection shortcuts are rejected by the normal channel-edit policy.
+    return isinstance(
+        command,
+        (
+            PaintToolCommand,
+            commands.CutSelectionCommand,
+            commands.PasteSelectionCommand,
+            commands.TransformSelectionCommand,
+        ),
+    )
+
+
 class NativeCmykCommandDispatcher:
     @staticmethod
     def submit(canvas, command) -> bool | None:  # noqa: PLR0911, PLR0912 - dispatch cases
@@ -56,6 +92,11 @@ class NativeCmykCommandDispatcher:
             return None
         if isinstance(command, NativeCmykImageImportCommand):
             return canvas._tree_command_submit().submit(command)
+        if isinstance(command, NativeFillLayerCommand):
+            if canvas._in_transaction:
+                return False
+            label = "Add Fill Layer" if command.layer_id is None else "Edit Fill"
+            return _submit_native_edit(canvas, command, label)
         if isinstance(command, (NativeCmykPatchCommand, ConvertNativeCmykCommand)):
             return canvas._simple_layer_command_submit().submit(command, "CMYK Edit")
         if isinstance(command, SetLayerOpacityCommand):
@@ -77,7 +118,7 @@ class NativeCmykCommandDispatcher:
                 else False
             )
         layer = canvas._get_active_layer()
-        if canvas.channels().is_alpha(layer) or canvas._mask_edit_flag:
+        if _routes_to_rgb_mask(canvas, command, layer):
             return None
         service.selected = canvas.channels().selected
         if isinstance(command, (PenTaperCommand, RecontourCommand)):

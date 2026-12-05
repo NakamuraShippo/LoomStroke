@@ -13,8 +13,12 @@ from .types import McpStructuredError, McpToolSpec, ReasonCode
 TOOLS = (
     McpToolSpec(
         "loomstroke_manage_page",
-        "List, add (optionally from a template), duplicate, delete, rename, move, or activate "
-        "pages. Structural edits use document Undo/Redo; the final page cannot be deleted.",
+        "List, add, duplicate, delete, rename, move, or activate pages. "
+        "With action='add' and no templateId, create a blank page that inherits the source "
+        "page's layer structure and any comic panel frames. Specify templateId to add from "
+        "a template. Use action='duplicate' with the source pageId to copy the page, "
+        "including images and speech balloons. Structural edits use document Undo/Redo. "
+        "The final page cannot be deleted.",
         action_schema(
             {
                 "list": ({}, ()),

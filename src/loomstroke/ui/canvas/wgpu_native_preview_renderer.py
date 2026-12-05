@@ -11,10 +11,9 @@ immediately after readback.
 
 Ownership contract:
 
-- The compositor, device bundle, and texture cache stay owned by the native
-  presenter; this class never releases them and never creates its own
-  ``WgpuCompositor`` / ``WgpuTextureManager`` (a second cache would double
-  4K/8K layer textures).
+- The compositor, device bundle, and layer texture cache stay owned by the
+  native presenter. Preview uses the compositor's separate vector caches
+  and 3D targets, while sharing layer uploads and 3D scene assets.
 - Only the transient preview target returned by ``compositor.render`` is
   owned here, and it is destroyed in a ``finally`` block.
 - Scenes that would take the compositor's full-frame CPU flatten fallback
@@ -131,18 +130,15 @@ class WgpuNativePreviewRenderer:
             self.last_skip_reason = "degenerate_view"
             return None
 
-        previous_3d_scale = float(getattr(self._compositor, "three_d_display_scale", 1.0))
-        set_3d_scale = getattr(self._compositor, "set_three_d_display_scale", None)
         target: WgpuRenderTargetHandle | None = None
         render_start = time.perf_counter()
         try:
-            if callable(set_3d_scale):
-                set_3d_scale(1.0)
-            target, _warnings, _metrics = self._compositor.render(
-                scene,
-                invalidation=RenderInvalidation(full_recompose=True),
-                view=view,
-            )
+            with self._compositor.preview_layer_renderers():
+                target, _warnings, _metrics = self._compositor.render(
+                    scene,
+                    invalidation=RenderInvalidation(full_recompose=True),
+                    view=view,
+                )
             render_ms = (time.perf_counter() - render_start) * 1000.0
             readback_start = time.perf_counter()
             rgba = self._readback.read_rgba(target)
@@ -150,8 +146,6 @@ class WgpuNativePreviewRenderer:
             result_width = int(target.width)
             result_height = int(target.height)
         finally:
-            if callable(set_3d_scale):
-                set_3d_scale(previous_3d_scale)
             if target is not None:
                 self._destroy_target(target)
 

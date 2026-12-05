@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from loomstroke.core.event_bus_extensions import get_extended_event_bus
 from loomstroke.core.events import Events, SettingsChangeEvent
+from loomstroke.platform.async_task_owner import AsyncTaskOwner
 from loomstroke.plugins.comfyui.server_registry import (
     DEFAULT_LOCAL_COMFYUI_URL,
     get_registry,
@@ -60,6 +61,8 @@ class ConnectionBar(QWidget):
             parent: Parent widget
         """
         super().__init__(parent)
+        self._ui_tasks = AsyncTaskOwner()
+        self.destroyed.connect(self._ui_tasks.cancel_owned_tasks)
         self.service = service
         self._connected = False
         self._connecting = False
@@ -328,8 +331,6 @@ class ConnectionBar(QWidget):
         server_id = self._current_server_id()
 
         # Connect asynchronously
-        import asyncio  # noqa: PLC0415
-
         async def do_connect():
             try:
                 if self.service:
@@ -394,12 +395,11 @@ class ConnectionBar(QWidget):
 
         def schedule_connect():
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(do_connect())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(do_connect(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for connection")
 
-        QTimer.singleShot(0, schedule_connect)
+        QTimer.singleShot(0, self, schedule_connect)
 
     def _is_external_services_allowed(self) -> bool:
         settings = getattr(self.service, "_settings", self.service)
@@ -433,32 +433,27 @@ class ConnectionBar(QWidget):
 
     def _teardown_connection(self) -> None:
         """Disconnect low-level connection asynchronously."""
-        if not self.service or not self.service._connection:
-            if self.service:
-                self.service._connection = None
+        service = self.service
+        connection = service._connection if service is not None else None
+        if connection is None:
             return
-
-        import asyncio  # noqa: PLC0415
 
         async def teardown() -> None:
             try:
-                await self.service._connection.disconnect()  # type: ignore[union-attr]  # runtime-guarded None access
+                await connection.disconnect()
             except Exception as e:
                 logger.warning("Failed to teardown ComfyUI connection: %s", e)
-            finally:
-                if self.service:
-                    self.service._connection = None
+            else:
+                if service is not None and service._connection is connection:
+                    service._connection = None
 
         def schedule() -> None:
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(teardown())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(teardown(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for disconnect")
-                if self.service:
-                    self.service._connection = None
 
-        QTimer.singleShot(0, schedule)
+        QTimer.singleShot(0, self, schedule)
 
     def auto_reconnect(self) -> None:
         """Attempt automatic reconnection."""
@@ -474,8 +469,6 @@ class ConnectionBar(QWidget):
             logger.debug("Skipping object info refresh because external services are disabled")
             return
 
-        import asyncio  # noqa: PLC0415
-
         async def refresh():
             try:
                 await self.service.get_object_info(force_refresh=True)
@@ -488,12 +481,11 @@ class ConnectionBar(QWidget):
 
         def schedule_refresh():
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(refresh())  # noqa: RUF006
+                self._ui_tasks.create_owned_task(refresh(), consume_exceptions=True)
             except RuntimeError:
                 logger.warning("No event loop available for refresh")
 
-        QTimer.singleShot(0, schedule_refresh)
+        QTimer.singleShot(0, self, schedule_refresh)
 
     async def fetch_server_info(self) -> None:
         """Fetch server information."""

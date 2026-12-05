@@ -34,6 +34,7 @@ from loomstroke.core.native_cmyk.command_dispatcher import NativeCmykCommandDisp
 from loomstroke.core.native_cmyk.patch_command import NativeCmykPatchCommand
 from loomstroke.core.paint_tool_preview import discard_detached_paint_shadow
 from loomstroke.core.paint_tool_session import PaintToolCommand, cancel_pending_paint
+from loomstroke.core.selection_edit_boundary import interrupt_selection_edit
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,8 @@ class HistoryAdapter:
         return bool(self._canvas._redo_stack) and not self._canvas._history()._restore_blocked()
 
     def undo(self) -> bool:
+        if not interrupt_selection_edit(self._canvas):
+            return False
         cancel_pending_paint(self._canvas)
         if not close_gradient_preview_before_edit(self._canvas):
             return False
@@ -91,6 +94,8 @@ class HistoryAdapter:
         return bool(self._canvas._history_undo_direct())
 
     def redo(self) -> bool:
+        if not interrupt_selection_edit(self._canvas):
+            return False
         cancel_pending_paint(self._canvas)
         if not close_gradient_preview_before_edit(self._canvas):
             return False
@@ -794,7 +799,7 @@ class CanvasHistoryService:
         document = getattr(self._canvas, "_doc", None)
         owner = self._restore_owner
         scope = self._failure_scope_factory(owner) if self._failure_scope_factory else None
-        outcome = restore_history_group(self._canvas, self, use_after=use_after)
+        outcome = restore_history_group(self._canvas, self, use_after=use_after, scope=scope)
         if outcome.reason is not None:
             notify = (
                 scope is None

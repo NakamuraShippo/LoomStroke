@@ -30,6 +30,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from .selection_edit_boundary import interrupt_selection_edit
+
 logger = logging.getLogger(__name__)
 
 _CONTENT: Literal["content"] = "content"
@@ -325,6 +327,8 @@ class DocumentHistoryRouter:
                         result = bool(self._canvas.history_undo())
                 else:
                     result = False  # jump failed: no fallback, entry stays
+            elif not interrupt_selection_edit(self._canvas):
+                result = False
             elif redo:
                 result = bool(self._book_history.redo())
             else:

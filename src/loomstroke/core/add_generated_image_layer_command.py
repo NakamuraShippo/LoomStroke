@@ -15,10 +15,13 @@ from .layer_history_memory import estimate_retained_layer_bytes
 class AddGeneratedImageLayerCommand(AddLayerCommand):
     """Reuse layer creation history and native-CMYK import without nested submits."""
 
-    def __init__(self, image: NDArray[np.uint8], name: str, metadata: dict[str, Any]) -> None:
+    def __init__(
+        self, image: NDArray[np.uint8], name: str, metadata: dict[str, Any], *, locked: bool = False
+    ) -> None:
         super().__init__(name)
         self._pixels = np.array(image, dtype=np.uint8, copy=True)
         self._metadata = dict(metadata)
+        self._locked = locked
         self._native_command: Any = None
         self._native_retained_bytes = 0
 
@@ -56,6 +59,7 @@ class AddGeneratedImageLayerCommand(AddLayerCommand):
             {
                 "image": ChannelPixelPolicy.image(self._pixels, straight=True),
                 "metadata": dict(self._metadata),
+                "locked": self._locked,
             },
         )
         self._executed = succeeded

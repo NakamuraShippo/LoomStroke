@@ -1,4 +1,4 @@
-"""Report an unconfirmed history attempt only to its original live scope."""
+"""Report history changes only to the document and page being restored."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from .canvas_history_entries import _HistoryCommand, _HistoryGroup, _HistoryPatch
 from .events import DocumentChangeEvent, Events
 
 RevisionSource = Callable[[], tuple[int, int]]
@@ -22,7 +23,7 @@ class _ScopeIdentity:
 
 
 @dataclass(frozen=True)
-class _ScopedHistoryFailureChange(DocumentChangeEvent):
+class _ScopedHistoryChange(DocumentChangeEvent):
     # Subscribers may retain this event. It owns only scalar identities and
     # a weak reporter reference, never Command/page/image payloads or closures.
     _reporter: weakref.ReferenceType[Any] | None = field(default=None, repr=False)
@@ -31,7 +32,7 @@ class _ScopedHistoryFailureChange(DocumentChangeEvent):
 
 def history_failure_event_is_current(payload: Any) -> bool:
     """Ordinary change events keep their existing unconditional contract."""
-    if not isinstance(payload, _ScopedHistoryFailureChange):
+    if not isinstance(payload, _ScopedHistoryChange):
         return True
     reporter = payload._reporter() if payload._reporter is not None else None
     return (
@@ -42,7 +43,7 @@ def history_failure_event_is_current(payload: Any) -> bool:
 
 
 @dataclass
-class _FailureScope:
+class _HistoryRestoreScope:
     reporter: HistoryFailureReporter
     identity: _ScopeIdentity
     owner: Any
@@ -51,13 +52,25 @@ class _FailureScope:
     document: Any
     pages: Any
     page_state: Any
+    revision: tuple[int, int] | None
 
     def report(self, outcome: Any) -> bool:
         return self.reporter.report(self, outcome)
 
+    def report_restored(self, group: _HistoryGroup) -> None:
+        self.reporter.report_restored(self, group)
+
+
+def _affects_document(entry: Any, selection_id: str | None) -> bool:
+    if isinstance(entry, _HistoryPatch):
+        return entry.layer_id != selection_id
+    if isinstance(entry, _HistoryCommand):
+        return getattr(entry.command, "_selection_only", False) is not True
+    return True
+
 
 class HistoryFailureReporter:
-    """One canvas's existing page/revision ports; no persistent failed payload."""
+    """Track one canvas's page and document while restoring history."""
 
     def __init__(
         self,
@@ -72,19 +85,20 @@ class HistoryFailureReporter:
     def _epoch(self) -> int | None:
         return self.revision_source()[0] if self.revision_source is not None else None
 
-    def capture(self, owner: Any) -> _FailureScope:
+    def capture(self, owner: Any) -> _HistoryRestoreScope:
         document = getattr(self.canvas, "_doc", None)
         page_list = self.pages._pages if self.pages is not None else None
         page_id = self.pages.get_active_page_id() if self.pages is not None else None
         state = self.pages._find_page_state(page_id) if self.pages is not None else None
+        revision = self.revision_source() if self.revision_source is not None else None
         identity = _ScopeIdentity(
             id(document),
             id(page_list) if page_list is not None else None,
             page_id,
             id(state) if state is not None else None,
-            self._epoch(),
+            revision[0] if revision is not None else None,
         )
-        return _FailureScope(self, identity, owner, document, page_list, state)
+        return _HistoryRestoreScope(self, identity, owner, document, page_list, state, revision)
 
     def matches(self, identity: _ScopeIdentity) -> bool:
         if id(getattr(self.canvas, "_doc", None)) != identity.document:
@@ -100,19 +114,33 @@ class HistoryFailureReporter:
         state = self.pages._find_page_state(identity.page_id)
         return state is not None and id(state) == identity.page_state
 
-    def report(self, scope: _FailureScope, outcome: Any) -> bool:
+    def report(self, scope: _HistoryRestoreScope, outcome: Any) -> bool:
         if outcome.reason is None or not scope.owner.blocked or not self.matches(scope.identity):
             return self.matches(scope.identity)
+        return self._publish_change(scope, "restore_failed")
+
+    def report_restored(self, scope: _HistoryRestoreScope, group: _HistoryGroup) -> None:
+        # Paint and newer commands already advance the revision. Supply a
+        # notification for committed edits whose restore only updates the canvas.
+        if (
+            self.revision_source is None
+            or self.revision_source() != scope.revision
+            or not self.matches(scope.identity)
+            or getattr(self.canvas, "_suppress_doc_events", 0)
+        ):
+            return
+        selection_id = getattr(self.canvas, "_selection_id", None)
+        if any(_affects_document(entry, selection_id) for entry in group.entries):
+            self._publish_change(scope, "restored")
+
+    def _publish_change(self, scope: _HistoryRestoreScope, change: str) -> bool:
         state = scope.page_state
         changed_dirty = state is not None and not state.dirty
         if state is not None:
             state.dirty = True
-        event = _ScopedHistoryFailureChange(
-            change_type=(
-                "pages.history_restore_failed"
-                if self.pages is not None
-                else "history.restore_failed"
-            ),
+        prefix = "pages.history_" if self.pages is not None else "history."
+        event = _ScopedHistoryChange(
+            change_type=prefix + change,
             source="history",
             _reporter=weakref.ref(self),
             _identity=scope.identity,

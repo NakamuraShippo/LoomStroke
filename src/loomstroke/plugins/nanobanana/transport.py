@@ -6,10 +6,12 @@ import asyncio
 import importlib
 import logging
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from io import BytesIO
 from typing import TYPE_CHECKING, Protocol
 
+from loomstroke.platform.generation_attempt_scope import provider_retries_allowed
+from loomstroke.plugins.common.image_generation_auth import ImageGenerationAuthenticationError
 from loomstroke.plugins.common.layer_bridge import LayerTransferBridge
 
 try:  # Pillow is optional runtime dependency
@@ -29,6 +31,8 @@ except ImportError:  # pragma: no cover - httpx is not installed by google-genai
 
 from .model_config import image_config_kwargs, supports_google_search, thinking_config_kwargs
 from .types import ASPECT_TO_RESOLUTION, DEFAULT_MODEL, NanoBananaOptions
+
+_GENERATION_TIMEOUT_MS = 180_000
 
 
 def _is_image_only_model(model: str) -> bool:
@@ -137,6 +141,16 @@ class _NoImageReturned(RuntimeError):
     def __init__(self, message: str, *, retryable: bool) -> None:
         super().__init__(message)
         self.retryable = retryable
+
+
+def _is_invalid_api_key(details: object) -> bool:
+    if not isinstance(details, Mapping):
+        return False
+    error = details.get("error", details)
+    reasons = error.get("details") if isinstance(error, Mapping) else None
+    return isinstance(reasons, list) and any(
+        isinstance(entry, Mapping) and entry.get("reason") == "API_KEY_INVALID" for entry in reasons
+    )
 
 
 if TYPE_CHECKING:
@@ -365,14 +379,9 @@ class GoogleGenAITransport(INanoBananaTransport):
             else f"aspect={aspect}, size={size_label}"
         )
 
-        def _invoke(model: str) -> bytes:  # noqa: PLR0912, PLR0915 - linear response-walking
-            # SDK 3 defaults to v1; retain the v1beta endpoint used by
-            # the existing preview image models and request options.
-            client = genai.Client(
-                api_key=api_key,
-                http_options=types.HttpOptions(api_version="v1beta"),
-            )
+        allow_retries = provider_retries_allowed()
 
+        def _invoke(model: str) -> bytes:  # noqa: PLR0912, PLR0915 - linear response-walking
             cfg_kwargs: dict[str, object] = {
                 "response_modalities": (
                     ["Image"] if options.modality == "Image" else ["Text", "Image"]
@@ -387,11 +396,32 @@ class GoogleGenAITransport(INanoBananaTransport):
             if options.google_search and supports_google_search(model):
                 cfg_kwargs["tools"] = [{"google_search": {}}]
 
-            response = client.models.generate_content(
-                model=model,
-                contents=contents,
-                config=types.GenerateContentConfig(**cfg_kwargs),
+            # Retain the preview endpoint and let LoomStroke own the retries.
+            # In an approved batch there is one HTTP request for this attempt.
+            if cancelled():
+                raise asyncio.CancelledError()
+            client = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(
+                    api_version="v1beta",
+                    timeout=_GENERATION_TIMEOUT_MS,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                    client_args={"follow_redirects": False},
+                ),
             )
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(**cfg_kwargs),
+                )
+            finally:
+                try:
+                    client.close()
+                except Exception:
+                    # A transport teardown failure must not make an already
+                    # dispatched paid request look safe to retry.
+                    logger.warning("Could not close the NanoBanana SDK client")
             # Walk the response twice: first looking for an image part
             # (the happy path), then collecting text + finish_reason
             # for diagnostics if no image arrived. Gemini sometimes
@@ -471,10 +501,10 @@ class GoogleGenAITransport(INanoBananaTransport):
         # to the user. Treat transport errors the same way as empty
         # responses: one transient failure must not look like a hard
         # failure to a user who clicked Generate once.
-        max_attempts = 3
+        max_attempts = 3 if allow_retries else 1
         retry_delay_s = 1.5
         model_attempts: list[tuple[str, int]] = [(primary_model, max_attempts)]
-        if primary_model != DEFAULT_MODEL:
+        if allow_retries and primary_model != DEFAULT_MODEL:
             model_attempts.append((DEFAULT_MODEL, 1))
         last_error: BaseException | None = None
         result_bytes: bytes | None = None
@@ -507,6 +537,14 @@ class GoogleGenAITransport(INanoBananaTransport):
                     )
                     await asyncio.sleep(retry_delay_s * (attempt + 1))
                 except Exception as exc:  # noqa: BLE001 - filtered to SDK transport errors below
+                    api_error_type = getattr(getattr(genai, "errors", None), "APIError", ())
+                    if isinstance(exc, api_error_type) and (
+                        exc.code in {401, 403}
+                        or (exc.code == 400 and _is_invalid_api_key(exc.details))
+                    ):
+                        raise ImageGenerationAuthenticationError(
+                            f"Gemini image generation failed with HTTP {exc.code}."
+                        ) from None
                     # Only retry SDK transport failures (connection drop /
                     # timeout / protocol error). Everything else
                     # (assertion errors, programmer bugs, SDK bugs) re-raises
@@ -524,12 +562,11 @@ class GoogleGenAITransport(INanoBananaTransport):
                         f"Server disconnected — retrying ({attempt + 1}/{attempts_for_model - 1})"
                     )
                     logger.info(
-                        "NanoBanana retry attempt=%d/%d model=%s after %s: %s",
+                        "NanoBanana retry attempt=%d/%d model=%s after %s",
                         attempt + 1,
                         attempts_for_model - 1,
                         attempt_model,
                         type(exc).__name__,
-                        exc,
                     )
                     await asyncio.sleep(retry_delay_s * (attempt + 1))
             if result_bytes is not None:

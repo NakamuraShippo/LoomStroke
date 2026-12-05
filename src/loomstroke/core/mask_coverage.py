@@ -22,7 +22,21 @@ which maps every known legacy form to the same coverage:
 from __future__ import annotations
 
 import numpy as np
+from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
+
+
+def _byte_rows(image: QImage) -> np.ndarray:
+    height = image.height()
+    bytes_per_line = image.bytesPerLine()
+    # A mutable bits() access detaches shared images and changes cacheKey(),
+    # even without a write, invalidating the renderer's mask caches.
+    bits = image.constBits()
+    if hasattr(bits, "setsize"):
+        bits.setsize(bytes_per_line * height)
+    return np.frombuffer(bits, dtype=np.uint8, count=bytes_per_line * height).reshape(
+        height, bytes_per_line
+    )
 
 
 def _premultiplied_channels(mask: QImage) -> np.ndarray:
@@ -31,19 +45,11 @@ def _premultiplied_channels(mask: QImage) -> np.ndarray:
     converted = mask
     if converted.format() != QImage.Format.Format_ARGB32_Premultiplied:
         converted = converted.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-    width = converted.width()
-    height = converted.height()
-    bytes_per_line = converted.bytesPerLine()
-    # A mutable bits() access detaches shared images and changes cacheKey(),
-    # even without a write, invalidating the renderer's mask caches.
-    bits = converted.constBits()
-    if hasattr(bits, "setsize"):
-        bits.setsize(bytes_per_line * height)
-    rows = np.frombuffer(bits, dtype=np.uint8, count=bytes_per_line * height)
+    width, height = converted.width(), converted.height()
     # .copy() detaches from the QImage buffer: when *mask* needed a format
     # conversion, `converted` is a temporary whose buffer dies with this
     # frame, and a view into it would read freed memory.
-    return rows.reshape(height, bytes_per_line)[:, : width * 4].reshape(height, width, 4).copy()
+    return _byte_rows(converted)[:, : width * 4].reshape(height, width, 4).copy()
 
 
 def _coverage_array(mask: QImage) -> np.ndarray:
@@ -74,6 +80,32 @@ def mask_coverage_alpha8(mask: QImage) -> QImage:
     coverage = np.ascontiguousarray(_coverage_array(mask))
     height, width = coverage.shape
     return QImage(coverage.data, width, height, width, QImage.Format.Format_Alpha8).copy()
+
+
+def mask_coverage_array(mask: QImage) -> np.ndarray:
+    """Return owned coverage pixels without QImage's scanline padding."""
+    alpha8 = mask_coverage_alpha8(mask)
+    return _byte_rows(alpha8)[:, : alpha8.width()].copy()
+
+
+def mask_visible_pixels(mask: QImage, rect: QRect | None = None) -> np.ndarray:
+    """Return nonzero coverage within an in-bounds rectangle of a mask."""
+    region = mask.rect() if rect is None else rect
+    x, y, width, height = region.getRect()
+    image_format = mask.format()
+    if image_format in (QImage.Format.Format_Alpha8, QImage.Format.Format_Grayscale8):
+        return _byte_rows(mask)[y : y + height, x : x + width] != 0
+    if image_format == QImage.Format.Format_ARGB32_Premultiplied:
+        # For equal RGB channels, every positive gray survives the luminance
+        # conversion as positive. Colored legacy masks need the full conversion.
+        channels = _byte_rows(mask)[y : y + height, x * 4 : (x + width) * 4].reshape(
+            height, width, 4
+        )
+        gray = channels[:, :, 0]
+        if np.array_equal(gray, channels[:, :, 1]) and np.array_equal(gray, channels[:, :, 2]):
+            return np.logical_and(gray, channels[:, :, 3])
+    coverage = mask_coverage_alpha8(mask if rect is None else mask.copy(region))
+    return _byte_rows(coverage)[:, :width] != 0
 
 
 def normalize_mask_image(mask: QImage) -> None:
@@ -162,5 +194,7 @@ __all__ = [
     "alpha8_snapshot_rgba",
     "coverage_to_mask_image",
     "mask_coverage_alpha8",
+    "mask_coverage_array",
+    "mask_visible_pixels",
     "normalize_mask_image",
 ]

@@ -35,7 +35,10 @@ from PySide6.QtWidgets import (
 from loomstroke.ai_selection.generation_preview_apply_readiness import (
     analyze_preview_apply_readiness,
 )
-from loomstroke.plugins.ai_effect.gallery_bridge import matches_source_layer
+from loomstroke.plugins.ai_effect.gallery_bridge import (
+    extract_ai_effect_payload,
+    matches_source_layer,
+)
 from loomstroke.ui.translations import TranslationBinder, translated_literal
 
 if TYPE_CHECKING:
@@ -303,7 +306,7 @@ class _DetailWidget(QWidget):
         self._load_preview(record, base_path)
         self._load_metadata(record)
         self._btn_regenerate.setEnabled(has_provider)
-        self._btn_restore.setEnabled(has_provider)
+        self._btn_restore.setEnabled(has_provider or extract_ai_effect_payload(record) is not None)
         self._btn_transfer.setEnabled(record.image_path is not None)
         self.setVisible(True)
 

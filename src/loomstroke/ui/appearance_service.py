@@ -23,6 +23,7 @@ from loomstroke.core.appearance import (
 )
 from loomstroke.core.appearance.add_appearance_layer_command import AddAppearanceLayerCommand
 from loomstroke.core.appearance.layer_source_rasterizer import appearance_source_image
+from loomstroke.core.appearance.native_fill import NativeFillLayerCommand, native_fill_reference
 from loomstroke.core.commands_layer_image_replace import ReplaceLayerImageCommand
 from loomstroke.core.commands_layer_lookup import find_layer
 from loomstroke.core.commands_layer_metadata_key import SetLayerMetadataKeyCommand
@@ -80,11 +81,15 @@ class AppearanceService:
         canvas = self.canvas
         if canvas is None:
             return None
+        name = name or f"Fill ({spec.kind})"
+        if native_fill_reference(canvas) is not None:
+            command = NativeFillLayerCommand(self._fills, spec, name=name)
+            return command.layer_id if canvas.submit(command) else None
         width, height = self.canvas_size()
         image = self._qimage_from_rgba(self._fills.render(spec, width, height))
         self._begin("Add Fill Layer")
         try:
-            add = AddAppearanceLayerCommand(name or f"Fill ({spec.kind})")
+            add = AddAppearanceLayerCommand(name)
             if not canvas.submit(add):
                 return None
             layer_id = getattr(add, "_layer_id", None)
@@ -100,6 +105,8 @@ class AppearanceService:
         canvas = self.canvas
         if canvas is None or self.layer(layer_id) is None:
             return False
+        if native_fill_reference(canvas) is not None:
+            return bool(canvas.submit(NativeFillLayerCommand(self._fills, spec, layer_id=layer_id)))
         width, height = self.canvas_size()
         image = self._qimage_from_rgba(self._fills.render(spec, width, height))
         self._begin("Edit Fill")

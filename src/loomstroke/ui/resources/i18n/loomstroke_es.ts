@@ -4,6 +4,42 @@
     <context>
     <name>MainWindow</name>
     <message>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>La exportación SVG actual omite los grupos, la colocación de las capas, las máscaras activadas, las máscaras de recorte, los modos de fusión no compatibles y los filtros en vivo.</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>Proyecto de LoomStroke (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation>Guardar como...</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>Invertir selección</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>La capa de efecto de IA original no está en la página actual.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>La plantilla de efecto de IA original ya no coincide con esta entrada del historial.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>Espera a que la capa de efecto de IA termine de generar antes de restaurar los ajustes.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>No se pudieron restaurar los ajustes del efecto de IA.</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>Una capa de entrada del efecto de IA no está disponible en la página actual.</translation>
+    </message>
+    <message>
         <source>New Document Failed</source>
         <translation>Error al crear documento</translation>
     </message>
@@ -1105,6 +1141,10 @@
     <message>
         <source>ガイド表示/非表示</source>
         <translation>Mostrar/ocultar guías</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>Reemplazar contenido del objeto inteligente</translation>
     </message>
 </context>
     <context>
@@ -3187,6 +3227,126 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
 </context>
     <context>
         <name>BasicSelectionRectTool</name>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>Envolvente de profundidad</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>Recortar a la profundidad</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>Repetir patrón</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>Intensidad de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>Perspectiva de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>La envolvente de profundidad requiere una capa ráster RGB en coordenadas enteras, sin rotación ni escala.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>Seleccione una capa de altura antes de usar la envolvente de profundidad.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>Superficie de profundidad</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>Crear capa de pintura por profundidad</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>Pintar sobre superficie de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>Se creó una capa de pintura vinculada a la fuente de profundidad.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>Capa vinculada a la superficie de profundidad para pintar.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>Se desvinculó la capa de la superficie de profundidad.</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>Definir origen de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>Se ha definido la capa activa como origen de profundidad.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>Elige una capa como origen de profundidad.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>La capa de altura no está en esta página.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>La capa de altura debe ser una capa rasterizada.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>La capa de altura debe estar colocada en coordenadas de píxel enteras, sin rotación ni cambio de escala.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>Elige otra capa como origen de altura.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>Deformación con jaula</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>La deformación con jaula requiere una capa rasterizada RGB en coordenadas enteras, sin rotación ni cambio de escala.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>Los lados de la jaula no deben cruzarse ni colapsar.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>La jaula toma muestras fuera del rectángulo original o pliega o comprime parte de la selección.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>Deformación de cinta</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>Girar el eje de la cinta 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>Enrollar la cinta en un anillo</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>Desenrollar el anillo</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>La deformación de cinta y la deformación polar requieren una capa ráster RGB con coordenadas enteras, sin rotación ni cambio de escala.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>La cinta se pliega o se superpone a sí misma.</translation>
+    </message>
         <message>
             <source>Unable to apply selection.</source>
             <translation>No se puede aplicar la selección.</translation>
@@ -3326,6 +3486,110 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
     <message>
         <source>Transform Y</source>
         <translation>Transformación Y</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>Aplica la transformación actual antes de cambiar de modo.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>Quita la selección antes de transformar toda la capa.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Distorsionar</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>Transformación libre</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>Distorsionar capa</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>Transformación libre de capa</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>Licuar capa con pincel</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>Transformación de capa mediante malla</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>Cambiar perspectiva de capa</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>Sesgar capa</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>Pincel de licuado</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>Expandir</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>Contraer</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>Empujar</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>Empujar a la izquierda</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>Tamaño del pincel de licuado</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>Intensidad de licuado</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>Girar en remolino a la izquierda</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>Girar en remolino a la derecha</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>Divisiones de malla</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>Transformación por malla</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>Perspectiva</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>Sesgar</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>Esta transformación requiere una capa ráster RGB.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>Esta transformación requiere una selección ráster RGB.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>Transformar capa</translation>
     </message>
 </context>
     <context>
@@ -3996,6 +4260,42 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
     <message>
         <source>Stochastic</source>
         <translation>Estocástico</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Oscurecimiento adaptativo</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Aclarado adaptativo</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>Modo de fusión</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Paso alto</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>Radio local</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>Intensidad del ajuste local</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>Multiplicar</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>Trama</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>Luz suave</translation>
     </message>
 </context>
 
@@ -5319,6 +5619,38 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
         <source>Ungroup</source>
         <translation>Desagrupar</translation>
     </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>Elige un nombre de archivo que termine en {extension}.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>No se pudo exportar el contenido del objeto inteligente. Elige una ubicación con permisos de escritura e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>No se pudo reemplazar el contenido del objeto inteligente. Elige un PSD o PSB compatible con las mismas dimensiones de lienzo que el original y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop no pudo actualizar la vista previa del objeto inteligente. Comprueba que Photoshop esté disponible y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>Exportar contenido del objeto inteligente…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Documentos de Photoshop (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>Reemplazar contenido del objeto inteligente…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>El objeto inteligente cambió mientras el cuadro de diálogo estaba abierto. Selecciónalo de nuevo y vuelve a intentarlo.</translation>
+    </message>
 </context>
 <context>
     <name>ToolPropertiesPanel</name>
@@ -6283,6 +6615,42 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
         <source>Stochastic</source>
         <translation>Estocástico</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Oscurecimiento adaptativo</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Aclarado adaptativo</translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation>Modo de fusión</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Paso alto</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>Radio local</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>Intensidad del ajuste local</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation>Multiplicar</translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation>Trama</translation>
+    </message>
+    <message>
+        <source>Soft Light</source>
+        <translation>Luz suave</translation>
+    </message>
 </context>
 <context>
     <name>FilterPanelPlugin</name>
@@ -6308,6 +6676,14 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
 </context>
 <context>
     <name>AppearancePanel</name>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>No se pudo crear la capa de relleno.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>No se pudo actualizar la capa de relleno.</translation>
+    </message>
     <message>
         <source>Gaussian Blur</source>
         <translation>Desenfoque gaussiano</translation>
@@ -6776,6 +7152,18 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
         <source>disabled</source>
         <translation>deshabilitado</translation>
     </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Oscurecimiento adaptativo</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Aclarado adaptativo</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Paso alto</translation>
+    </message>
 </context>
 <context>
     <name>VectorTools</name>
@@ -7152,6 +7540,38 @@ Arrastra al lienzo para colocar</translation>
 </context>
 <context>
     <name>RecoveryDialog</name>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>Guardado interrumpido</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>Se encontró un archivo que podría haber quedado al interrumpirse el guardado de este documento.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Más tarde</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>¿Eliminar el archivo de guardado interrumpido «{file_name}»? Esta acción no se puede deshacer.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>No se pudo verificar el archivo de guardado interrumpido «{file_name}». Se conservó el archivo.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>No se pudo guardar una copia de «{file_name}». Se conservó el archivo de guardado interrumpido.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>No se pudo eliminar el archivo de guardado interrumpido «{file_name}».</translation>
+    </message>
     <message>
         <source>LoomStroke — Recovery</source>
         <translation>LoomStroke — Recuperación</translation>
@@ -7680,6 +8100,14 @@ Selecciona un archivo para recuperar.</translation>
     <message>
         <source>Tip</source>
         <translation>Punta</translation>
+    </message>
+    <message>
+        <source>Pen Tool</source>
+        <translation>Herramienta Pluma</translation>
+    </message>
+    <message>
+        <source>Pen tool with pressure sensitivity</source>
+        <translation>Herramienta Pluma con sensibilidad a la presión</translation>
     </message>
 </context>
 <context>
@@ -8516,8 +8944,8 @@ Fallo al inicializar el compositor de GPU. Por favor, actualice su controlador g
         <translation>Una operación está en curso. Espere antes de recargar los nodos.</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>Aplicar valores antes de generar o modificar capas. Solo se aplican los parámetros publicados.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>La generación aplica automáticamente los parámetros publicados. Usa «Aplicar valores» para guardar en esta capa los cambios en los nodos.</translation>
     </message>
     <message>
         <source>Could not update the AI Effect layer.</source>
@@ -12404,6 +12832,26 @@ Por favor, verifique que todas las rutas de imagen en su flujo sean válidas.
 <context>
     <name>ExportPrintDialog</name>
     <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>Una página PDF/X en RGB requiere un perfil ICC RGB.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>Los perfiles ICC seleccionados no pudieron convertir esta página.</translation>
+    </message>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>La salida CMYK de 16 bits requiere el perfil ICC del documento.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>Algunas capas de relleno no tienen píxeles CMYK visibles. ¿Continuar con la exportación?
+
+{layers}</translation>
+    </message>
+    <message>
         <source>PDF/X-1a candidate</source>
         <translation>Candidato PDF/X-1a (verificación manual)</translation>
     </message>
@@ -14823,6 +15271,10 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
 <context>
     <name>MainWindowDocumentWorkflowCoordinator</name>
     <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} ya existe y será reemplazado. Continuar?</translation>
+    </message>
+    <message>
         <source>Canvas composite is not available.</source>
         <translation>El compuesto del lienzo no está disponible.</translation>
     </message>
@@ -14993,8 +15445,12 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
         <translation>No hay objetos vectoriales compatibles para exportar a SVG.</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>La exportación SVG actual omite los grupos, la colocación de las capas, las máscaras activadas, los modos de fusión no compatibles y los filtros en vivo.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>La exportación SVG actual omite los grupos, la colocación de las capas, las máscaras activadas, las máscaras de recorte, los modos de fusión no compatibles y los filtros en vivo.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>Archivos de CLIP STUDIO PAINT (*.clip)</translation>
     </message>
 </context>
 <context>
@@ -15669,8 +16125,8 @@ Operación: {operation}
         <translation>Aplicar valores</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>Aplicar valores antes de generar o modificar capas. Solo se aplican los parámetros publicados.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>La generación aplica automáticamente los parámetros publicados. Usa «Aplicar valores» para guardar en esta capa los cambios en los nodos.</translation>
     </message>
     <message>
         <source>Automatic startup requires a local HTTP URL without a path.</source>
@@ -21434,7 +21890,290 @@ Do you want to save them?</source>
     </message>
 </context>
 <context>
+    <name>RecoverySaveSession</name>
+    <message>
+        <source>Failed to write {path}</source>
+        <translation>Falló al escribir {path}</translation>
+    </message>
+    <message>
+        <source>Recovered {name} from autosave. Save to keep recovered changes.</source>
+        <translation>Recuperado {name} del autosave. Guardar para conservar los cambios recuperados.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Reemplazar</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Guardar como</translation>
+    </message>
+    <message>
+        <source>Save Failed</source>
+        <translation>Guardado fallido</translation>
+    </message>
+    <message>
+        <source>Save Project</source>
+        <translation>Guardar proyecto</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>Es posible que el archivo original haya cambiado desde este guardado automático.</translation>
+    </message>
+    <message>
+        <source>{name} already exists and will be replaced. Continue?</source>
+        <translation>{name} ya existe y será reemplazado. Continuar?</translation>
+    </message>
+</context>
+<context>
     <name>__shared__</name>
+    <message>
+        <source>16-bit CMYK output requires the document ICC profile.</source>
+        <translation>La salida CMYK de 16 bits requiere el perfil ICC del documento.</translation>
+    </message>
+    <message>
+        <source>An RGB ICC profile is required for an RGB PDF/X page.</source>
+        <translation>Una página PDF/X en RGB requiere un perfil ICC RGB.</translation>
+    </message>
+    <message>
+        <source>The selected ICC profiles could not convert this page.</source>
+        <translation>Los perfiles ICC seleccionados no pudieron convertir esta página.</translation>
+    </message>
+    <message>
+        <source>Some fill layers have no visible CMYK pixels. Continue exporting?
+
+{layers}</source>
+        <translation>Algunas capas de relleno no tienen píxeles CMYK visibles. ¿Continuar con la exportación?
+
+{layers}</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be created.</source>
+        <translation>No se pudo crear la capa de relleno.</translation>
+    </message>
+    <message>
+        <source>The fill layer could not be updated.</source>
+        <translation>No se pudo actualizar la capa de relleno.</translation>
+    </message>
+    <message>
+        <source>Interrupted Save</source>
+        <translation>Guardado interrumpido</translation>
+    </message>
+    <message>
+        <source>A possible interrupted save file was found for this document.
+
+{file_name}</source>
+        <translation>Se encontró un archivo que podría haber quedado al interrumpirse el guardado de este documento.
+
+{file_name}</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Más tarde</translation>
+    </message>
+    <message>
+        <source>Delete the interrupted save file {file_name}? This cannot be undone.</source>
+        <translation>¿Eliminar el archivo de guardado interrumpido «{file_name}»? Esta acción no se puede deshacer.</translation>
+    </message>
+    <message>
+        <source>Could not verify the interrupted save file {file_name}. It was kept.</source>
+        <translation>No se pudo verificar el archivo de guardado interrumpido «{file_name}». Se conservó el archivo.</translation>
+    </message>
+    <message>
+        <source>Could not save a copy of {file_name}. The interrupted save file was kept.</source>
+        <translation>No se pudo guardar una copia de «{file_name}». Se conservó el archivo de guardado interrumpido.</translation>
+    </message>
+    <message>
+        <source>Could not delete the interrupted save file {file_name}.</source>
+        <translation>No se pudo eliminar el archivo de guardado interrumpido «{file_name}».</translation>
+    </message>
+    <message>
+        <source>LoomStroke Project (*.lstroke)</source>
+        <translation>Proyecto de LoomStroke (*.lstroke)</translation>
+    </message>
+    <message>
+        <source>The original file may have changed since this autosave.</source>
+        <translation>Es posible que el archivo original haya cambiado desde este guardado automático.</translation>
+    </message>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (esfuerzo medio)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>Referencia de atuendo</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>Preferir el mismo atuendo</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>Añadir referencia precisa</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>Fondo transparente</translation>
+    </message>
+    <message>
+        <source>Depth Wrap</source>
+        <translation>Envolvente de profundidad</translation>
+    </message>
+    <message>
+        <source>Clip to Depth</source>
+        <translation>Recortar a la profundidad</translation>
+    </message>
+    <message>
+        <source>Tile Pattern</source>
+        <translation>Repetir patrón</translation>
+    </message>
+    <message>
+        <source>Depth Strength</source>
+        <translation>Intensidad de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth Perspective</source>
+        <translation>Perspectiva de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth Wrap requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>La envolvente de profundidad requiere una capa ráster RGB en coordenadas enteras, sin rotación ni escala.</translation>
+    </message>
+    <message>
+        <source>Choose a height layer before using Depth Wrap.</source>
+        <translation>Seleccione una capa de altura antes de usar la envolvente de profundidad.</translation>
+    </message>
+    <message>
+        <source>Depth Surface</source>
+        <translation>Superficie de profundidad</translation>
+    </message>
+    <message>
+        <source>Create Depth Paint Layer</source>
+        <translation>Crear capa de pintura por profundidad</translation>
+    </message>
+    <message>
+        <source>Paint on Depth Surface</source>
+        <translation>Pintar sobre superficie de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth paint layer created and linked to the depth source.</source>
+        <translation>Se creó una capa de pintura vinculada a la fuente de profundidad.</translation>
+    </message>
+    <message>
+        <source>Layer linked to the depth surface for painting.</source>
+        <translation>Capa vinculada a la superficie de profundidad para pintar.</translation>
+    </message>
+    <message>
+        <source>Unlinked layer from the depth surface.</source>
+        <translation>Se desvinculó la capa de la superficie de profundidad.</translation>
+    </message>
+    <message>
+        <source>Invert Selection</source>
+        <translation>Invertir selección</translation>
+    </message>
+    <message>
+        <source>Set Depth Source</source>
+        <translation>Definir origen de profundidad</translation>
+    </message>
+    <message>
+        <source>Depth source set to the active layer.</source>
+        <translation>Se ha definido la capa activa como origen de profundidad.</translation>
+    </message>
+    <message>
+        <source>Choose a layer to use as the depth source.</source>
+        <translation>Elige una capa como origen de profundidad.</translation>
+    </message>
+    <message>
+        <source>The height layer is not on this page.</source>
+        <translation>La capa de altura no está en esta página.</translation>
+    </message>
+    <message>
+        <source>The height layer must be a raster layer.</source>
+        <translation>La capa de altura debe ser una capa rasterizada.</translation>
+    </message>
+    <message>
+        <source>The height layer requires integer-pixel placement with no rotation or scaling.</source>
+        <translation>La capa de altura debe estar colocada en coordenadas de píxel enteras, sin rotación ni cambio de escala.</translation>
+    </message>
+    <message>
+        <source>Choose a different layer for the height source.</source>
+        <translation>Elige otra capa como origen de altura.</translation>
+    </message>
+    <message>
+        <source>Cage Warp</source>
+        <translation>Deformación con jaula</translation>
+    </message>
+    <message>
+        <source>Cage Warp requires an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>La deformación con jaula requiere una capa rasterizada RGB en coordenadas enteras, sin rotación ni cambio de escala.</translation>
+    </message>
+    <message>
+        <source>Cage edges must not cross or collapse.</source>
+        <translation>Los lados de la jaula no deben cruzarse ni colapsar.</translation>
+    </message>
+    <message>
+        <source>The cage reads outside the original rectangle, folds, or compresses part of the selection.</source>
+        <translation>La jaula toma muestras fuera del rectángulo original o pliega o comprime parte de la selección.</translation>
+    </message>
+    <message>
+        <source>Ribbon Warp</source>
+        <translation>Deformación de cinta</translation>
+    </message>
+    <message>
+        <source>Rotate Ribbon Axis</source>
+        <translation>Girar el eje de la cinta 90°</translation>
+    </message>
+    <message>
+        <source>Wrap into Ring</source>
+        <translation>Enrollar la cinta en un anillo</translation>
+    </message>
+    <message>
+        <source>Unwrap Ring</source>
+        <translation>Desenrollar el anillo</translation>
+    </message>
+    <message>
+        <source>Ribbon and polar warps require an RGB raster layer at integer coordinates, with no rotation or scaling.</source>
+        <translation>La deformación de cinta y la deformación polar requieren una capa ráster RGB con coordenadas enteras, sin rotación ni cambio de escala.</translation>
+    </message>
+    <message>
+        <source>The ribbon folds or overlaps itself.</source>
+        <translation>La cinta se pliega o se superpone a sí misma.</translation>
+    </message>
+    <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Pose de Cascadeur en directo</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Esperando a Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Recibiendo la pose de Cascadeur</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Conexión con Cascadeur en pausa</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>No se pudo iniciar el receptor de poses de Cascadeur.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>La figura de dibujo ha cambiado. Vuelve a abrir la vista previa de Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>En Cascadeur, coloca al personaje en pose de T y ejecuta el comando LoomStroke Live Pose.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>No se pudo renderizar la pose de Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>No se pudo aplicar la pose de Cascadeur.</translation>
+    </message>
     <message>
         <source>Paper type</source>
         <translation>Tipo de papel</translation>
@@ -23136,8 +23875,8 @@ Operación: {operation}
         <translation>Aplicar valores</translation>
     </message>
     <message>
-        <source>Apply values before generating or changing layers. Only published parameters are applied.</source>
-        <translation>Aplicar valores antes de generar o modificar capas. Solo se aplican los parámetros publicados.</translation>
+        <source>Generation applies published parameters automatically. Use Apply values to save node edits to this layer.</source>
+        <translation>La generación aplica automáticamente los parámetros publicados. Usa «Aplicar valores» para guardar en esta capa los cambios en los nodos.</translation>
     </message>
     <message>
         <source>Apply {count} operation(s) to the current page as one undo step?</source>
@@ -37150,8 +37889,8 @@ Haga clic para mostrar como panel</translation>
         <translation>Fragmento de etiqueta para obtener sugerencias</translation>
     </message>
     <message>
-        <source>The current SVG export omits groups, layer placement, enabled masks, unsupported blend modes, and live filters.</source>
-        <translation>La exportación SVG actual omite los grupos, la colocación de las capas, las máscaras activadas, los modos de fusión no compatibles y los filtros en vivo.</translation>
+        <source>The current SVG export omits groups, layer placement, enabled masks, clipping masks, unsupported blend modes, and live filters.</source>
+        <translation>La exportación SVG actual omite los grupos, la colocación de las capas, las máscaras activadas, las máscaras de recorte, los modos de fusión no compatibles y los filtros en vivo.</translation>
     </message>
     <message>
         <source>The generation record could not be deleted.</source>
@@ -37276,6 +38015,338 @@ Haga clic para mostrar como panel</translation>
     <message>
         <source>{count} items</source>
         <translation>{count} items</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>No se pudo crear un mapa de profundidad a partir de esta figura.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>Crear una capa de mapa de profundidad a partir de esta figura</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>Al cerrar esta ventana, se conserva la última pose recibida.</translation>
+    </message>
+    <message>
+        <source>Adaptive Dark</source>
+        <translation>Oscurecimiento adaptativo</translation>
+    </message>
+    <message>
+        <source>Adaptive Light</source>
+        <translation>Aclarado adaptativo</translation>
+    </message>
+    <message>
+        <source>An AI Effect input layer is not available on the current page.</source>
+        <translation>Una capa de entrada del efecto de IA no está disponible en la página actual.</translation>
+    </message>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>El retoque aún se está preparando.</translation>
+    </message>
+    <message>
+        <source>Apply the current transform before changing mode.</source>
+        <translation>Aplica la transformación actual antes de cambiar de modo.</translation>
+    </message>
+    <message>
+        <source>CLIP STUDIO PAINT (*.clip)</source>
+        <translation>Archivos de CLIP STUDIO PAINT (*.clip)</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>Selecciona una capa ráster o vectorial que tenga contenido.</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>Prolongar los contornos y colores circundantes a lo largo del trazo</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>No se pudo crear la capa de colocación.</translation>
+    </message>
+    <message>
+        <source>Could not restore AI Effect settings.</source>
+        <translation>No se pudieron restaurar los ajustes del efecto de IA.</translation>
+    </message>
+    <message>
+        <source>Deselect before transforming the whole layer.</source>
+        <translation>Quita la selección antes de transformar toda la capa.</translation>
+    </message>
+    <message>
+        <source>Distort</source>
+        <translation>Distorsionar</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>Fusión de bordes</translation>
+    </message>
+    <message>
+        <source>Eraser Type</source>
+        <translation>Tipo de goma</translation>
+    </message>
+    <message>
+        <source>Free Transform</source>
+        <translation>Transformación libre</translation>
+    </message>
+    <message>
+        <source>High Pass</source>
+        <translation>Paso alto</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>Pincel de retoque</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>El tamaño del pincel de retoque o el radio de muestreo está fuera del intervalo válido.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>Por ahora, el retoque solo admite capas ráster RGB.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>Dibuja un trazo de pincel válido para retocar.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>El retoque requiere una capa ráster visible y desbloqueada.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>El retoque requiere una capa ráster sin transformar.</translation>
+    </message>
+    <message>
+        <source>Kneaded</source>
+        <translation>Goma moldeable</translation>
+    </message>
+    <message>
+        <source>Layer Distort</source>
+        <translation>Distorsionar capa</translation>
+    </message>
+    <message>
+        <source>Layer Free Transform</source>
+        <translation>Transformación libre de capa</translation>
+    </message>
+    <message>
+        <source>Layer Liquify Brush</source>
+        <translation>Licuar capa con pincel</translation>
+    </message>
+    <message>
+        <source>Layer Mesh Transform</source>
+        <translation>Transformación de capa mediante malla</translation>
+    </message>
+    <message>
+        <source>Layer Perspective</source>
+        <translation>Cambiar perspectiva de capa</translation>
+    </message>
+    <message>
+        <source>Layer Skew</source>
+        <translation>Sesgar capa</translation>
+    </message>
+    <message>
+        <source>Liquify Brush</source>
+        <translation>Pincel de licuado</translation>
+    </message>
+    <message>
+        <source>Liquify Expand</source>
+        <translation>Expandir</translation>
+    </message>
+    <message>
+        <source>Liquify Pinch</source>
+        <translation>Contraer</translation>
+    </message>
+    <message>
+        <source>Liquify Push</source>
+        <translation>Empujar</translation>
+    </message>
+    <message>
+        <source>Liquify Push Left</source>
+        <translation>Empujar a la izquierda</translation>
+    </message>
+    <message>
+        <source>Liquify Size</source>
+        <translation>Tamaño del pincel de licuado</translation>
+    </message>
+    <message>
+        <source>Liquify Strength</source>
+        <translation>Intensidad de licuado</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Left</source>
+        <translation>Girar en remolino a la izquierda</translation>
+    </message>
+    <message>
+        <source>Liquify Twirl Right</source>
+        <translation>Girar en remolino a la derecha</translation>
+    </message>
+    <message>
+        <source>Local Radius</source>
+        <translation>Radio local</translation>
+    </message>
+    <message>
+        <source>Local Strength</source>
+        <translation>Intensidad del ajuste local</translation>
+    </message>
+    <message>
+        <source>Mesh Divisions</source>
+        <translation>Divisiones de malla</translation>
+    </message>
+    <message>
+        <source>Mesh Transform</source>
+        <translation>Transformación por malla</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>Esta capa no contiene ningún contorno vectorial utilizable.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>Cantidad de objetos</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>Separación entre objetos (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>Colocar objetos a lo largo del trazado</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>Objetos a lo largo del trazado: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>Los objetos no caben en el tramo seleccionado. Reduce su cantidad o separación.</translation>
+    </message>
+    <message>
+        <source>Perspective</source>
+        <translation>Perspectiva</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>Colocar objetos</translation>
+    </message>
+    <message>
+        <source>RecontourSmoothness</source>
+        <translation>RecontourSmoothness</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>Girar los objetos siguiendo el trazado</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>Radio de muestreo</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>Selecciona primero un trazado vectorial.</translation>
+    </message>
+    <message>
+        <source>Skew</source>
+        <translation>Sesgar</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>Capa de origen</translation>
+    </message>
+    <message>
+        <source>Stays clean</source>
+        <translation>Se mantiene limpia</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>El documento cambió. Se descartó el resultado del retoque.</translation>
+    </message>
+    <message>
+        <source>The eraser stroke could not be completed.</source>
+        <translation>No se pudo completar el trazo de la goma.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>No se pudo aplicar el resultado del retoque. Se conservaron los píxeles originales.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>No se pudo retocar esta zona.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>El trazo de retoque no coincide con ninguna zona editable.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>El trazo de retoque está fuera de la capa ráster.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect layer is not on the current page.</source>
+        <translation>La capa de efecto de IA original no está en la página actual.</translation>
+    </message>
+    <message>
+        <source>The original AI Effect preset no longer matches this history entry.</source>
+        <translation>La plantilla de efecto de IA original ya no coincide con esta entrada del historial.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster layer.</source>
+        <translation>Esta transformación requiere una capa ráster RGB.</translation>
+    </message>
+    <message>
+        <source>This transform requires an RGB raster selection.</source>
+        <translation>Esta transformación requiere una selección ráster RGB.</translation>
+    </message>
+    <message>
+        <source>Transform Layer</source>
+        <translation>Transformar capa</translation>
+    </message>
+    <message>
+        <source>Turn off symmetry copies to use the kneaded eraser.</source>
+        <translation>Desactiva las copias de simetría para usar la goma moldeable.</translation>
+    </message>
+    <message>
+        <source>Use an editable RGB raster layer for the kneaded eraser.</source>
+        <translation>Usa una capa ráster RGB editable para la goma moldeable.</translation>
+    </message>
+    <message>
+        <source>Wait for the AI Effect layer to finish generating before restoring settings.</source>
+        <translation>Espera a que la capa de efecto de IA termine de generar antes de restaurar los ajustes.</translation>
+    </message>
+    <message>
+        <source>Choose a filename ending in {extension}.</source>
+        <translation>Elige un nombre de archivo que termine en {extension}.</translation>
+    </message>
+    <message>
+        <source>Could not export the smart object contents. Choose a writable location and retry.</source>
+        <translation>No se pudo exportar el contenido del objeto inteligente. Elige una ubicación con permisos de escritura e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Could not replace the smart object contents. Choose a supported PSD or PSB with the original canvas size and retry.</source>
+        <translation>No se pudo reemplazar el contenido del objeto inteligente. Elige un PSD o PSB compatible con las mismas dimensiones de lienzo que el original y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Photoshop could not update the Smart Object preview. Check that Photoshop is available and try again.</source>
+        <translation>Photoshop no pudo actualizar la vista previa del objeto inteligente. Comprueba que Photoshop esté disponible y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Export Smart Object Contents…</source>
+        <translation>Exportar contenido del objeto inteligente…</translation>
+    </message>
+    <message>
+        <source>Photoshop (*.psd *.psb)</source>
+        <translation>Documentos de Photoshop (*.psd *.psb)</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents…</source>
+        <translation>Reemplazar contenido del objeto inteligente…</translation>
+    </message>
+    <message>
+        <source>The smart object changed while the dialog was open. Select it again and retry.</source>
+        <translation>El objeto inteligente cambió mientras el cuadro de diálogo estaba abierto. Selecciónalo de nuevo y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Replace Smart Object Contents</source>
+        <translation>Reemplazar contenido del objeto inteligente</translation>
     </message>
 </context>
 <context>
@@ -38011,6 +39082,42 @@ Haga clic para mostrar como panel</translation>
 <context>
     <name>DrawingFigure</name>
     <message>
+        <source>Cascadeur Live Pose</source>
+        <translation>Pose de Cascadeur en directo</translation>
+    </message>
+    <message>
+        <source>Waiting for Cascadeur…</source>
+        <translation>Esperando a Cascadeur…</translation>
+    </message>
+    <message>
+        <source>Receiving Cascadeur pose</source>
+        <translation>Recibiendo la pose de Cascadeur</translation>
+    </message>
+    <message>
+        <source>Cascadeur connection paused</source>
+        <translation>Conexión con Cascadeur en pausa</translation>
+    </message>
+    <message>
+        <source>Could not start Cascadeur pose receiver.</source>
+        <translation>No se pudo iniciar el receptor de poses de Cascadeur.</translation>
+    </message>
+    <message>
+        <source>The drawing figure changed. Reopen the Cascadeur preview.</source>
+        <translation>La figura de dibujo ha cambiado. Vuelve a abrir la vista previa de Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Start the LoomStroke Live Pose command in Cascadeur with the character in a T-pose.</source>
+        <translation>En Cascadeur, coloca al personaje en pose de T y ejecuta el comando LoomStroke Live Pose.</translation>
+    </message>
+    <message>
+        <source>Could not render Cascadeur pose.</source>
+        <translation>No se pudo renderizar la pose de Cascadeur.</translation>
+    </message>
+    <message>
+        <source>Could not apply Cascadeur pose.</source>
+        <translation>No se pudo aplicar la pose de Cascadeur.</translation>
+    </message>
+    <message>
         <source>Choose a different name for this model.</source>
         <translation>Elige otro nombre para este modelo.</translation>
     </message>
@@ -38502,6 +39609,18 @@ Haga clic para mostrar como panel</translation>
         <source>OpenPose JSON</source>
         <translation>OpenPose JSON</translation>
     </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>No se pudo crear un mapa de profundidad a partir de esta figura.</translation>
+    </message>
+    <message>
+        <source>Create a depth map layer from this figure</source>
+        <translation>Crear una capa de mapa de profundidad a partir de esta figura</translation>
+    </message>
+    <message>
+        <source>The last received pose is kept when you close this window.</source>
+        <translation>Al cerrar esta ventana, se conserva la última pose recibida.</translation>
+    </message>
 </context>
 <context>
     <name>DrawingFigureToolbarWidget</name>
@@ -38512,6 +39631,14 @@ Haga clic para mostrar como panel</translation>
     <message>
         <source>Export OpenPose</source>
         <translation>Exportar OpenPose</translation>
+    </message>
+    <message>
+        <source>Could not create a depth map from this figure.</source>
+        <translation>No se pudo crear un mapa de profundidad a partir de esta figura.</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>Profundidad</translation>
     </message>
 </context>
 <context>
@@ -38590,6 +39717,10 @@ Haga clic para mostrar como panel</translation>
     <message>
         <source>Delete selected pose preset?</source>
         <translation>¿Eliminar la pose seleccionada?</translation>
+    </message>
+    <message>
+        <source>Apply pose</source>
+        <translation>Aplicar pose</translation>
     </message>
 </context>
 <context>
@@ -38703,6 +39834,26 @@ Haga clic para mostrar como panel</translation>
 </context>
 <context>
     <name>NovelAIPanel</name>
+    <message>
+        <source>NovelAI Diffusion V5 Full (Medium Effort)</source>
+        <translation>NovelAI Diffusion V5 Full (esfuerzo medio)</translation>
+    </message>
+    <message>
+        <source>Outfit Reference</source>
+        <translation>Referencia de atuendo</translation>
+    </message>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>Preferir el mismo atuendo</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>Añadir referencia precisa</translation>
+    </message>
+    <message>
+        <source>Transparent Background</source>
+        <translation>Fondo transparente</translation>
+    </message>
     <message>
         <source>&lt;New Layer&gt;</source>
         <translation>&lt;Nueva capa&gt;</translation>
@@ -39238,6 +40389,190 @@ Haga clic para mostrar como panel</translation>
     <message>
         <source>Turn off symmetry copies to use the paint tool.</source>
         <translation>Desactiva las copias simétricas para usar la herramienta de pintura.</translation>
+    </message>
+</context>
+<context>
+    <name>ClaudeInpaintPen</name>
+    <message>
+        <source>An inpaint is still being prepared.</source>
+        <translation>El retoque aún se está preparando.</translation>
+    </message>
+    <message>
+        <source>Brushes</source>
+        <translation>Pinceles</translation>
+    </message>
+    <message>
+        <source>Continue surrounding contours and colors across the stroke</source>
+        <translation>Prolongar los contornos y colores circundantes a lo largo del trazo</translation>
+    </message>
+    <message>
+        <source>Edge Blend</source>
+        <translation>Fusión de bordes</translation>
+    </message>
+    <message>
+        <source>Inpaint Pen</source>
+        <translation>Pincel de retoque</translation>
+    </message>
+    <message>
+        <source>Inpaint brush size or radius is out of range.</source>
+        <translation>El tamaño del pincel de retoque o el radio de muestreo está fuera del intervalo válido.</translation>
+    </message>
+    <message>
+        <source>Inpainting currently supports RGB raster layers only.</source>
+        <translation>Por ahora, el retoque solo admite capas ráster RGB.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires a finite brush stroke.</source>
+        <translation>Dibuja un trazo de pincel válido para retocar.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an unlocked visible raster layer.</source>
+        <translation>El retoque requiere una capa ráster visible y desbloqueada.</translation>
+    </message>
+    <message>
+        <source>Inpainting requires an untransformed raster layer.</source>
+        <translation>El retoque requiere una capa ráster sin transformar.</translation>
+    </message>
+    <message>
+        <source>Sample Radius</source>
+        <translation>Radio de muestreo</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Tamaño</translation>
+    </message>
+    <message>
+        <source>The document changed. The inpaint result was discarded.</source>
+        <translation>El documento cambió. Se descartó el resultado del retoque.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not apply the result. The original pixels were preserved.</source>
+        <translation>No se pudo aplicar el resultado del retoque. Se conservaron los píxeles originales.</translation>
+    </message>
+    <message>
+        <source>The inpaint pen could not repair this area.</source>
+        <translation>No se pudo retocar esta zona.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke does not intersect an editable area.</source>
+        <translation>El trazo de retoque no coincide con ninguna zona editable.</translation>
+    </message>
+    <message>
+        <source>The inpaint stroke is outside the raster layer.</source>
+        <translation>El trazo de retoque está fuera de la capa ráster.</translation>
+    </message>
+</context>
+<context>
+    <name>PathObjectPlacement</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Choose a non-empty raster or vector layer.</source>
+        <translation>Selecciona una capa ráster o vectorial que tenga contenido.</translation>
+    </message>
+    <message>
+        <source>Contour</source>
+        <translation>Contorno</translation>
+    </message>
+    <message>
+        <source>Could not create the placement layer.</source>
+        <translation>No se pudo crear la capa de colocación.</translation>
+    </message>
+    <message>
+        <source>Distance from path (px)</source>
+        <translation>Distancia del camino (px)</translation>
+    </message>
+    <message>
+        <source>Drag the start and end handles along the contour.</source>
+        <translation>Arrastra los puntos de control de inicio y fin a lo largo del contorno.</translation>
+    </message>
+    <message>
+        <source>End (%)</source>
+        <translation>Fin (%)</translation>
+    </message>
+    <message>
+        <source>No usable vector contour on this layer.</source>
+        <translation>Esta capa no contiene ningún contorno vectorial utilizable.</translation>
+    </message>
+    <message>
+        <source>Object count</source>
+        <translation>Cantidad de objetos</translation>
+    </message>
+    <message>
+        <source>Object spacing (%)</source>
+        <translation>Separación entre objetos (%)</translation>
+    </message>
+    <message>
+        <source>Objects Along Path</source>
+        <translation>Colocar objetos a lo largo del trazado</translation>
+    </message>
+    <message>
+        <source>Objects along path: {name}</source>
+        <translation>Objetos a lo largo del trazado: {name}</translation>
+    </message>
+    <message>
+        <source>Objects exceed the selected interval. Reduce count or spacing.</source>
+        <translation>Los objetos no caben en el tramo seleccionado. Reduce su cantidad o separación.</translation>
+    </message>
+    <message>
+        <source>Place objects</source>
+        <translation>Colocar objetos</translation>
+    </message>
+    <message>
+        <source>Reverse direction</source>
+        <translation>Invertir dirección</translation>
+    </message>
+    <message>
+        <source>Rotate objects along path</source>
+        <translation>Girar los objetos siguiendo el trazado</translation>
+    </message>
+    <message>
+        <source>Select a vector path first.</source>
+        <translation>Selecciona primero un trazado vectorial.</translation>
+    </message>
+    <message>
+        <source>Source layer</source>
+        <translation>Capa de origen</translation>
+    </message>
+    <message>
+        <source>Start (%)</source>
+        <translation>Inicio (%)</translation>
+    </message>
+    <message>
+        <source>Swap start and end</source>
+        <translation>Intercambiar inicio y fin</translation>
+    </message>
+</context>
+<context>
+    <name>PromptArea</name>
+    <message>
+        <source>Could not update the AI Effect layer.</source>
+        <translation>No se pudo actualizar la capa de efecto de IA.</translation>
+    </message>
+</context>
+<context>
+    <name>PreciseReferencesWidget</name>
+    <message>
+        <source>Prefer same outfit</source>
+        <translation>Preferir el mismo atuendo</translation>
+    </message>
+    <message>
+        <source>Add precise reference</source>
+        <translation>Añadir referencia precisa</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Nada</translation>
+    </message>
+    <message>
+        <source>Reference strength</source>
+        <translation>Intensidad de la referencia</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Quitar</translation>
     </message>
 </context>
 </TS>

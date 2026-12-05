@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
+from weakref import WeakMethod
 
 from .core.color_state import ColorDescriptor, ColorState, ColorStateSnapshot
 from .core.commands import SetActiveColorCommand
@@ -69,21 +70,44 @@ class HostAPIColorFacade:
 
     def subscribe_color_changed(self, callback: Callable[[ColorStateSnapshot], None]) -> Any:
         """Subscribe to color change events and receive state snapshots."""
+        bus = self._host.events
+        token = None
+
+        def _receiver_released(_reference: Any) -> None:
+            handlers = self._host._color_change_handlers
+            if _handler in handlers:
+                handlers.remove(_handler)
+            unsubscribe = getattr(bus, "off", None) or getattr(bus, "unsubscribe", None)
+            if callable(unsubscribe) and token is not None:
+                unsubscribe(Events.COLOR_CHANGED, token)
+
+        try:
+            method = WeakMethod(callback, _receiver_released)
+        except TypeError:
+            method = None
+        receiver = callback if method is None else None
 
         def _handler(_payload: Any) -> None:
+            target = method() if method is not None else receiver
+            if target is None:
+                return
             try:
-                callback(self.get_color_snapshot())
+                target(self.get_color_snapshot())
             except Exception as exc:
                 logger.error("Color change subscriber raised: %s", exc)
 
-        # Keep a strong reference so the EventBus weak-ref does not GC the closure.
-        self._host._color_change_handlers.append(_handler)
-
-        subscribe = getattr(self._host.events, "on", None)
+        retain = getattr(bus, "subscribe_retained", None)
+        if callable(retain):
+            token = retain(Events.COLOR_CHANGED, _handler)
+            return token
+        subscribe = getattr(bus, "on", None)
         if not callable(subscribe):
-            subscribe = getattr(self._host.events, "subscribe", None)
+            subscribe = getattr(bus, "subscribe", None)
         if callable(subscribe):
-            return subscribe(Events.COLOR_CHANGED, _handler)
+            # Alternate host buses may expose only the public subscription contract.
+            token = subscribe(Events.COLOR_CHANGED, _handler)
+            self._host._color_change_handlers.append(_handler)
+            return token
         raise RuntimeError("Event bus does not support color change subscription")
 
     def emit_color_state(self, *, source: str = "bootstrap") -> None:

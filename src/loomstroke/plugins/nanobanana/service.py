@@ -12,6 +12,10 @@ from typing import Any
 
 from loomstroke.config.secret_provider import SecretNotConfigured, SecretProvider
 from loomstroke.platform.user_dirs import plugin_data_dir
+from loomstroke.plugins.common.image_generation_auth import (
+    AUTH_ERROR_CLASS,
+    ImageGenerationAuthenticationError,
+)
 from loomstroke.plugins.common.outbound_policy import ensure_network_services_consent
 from loomstroke.plugins.sdk.base import (
     JobResult,
@@ -164,8 +168,6 @@ class NanoBananaService:
                 break
 
     async def cancel(self, job_id: str) -> bool:
-        if not ensure_network_services_consent(self._host, service_name="NanoBanana"):
-            return False
         state = self._jobs.get(job_id)
         if not state:
             return False
@@ -175,6 +177,13 @@ class NanoBananaService:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        state.input_pngs.clear()
+        if state.result is None:
+            # A coroutine cancelled before its first step cannot run its own cleanup.
+            state.result = JobResult(job_id=job_id, success=False, error="cancelled")
+            state.queue.put_nowait(
+                ProgressEvent(job_id=job_id, step=4, total=4, message="cancelled")
+            )
         return True
 
     async def result(self, job_id: str) -> JobResult:
@@ -208,6 +217,8 @@ class NanoBananaService:
 
     def deactivate(self) -> None:  # type: ignore[override]  # plugin API signature divergence
         for state in list(self._jobs.values()):
+            state.cancel_event.set()
+            state.input_pngs.clear()
             if state.task and not state.task.done():
                 state.task.cancel()
         self._jobs.clear()
@@ -241,7 +252,7 @@ class NanoBananaService:
         """
         return self._secrets
 
-    async def _run_job(self, state: _JobState) -> None:
+    async def _run_job(self, state: _JobState) -> None:  # noqa: PLR0915 - owned job lifecycle
         job_id = state.job_id
         queue = state.queue
         cancel_event = state.cancel_event
@@ -257,6 +268,11 @@ class NanoBananaService:
             except RuntimeError:
                 logger.debug("Event loop closed before progress could be emitted")
 
+        def _cannot_send() -> bool:
+            return cancel_event.is_set() or not ensure_network_services_consent(
+                self._host, service_name="NanoBanana"
+            )
+
         try:
             await queue.put(ProgressEvent(job_id=job_id, step=1, total=4, message="preparing"))
             if not ensure_network_services_consent(self._host, service_name="NanoBanana"):
@@ -270,6 +286,8 @@ class NanoBananaService:
                 input_pngs.append(data)
 
             await queue.put(ProgressEvent(job_id=job_id, step=2, total=4, message="running"))
+            if _cannot_send():
+                raise asyncio.CancelledError()
 
             # Phase 8a "no-app-side-key" policy: the key is fetched
             # by ``SecretProvider.use`` at the network-call boundary
@@ -284,11 +302,11 @@ class NanoBananaService:
                         input_pngs=input_pngs,
                         options=params.options,
                         emit_progress=_emit_progress,
-                        cancelled=cancel_event.is_set,
+                        cancelled=_cannot_send,
                         api_key=api_key,
                     )
             except SecretNotConfigured as exc:
-                raise RuntimeError(
+                raise ImageGenerationAuthenticationError(
                     "NanoBanana API key is not configured. Set it in "
                     "Preferences → AI Effect → API Keys before generating."
                 ) from exc
@@ -334,13 +352,24 @@ class NanoBananaService:
             state.result = result
             await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message="completed"))
         except asyncio.CancelledError:
+            cancel_event.set()
             state.result = JobResult(job_id=job_id, success=False, error="cancelled")
             await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message="cancelled"))
+        except ImageGenerationAuthenticationError as exc:
+            logger.warning("NanoBanana job %s failed authentication", job_id)
+            state.result = JobResult(
+                job_id=job_id,
+                success=False,
+                error=str(exc),
+                metadata={"errorClass": AUTH_ERROR_CLASS},
+            )
+            await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message=f"error: {exc}"))
         except Exception as exc:
             logger.exception("NanoBanana job %s failed", job_id)
             state.result = JobResult(job_id=job_id, success=False, error=str(exc))
             await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message=f"error: {exc}"))
         finally:
+            state.input_pngs.clear()
             state.task = None
 
 

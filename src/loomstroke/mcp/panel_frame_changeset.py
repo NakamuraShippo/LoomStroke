@@ -20,6 +20,7 @@ from loomstroke.plugins.comic_tools.service import ComicPageController
 
 from .panel_edit_plans import (
     ADDITIONAL_ACTIONS,
+    PAGE_ACTIONS,
     additional_frame_command,
     additional_operation_error,
 )
@@ -170,7 +171,7 @@ def prepare_frame_operation(canvas, operation, *, asset_images=None):  # noqa: P
     state = controller.read_state(canvas, page_size=size)
     if state.panel_issues or frame_digest(state) != operation["expectedFrameDigest"]:
         raise PanelFrameError("panel frame source changed after preview")
-    if operation["action"] in {"create", "template"}:
+    if operation["action"] in PAGE_ACTIONS:
         return additional_frame_command(canvas, state, controller, operation, asset_images or {})
     panel_id, action = operation["panelId"], operation["action"]
     if panel_id not in state.panel_records:

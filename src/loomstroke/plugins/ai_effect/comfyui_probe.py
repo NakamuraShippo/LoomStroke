@@ -64,9 +64,7 @@ async def probe_comfyui_url(
     URL fails the probe quickly. Failures are caught and reported in
     the ``ProbeResult.error`` field; the function never raises.
     """
-    if settings is not None and not ensure_network_services_consent(
-        settings, service_name="ComfyUI"
-    ):
+    if not ensure_network_services_consent(settings, service_name="ComfyUI"):
         return ProbeResult(url=url, ok=False, error="privacy_denied")
 
     target = url.rstrip("/") + "/object_info"

@@ -272,7 +272,11 @@ class MainWindowCanvasBootstrapCoordinator:
         if hasattr(window.host, "set_tool_manager"):
             window.host.set_tool_manager(window.tool_manager)
         window._sync_tool_properties_panel_tool_manager()
-        if hasattr(window.tool_manager, "tool_undo_state_changed"):
+        tool_history_changed = getattr(window, "_on_tool_history_state_changed", None)
+        history_signal = getattr(window.tool_manager, "tool_history_state_changed", None)
+        if history_signal is not None and callable(tool_history_changed):
+            history_signal.connect(tool_history_changed)
+        elif hasattr(window.tool_manager, "tool_undo_state_changed"):
             window.tool_manager.tool_undo_state_changed.connect(window._on_tool_undo_state_changed)
         if hasattr(window.tool_manager, "tool_registered"):
             # Bind the QObject receiver so Qt disconnects on window destruction,

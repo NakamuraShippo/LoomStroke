@@ -3,11 +3,46 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 from .appearance_codec import AppearanceLayerMetadataCodec
 from .appearance_registry import AppearanceRegistry
+from .layer_style_spec import LayerStyleSpec
 from .layer_style_stack import LayerStyleStack
+from .psd_stroke_coverage import PSD_STROKE_MAX_RADIUS, psd_stroke_rows
+
+PSD_SHADOW_BLUR_PROFILE = "psd"
+PSD_STROKE_EDGE_PROFILE = "psd"
+
+
+def shadow_blur_sigma_factor(params: Mapping[str, Any]) -> float:
+    """Return the measured PSD Gaussian factor, or zero for the native box blur."""
+    return 0.45 if params.get("blur_profile") == PSD_SHADOW_BLUR_PROFILE else 0.0
+
+
+def has_psd_stroke_edges(params: Mapping[str, Any]) -> bool:
+    return params.get("stroke_profile") == PSD_STROKE_EDGE_PROFILE
+
+
+def is_psd_stroke_underlay(style: LayerStyleSpec) -> bool:
+    return (
+        style.kind == "stroke"
+        and style.blend_mode == "normal"
+        and has_psd_stroke_edges(style.params)
+    )
+
+
+def style_render_order(stack: LayerStyleStack) -> tuple[LayerStyleSpec, ...]:
+    """Apply PSD stroke underlays before any strokes drawn over the content."""
+    ordered = stack.render_order()
+    strokes = iter(
+        sorted(
+            (style for style in ordered if style.kind == "stroke"),
+            key=lambda style: not is_psd_stroke_underlay(style),
+        )
+    )
+    return tuple(next(strokes) if style.kind == "stroke" else style for style in ordered)
 
 
 def layer_styles(layer: Any) -> LayerStyleStack:
@@ -22,7 +57,7 @@ def style_signature(layer: Any) -> str:
     return repr(stack.to_dict()) if stack.enabled() else ""
 
 
-def style_padding(stack: LayerStyleStack) -> int:
+def style_padding(stack: LayerStyleStack, *, stroke_scale: int = 1) -> int:
     registry = AppearanceRegistry(include_adjustments=False)
     padding = 0
     blur_padding = 0
@@ -36,7 +71,14 @@ def style_padding(stack: LayerStyleStack) -> int:
         elif style.kind == "outer_glow":
             padding = max(padding, params["size"] + max(1, params["size"] // 2))
         elif style.kind == "stroke":
-            padding = max(padding, params["size"])
+            size = params["size"]
+            radius = size * stroke_scale
+            extends = (
+                has_psd_stroke_edges(params)
+                and 1 <= radius <= PSD_STROKE_MAX_RADIUS
+                and bool(psd_stroke_rows(radius)[-1][1])
+            )
+            padding = max(padding, size + int(extends))
         elif style.kind == "inner_glow":
             padding = max(padding, params["size"] + max(1, params["size"] // 2))
         elif style.kind in {"bevel_emboss", "three_d"}:

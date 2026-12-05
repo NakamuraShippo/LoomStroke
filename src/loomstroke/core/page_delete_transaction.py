@@ -81,9 +81,7 @@ def _delete_page_checked(service: Any, command: DeletePageCommand) -> bool | Non
         # No application callbacks run in this ownership move. In the active
         # case the normal checked switch already stored the latest source
         # snapshot and moved its history away from the canvas exactly once.
-        state = order[index]
-        command.page = state.page
-        command.dirty = state.dirty
+        command._capture_removed_page(order[index], service._page_hydration_binding)
         command.index = index
         command.prev_anchor_page_id = order[index - 1].page.id if index > 0 else None
         command.next_anchor_page_id = order[index + 1].page.id if index + 1 < len(order) else None

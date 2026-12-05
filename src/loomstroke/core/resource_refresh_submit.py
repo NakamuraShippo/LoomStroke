@@ -14,7 +14,7 @@ from .events import DocumentChangeEvent, Events
 from .layer_command_commit_context import _CommandHistoryReceipt, _LayerCommandContext
 from .linked_assets.resource_layer_metadata_codec import ResourceLayerMetadataCodec
 from .resource_embed_command import _resource_consumer_layers
-from .resource_refresh_command import _ResourceRefreshCommand, refreshable_layer
+from .resource_refresh_command import _raster_placement, _ResourceRefreshCommand, refreshable_layer
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,11 @@ class _ConsumerBefore:
     metadata: Any
     record: Any
     version: int
+    placement: tuple[Any, ...]
+
+
+def _placement_state(layer: Any) -> tuple[Any, ...]:
+    return (*_raster_placement(layer), getattr(layer, "transform_version", 0))
 
 
 class _ResourceRefreshScope(_LayerCommandContext):
@@ -44,6 +49,7 @@ class _ResourceRefreshScope(_LayerCommandContext):
                 layer.metadata,
                 codec.read(layer.metadata),
                 layer.texture_version,
+                _placement_state(layer),
             )
             for layer in self.layers
         )
@@ -63,6 +69,7 @@ class _ResourceRefreshScope(_LayerCommandContext):
             and layer.metadata is before.metadata
             and codec.read(layer.metadata) == before.record
             and layer.texture_version == before.version
+            and _placement_state(layer) == before.placement
             for layer, before in zip(self.layers, self.before, strict=True)
         )
 
@@ -132,15 +139,25 @@ def _rollback_refresh(history, command, scope) -> bool:
             layer.image is (installed.image if command.changes_pixels else before.image)
             and layer.metadata is installed.metadata
             and layer.texture_version == before.version + int(command.changes_pixels)
+            and (
+                _placement_state(layer) == before.placement
+                if installed.placement is None
+                else _raster_placement(layer) == installed.placement
+                and layer.transform_version == before.placement[3] + 1
+            )
             for layer, installed, before in zip(
                 scope.layers, command.installed, scope.before, strict=True
             )
         )
     ):
         return False
-    for layer, before in zip(scope.layers, scope.before, strict=True):
+    for layer, before, installed in zip(scope.layers, scope.before, command.installed, strict=True):
         layer.image, layer.metadata = before.image, before.metadata
         layer.texture_version = before.version
+        if installed.placement is not None:
+            layer.transform, layer.offset_x, layer.offset_y, layer.transform_version = (
+                before.placement
+            )
     command._executed = False
     history.restore()
     return True

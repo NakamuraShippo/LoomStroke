@@ -6,6 +6,7 @@ only ``layer.image`` changes, and only the consumer layer's texture is bumped.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from PySide6.QtCore import QRect
@@ -21,15 +22,15 @@ class ReplaceLayerImageCommand(Command):
     def __init__(self, layer_id: str, image: QImage, *, merge_key: str | None = None) -> None:
         super().__init__(merge_key=merge_key)
         self.layer_id = layer_id
-        self._image = image
+        self._image = QImage(image)
         self._previous: QImage | None = None
 
     def apply(self, canvas: Any) -> bool:
         layer = find_layer(canvas, self.layer_id)
         if layer is None or not hasattr(layer, "image"):
             return False
-        self._previous = layer.image
-        layer.image = self._image
+        self._previous = QImage(layer.image) if layer.image is not None else None
+        layer.image = QImage(self._image)
         self._executed = True
         self._bump(canvas, layer)
         return True
@@ -40,10 +41,26 @@ class ReplaceLayerImageCommand(Command):
         layer = find_layer(canvas, self.layer_id)
         if layer is None:
             return False
-        layer.image = self._previous
+        layer.image = QImage(self._previous) if self._previous is not None else None
         self._executed = False
         self._bump(canvas, layer)
         return True
+
+    @staticmethod
+    def refresh_derived_images(canvas: Any, updates: Sequence[tuple[Any, QImage]]) -> None:
+        """Refresh generated RGB pixels whose source edit owns history and dirty state."""
+        dirty = QRect()
+        for layer, image in updates:
+            x, y = layer.offset_x, layer.offset_y
+            previous = layer.image
+            if previous is not None:
+                dirty = dirty.united(QRect(x, y, previous.width(), previous.height()))
+            layer.image = QImage(image)
+            layer.texture_version += 1
+            dirty = dirty.united(QRect(x, y, image.width(), image.height()))
+        if not dirty.isEmpty():
+            canvas._invalidate_layer_cache()
+            canvas._recompose_region(dirty)
 
     @staticmethod
     def _bump(canvas: Any, layer: Any) -> None:

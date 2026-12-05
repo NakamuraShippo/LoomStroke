@@ -66,6 +66,9 @@ class AsyncWsClient:
 
     async def _connect(self) -> None:
         """Connect to WebSocket."""
+        if not ensure_network_services_consent(self._settings, service_name="External API"):
+            self._running = False
+            return
         session = self._session
         if session is None:
             raise RuntimeError("WebSocket client session was not started")

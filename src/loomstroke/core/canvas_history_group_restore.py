@@ -9,8 +9,9 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from inspect import getattr_static
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from .ai_effect_draft_command import _capture_draft_restore_notice
 from .ai_effect_result_submit import _capture_result_restore_notice
 from .canvas_history_entry_outcome import EntryRestoreOutcome, legacy_restore_outcome
 from .layer_blend_submit import _capture_blend_restore_notice
@@ -20,6 +21,9 @@ from .layer_rename_submit import _capture_rename_restore_notice
 from .resource_embed_submit import _capture_embed_restore_notice
 from .resource_refresh_submit import _capture_resource_refresh_restore_notice
 from .standalone_mask_invert import _capture_standalone_mask_restore_notice
+
+if TYPE_CHECKING:
+    from .history_failure_reporting import _HistoryRestoreScope
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +57,8 @@ class _GroupRestoreAttempt:
             or _capture_mask_restore_notice(canvas, self.group)
             or _capture_standalone_mask_restore_notice(canvas, self.group)
         )
-        self.document_notice = _capture_result_restore_notice(canvas, self.group, existing_notice)
+        result_notice = _capture_result_restore_notice(canvas, self.group, existing_notice)
+        self.document_notice = _capture_draft_restore_notice(canvas, self.group, result_notice)
         self.completed: list[Any] = []
         self.reason: str | None = None
         self.compensation_attempted = False
@@ -177,20 +182,30 @@ class _GroupRestoreAttempt:
                     self._block("history_recovery_presentation_failed")
                     logger.warning("History recovery resume failed (%s)", type(exc).__name__)
 
-    def _notify_committed(self) -> None:
+    def _notify_committed(self, scope: _HistoryRestoreScope | None) -> None:
         try:
             if self.document_notice is not None:
                 self.document_notice.emit_document_change()
         except Exception as exc:
             logger.warning("History restored but its document notification failed: %s", exc)
         try:
-            if self.document_notice is None or self.document_notice.current():
+            if scope is not None and self._same_owner_context():
+                scope.report_restored(self.group)
+        except Exception as exc:
+            logger.warning(
+                "History restored but its document change could not be reported (%s)",
+                type(exc).__name__,
+            )
+        try:
+            if self._same_owner_context() and (
+                self.document_notice is None or self.document_notice.current()
+            ):
                 self.canvas._emit_history_changed()
         except Exception as exc:
             # Stack movement committed. Reporting failure could invite replay.
             logger.warning("History restored but its state notification failed: %s", exc)
 
-    def run(self) -> GroupRestoreOutcome:
+    def run(self, scope: _HistoryRestoreScope | None) -> GroupRestoreOutcome:
         if self.group is None:
             return GroupRestoreOutcome(False)
         deferred = False
@@ -232,9 +247,11 @@ class _GroupRestoreAttempt:
             logger.warning("History stack commit failed (%s)", type(exc).__name__)
             return GroupRestoreOutcome(False, self.reason, self.prefix_compensated)
         self.source.pop()
-        self._notify_committed()
+        self._notify_committed(scope)
         return GroupRestoreOutcome(True)
 
 
-def restore_history_group(canvas: Any, history: Any, *, use_after: bool) -> GroupRestoreOutcome:
-    return _GroupRestoreAttempt(canvas, history, use_after=use_after).run()
+def restore_history_group(
+    canvas: Any, history: Any, *, use_after: bool, scope: _HistoryRestoreScope | None = None
+) -> GroupRestoreOutcome:
+    return _GroupRestoreAttempt(canvas, history, use_after=use_after).run(scope)

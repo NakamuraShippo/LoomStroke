@@ -49,6 +49,7 @@ class PreviewPanel(QWidget):
 
         # Create presenter
         self.presenter: PreviewPresenter = PreviewPresenter(event_bus)
+        self.presenter.setParent(self)
 
         # Create view
         self.view: PreviewView = PreviewView(self)
