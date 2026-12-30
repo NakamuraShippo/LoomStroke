@@ -8,6 +8,7 @@ from typing import Any
 from .canvas_history_clear_continuation import _stored_state
 from .commands_layer_lookup import find_layer
 from .commands_layer_opacity import SetLayerOpacityCommand
+from .deep_color.edit_guard import view_only_refused
 from .document_capture_guard import is_document_capture_blocked
 from .gradient_preview_boundary import close_gradient_preview_before_edit
 from .layer_command_commit_context import _LayerCommandContext
@@ -24,7 +25,7 @@ def _supports_opacity_gesture(canvas: Any) -> bool:
 
 
 def _begin_opacity_preview(canvas: Any, layer_id: str) -> _OpacityPreviewOwner | None:
-    if not _supports_opacity_gesture(canvas):
+    if not _supports_opacity_gesture(canvas) or view_only_refused(canvas, "Layer Opacity"):
         return None
     layer = find_layer(canvas, layer_id)
     if layer is None:

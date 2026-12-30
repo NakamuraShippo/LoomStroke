@@ -172,11 +172,53 @@ def serialize_canvas_state(scene: RenderSceneSnapshot) -> dict[str, Any]:
     }
 
 
-def serialize_layer_snapshot(layer: RenderLayerSnapshot) -> dict[str, Any]:
+def _compact_ai_effect_summary(ai_effect: Any) -> dict[str, Any] | None:
+    if ai_effect is None:
+        return None
+    mapped = to_jsonable(ai_effect)
+    if not isinstance(mapped, dict):
+        return None
+    return {
+        "presetId": str(mapped.get("preset_id") or ""),
+        "gatewayId": str(mapped.get("gateway_id") or ""),
+        "trigger": str(mapped.get("trigger") or "manual"),
+        "targetServerId": mapped.get("target_server_id"),
+        "outputModeOverride": mapped.get("output_mode_override"),
+        "paramCount": (
+            len(mapped.get("param_values") or {})
+            if isinstance(mapped.get("param_values"), dict)
+            else 0
+        ),
+    }
+
+
+def serialize_layer_snapshot(
+    layer: RenderLayerSnapshot,
+    *,
+    compact: bool = False,
+) -> dict[str, Any]:
     image = layer.image
     dimensions = None
     if image is not None and not image.isNull():
         dimensions = {"width": int(image.width()), "height": int(image.height())}
+    if compact:
+        compact_payload: dict[str, Any] = {
+            "id": layer.id,
+            "name": layer.name,
+            "visible": bool(layer.visible),
+            "opacity": float(layer.opacity),
+            "locked": bool(layer.locked),
+            "layerType": layer.layer_type,
+            "parentId": layer.parent_id,
+            "children": [serialize_layer_snapshot(child, compact=True) for child in layer.children],
+            "imageDimensions": dimensions,
+        }
+        if layer.vector_kind is not None:
+            compact_payload["vectorKind"] = layer.vector_kind
+            compact_payload["vectorObjectCount"] = len(layer.vector_objects)
+        if layer.ai_effect is not None:
+            compact_payload["aiEffect"] = _compact_ai_effect_summary(layer.ai_effect)
+        return cast(dict[str, Any], scrub_secrets(compact_payload))
     return cast(
         dict[str, Any],
         scrub_secrets(
@@ -256,7 +298,29 @@ def serialize_vector_state(scene: RenderSceneSnapshot) -> dict[str, Any]:
     )
 
 
-def serialize_scene_snapshot(scene: RenderSceneSnapshot) -> dict[str, Any]:
+def serialize_scene_snapshot(
+    scene: RenderSceneSnapshot,
+    *,
+    compact: bool = False,
+) -> dict[str, Any]:
+    if compact:
+        return {
+            "canvas": serialize_canvas_state(scene),
+            "layers": [serialize_layer_snapshot(layer, compact=True) for layer in scene.layers],
+            "flatLayerIds": [layer.id for layer in scene.flat_layers],
+            "activeLayerId": scene.active_layer_id,
+            "activeFlatIndex": int(scene.active_flat_index),
+            "selection": {
+                "hasSelection": bool(scene.selection.has_selection),
+                "bounds": qrect_to_tuple(scene.selection.bounds),
+            },
+            "compact": True,
+            "schema": {
+                "name": "RenderSceneSnapshot",
+                "version": 1,
+                "transportDetached": True,
+            },
+        }
     return {
         "canvas": serialize_canvas_state(scene),
         "layers": [serialize_layer_snapshot(layer) for layer in scene.layers],

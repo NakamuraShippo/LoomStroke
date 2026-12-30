@@ -10,12 +10,14 @@ import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Signal
 from PySide6.QtWidgets import QWidget
 
 from loomstroke.core.events import Events
 from loomstroke.plugins.sdk.tool import ContextToolbarSpec, PropertySpec
 from loomstroke.plugins.sdk.transform import HANDLE_EDGE_SIZE, HANDLE_ROTATION_OFFSET
+
+from .underlay_refresh import UnderlayRefresh
 
 if TYPE_CHECKING:
     from loomstroke.core.canvas_service_simple import SimpleCanvasService
@@ -382,9 +384,11 @@ class ContextToolbarManager(QObject):
         self._request_canvas_underlay_refresh()
 
     def _request_canvas_underlay_refresh(self) -> None:
-        self._request_canvas_underlay_refresh_now()
-        QTimer.singleShot(0, self._request_canvas_underlay_refresh_now)
-        QTimer.singleShot(16, self._request_canvas_underlay_refresh_now)
+        refresh = getattr(self, "_underlay_refresh", None)
+        if refresh is None:
+            refresh = UnderlayRefresh(self, self._request_canvas_underlay_refresh_now)
+            self._underlay_refresh = refresh
+        refresh.request()
 
     def _request_canvas_underlay_refresh_now(self) -> None:
         refresh = getattr(self._canvas_widget, "request_native_surface_refresh", None)

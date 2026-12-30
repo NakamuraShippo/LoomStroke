@@ -24,6 +24,7 @@ from .command_types import Command, DirtyRegion, LayerTransform, SelectionRect
 from .commands_layer_lookup import find_layer
 from .commands_selection_mask import UpdateSelectionMaskCommand, _clip_bounds_to_canvas
 from .geometry import Affine2D
+from .transform_resample_kernel import DEFAULT_KERNEL, ResampleKernel, parse_kernel
 
 logger = logging.getLogger("loomstroke.core.commands")
 
@@ -39,7 +40,11 @@ def _transform_target(canvas: Canvas, layer_id: str | None) -> Any | None:
 
 
 class TransformLayerCommand(Command):
-    """Update a raster layer transform without resampling its pixels."""
+    """Update a raster layer transform without resampling its pixels.
+
+    `resample_kernel` is used only by a 16-bit document, which resamples its pixels when a
+    layer is scaled, turned or moved between pixels (`deep_color.layer_transform`).
+    """
 
     def __init__(
         self,
@@ -48,8 +53,10 @@ class TransformLayerCommand(Command):
         layer_id: str | None = None,
         old_transform: LayerTransform | Affine2D | Mapping[str, Any] | None = None,
         merge_key: str | None = None,
+        resample_kernel: ResampleKernel | str = DEFAULT_KERNEL,
     ) -> None:
         super().__init__(merge_key=merge_key)
+        self.resample_kernel = parse_kernel(resample_kernel)
         self.new_transform = _coerce_layer_transform(new_transform)
         self.old_transform = (
             _coerce_layer_transform(old_transform) if old_transform is not None else None

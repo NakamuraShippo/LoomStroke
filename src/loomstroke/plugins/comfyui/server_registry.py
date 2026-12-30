@@ -44,6 +44,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
     from loomstroke.plugins.comfyui.async_connection import AsyncComfyUIConnection
@@ -52,6 +53,7 @@ logger = logging.getLogger(__name__)
 
 
 _SLUG_RE = re.compile(r"[^a-z0-9._-]+")
+_BARE_HOST_RE = re.compile(r"[A-Za-z0-9._\-]+(:\d{1,5})?|\[[0-9A-Fa-f:.]+\](:\d{1,5})?")
 DEFAULT_LOCAL_COMFYUI_URL = "http://127.0.0.1:8188"
 EXTERNAL_SERVERS_SETTING_KEY = "comfyui.external_servers"
 
@@ -63,13 +65,43 @@ def _slug(value: str, fallback: str = "server") -> str:
 
 
 def _normalize_url(url: str) -> str:
-    """Strip trailing slashes so URL comparisons are stable."""
-    return url.strip().rstrip("/")
+    """Strip trailing slashes so URL comparisons are stable.
+
+    Raises ``ValueError`` for anything that is not a plain ``http(s)``
+    endpoint: other schemes, embedded credentials, a query or a fragment
+    (an empty ``?`` / ``#`` included). A bare ``host:port`` is accepted
+    for user-entered settings, which add the scheme afterwards.
+    """
+    cleaned = url.strip().rstrip("/")
+    if not cleaned:
+        return cleaned
+    if any(ch in cleaned for ch in "@?#") or any(ch.isspace() for ch in cleaned):
+        raise ValueError("ComfyUI URL must not contain credentials, a query or a fragment")
+    if "://" not in cleaned:
+        if not _BARE_HOST_RE.fullmatch(cleaned):
+            raise ValueError("ComfyUI URL must use http or https")
+        return cleaned
+    parts = urlsplit(cleaned)
+    if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
+        raise ValueError("ComfyUI URL must use http or https")
+    try:
+        parts.port  # noqa: B018 - validates the port range
+    except ValueError as exc:
+        raise ValueError("ComfyUI URL has an invalid port") from exc
+    return cleaned
 
 
 def _normalize_configured_url(url: str) -> str:
-    """Normalise user-entered settings URLs for connection use."""
-    cleaned = _normalize_url(url)
+    """Normalise user-entered settings URLs for connection use.
+
+    An unsafe URL is ignored with a warning (returns ``""``) so a bad
+    Preferences entry cannot stop startup.
+    """
+    try:
+        cleaned = _normalize_url(url)
+    except ValueError as exc:
+        logger.warning("Ignoring unsafe ComfyUI server URL from settings: %s", exc)
+        return ""
     if cleaned and "://" not in cleaned:
         return f"http://{cleaned}"
     return cleaned
@@ -559,8 +591,10 @@ class ComfyUIServerRegistry:
         if server_id_or_url in self._servers:
             return self._servers[server_id_or_url].url
         if "://" in server_id_or_url:
-            normalized = _normalize_url(server_id_or_url)
-            return normalized
+            try:
+                return _normalize_url(server_id_or_url)
+            except ValueError:
+                return None
         return None
 
     def _build_connection(self, url: str) -> AsyncComfyUIConnection:

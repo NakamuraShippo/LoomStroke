@@ -105,8 +105,12 @@ class SelectionStateSnapshot:
         mask_full: Any | None = None,
         share_images: bool = False,
     ) -> SelectionStateSnapshot:
+        # The canvas replaces ``_selection_mask_full`` and never writes into it, so a
+        # display snapshot can keep the same object instead of copying the whole canvas.
         mask_full_copy = (
-            mask_full.copy() if mask_full is not None and hasattr(mask_full, "copy") else mask_full
+            mask_full.copy()
+            if not share_images and mask_full is not None and hasattr(mask_full, "copy")
+            else mask_full
         )
         return cls(
             selection_id=selection_id,

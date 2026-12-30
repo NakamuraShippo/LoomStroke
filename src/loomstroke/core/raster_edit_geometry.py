@@ -68,10 +68,19 @@ class RasterEditGeometry:
         return m.a * x + m.b * y + m.tx, m.c * x + m.d * y + m.ty
 
 
+def _whole_pixel_deep(layer: Any) -> bool:
+    """A 16-bit layer moved by whole pixels is edited where it lies (Step 5-7c)."""
+    if getattr(layer, "deep_color", None) is None:
+        return False
+    from loomstroke.core.deep_color.placement import whole_pixel_offset  # noqa: PLC0415
+
+    return whole_pixel_offset(layer) is not None
+
+
 def uses_placed_pixels(canvas: Any, layer: Any) -> bool:
     if not isinstance(getattr(layer, "image", None), QImage) or layer.layer_type != "raster":
         return False
-    if _layer_transform(layer) != LayerTransform.identity():
+    if _layer_transform(layer) != LayerTransform.identity() and not _whole_pixel_deep(layer):
         return True
     return any(
         (node.metadata or {}).get(PART_KEY, {}).get("role") == "content"

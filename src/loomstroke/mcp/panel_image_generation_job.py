@@ -231,6 +231,13 @@ def start_batch(
     task = asyncio.create_task(_run(service, adapter, job, batch, requests))
     service._jobs[job.job_id] = job
     service._job_tasks[job.job_id] = task
+
+    def _forget_task(done: asyncio.Task) -> None:
+        # The job record keeps the result; a finished task must not stay registered.
+        if service._job_tasks.get(job.job_id) is done:
+            service._job_tasks.pop(job.job_id, None)
+
+    task.add_done_callback(_forget_task)
     return job, task
 
 

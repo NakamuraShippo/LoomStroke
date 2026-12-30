@@ -1,4 +1,4 @@
-# LoomStroke runtime dependency snapshot (2026-11-14).
+# LoomStroke runtime dependency snapshot (2026-12-31).
 # Pins match the development snapshot; includes the optional NanoBanana SDK and PDF/X support.
 # Development, test, type-checking and build tools are excluded.
 # For the minimum required installation, use: python -m pip install -e .
@@ -31,11 +31,9 @@ jaraco.functools==4.4.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 keyring==25.7.0
-llvmlite==0.47.0
 lxml==6.1.3
 more-itertools==11.0.2
 multidict==6.7.1
-numba==0.65.0
 numpy==2.3.5
 opencv-python-headless==4.13.0.92
 packaging==26.1

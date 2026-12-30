@@ -11,11 +11,13 @@ from PySide6.QtGui import QColor
 
 from .. import __version__
 from ..host_api import DocumentRef
+from ..io.deep_color_png import is_sixteen_bit_png
 from ..io.file_io import ImageMetadata
 from ..io.layer_io import DOCUMENT_FORMAT_VERSION, CanvasSpec, DocumentMetadata, PageSnapshot
 from ..io.psd_document_reader import PsdDocumentReader
 from ..io.psd_layer_effects import UsePsdMergedAppearance
 from .canvas_service_simple import SimpleCanvasService
+from .deep_color.image_document import is_float_image, prepare_float_stage, prepare_png_stage
 from .document_snapshot_builder import DocumentSnapshotBuilder
 from .psd_import_command import PsdImportCommand
 
@@ -155,7 +157,11 @@ def prepare_image_document(
         raise ValueError("Image document preparation requires a supported canvas")
     source = Path(path)
     identity = _source_identity(source)
-    if not layered:
+    if not layered and is_sixteen_bit_png(source):
+        stage = prepare_png_stage(owner, source, lambda data: _prepare_raster(owner, live, data))
+    elif not layered and is_float_image(source):
+        stage = prepare_float_stage(owner, source, lambda data: _prepare_raster(owner, live, data))
+    elif not layered:
         stage = _prepare_raster(owner, live, owner._file_io.read(source))
     elif source.suffix.lower() == ".clip":
         stage = _prepare_clip(owner, live, source)

@@ -134,10 +134,14 @@ class WgpuNativePreviewRenderer:
         render_start = time.perf_counter()
         try:
             with self._compositor.preview_layer_renderers():
+                # A 16-bit document composites in float like the display (Step 5-8c);
+                # the readback turns it into bytes.
+                extra = {"float_intermediates": True} if getattr(scene, "deep_color", False) else {}
                 target, _warnings, _metrics = self._compositor.render(
                     scene,
                     invalidation=RenderInvalidation(full_recompose=True),
                     view=view,
+                    **extra,
                 )
             render_ms = (time.perf_counter() - render_start) * 1000.0
             readback_start = time.perf_counter()

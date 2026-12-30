@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -17,6 +18,7 @@ from ..platform.settings_schema import (
     MCP_LIVE_HTTP_ROOTS_KEY,
     MCP_LIVE_HTTP_SESSION_TOKEN_KEY,
     MCP_LIVE_HTTP_START_ON_LAUNCH_KEY,
+    MCP_REMOTE_SETTINGS_PREFIX,
 )
 from .canvas.render_scene import (
     set_direct_vector_rendering_enabled,
@@ -60,8 +62,7 @@ class MainWindowSettingsApplier:
 
     def apply_preference_changes(self, changes: dict[str, Any]) -> None:
         for key, value in changes.items():
-            current = self._settings.get(key)
-            if current == value:
+            if _same_setting_value(self._settings.get(key), value):
                 continue
             try:
                 self._settings.set(key, value)
@@ -86,7 +87,7 @@ class MainWindowSettingsApplier:
             self.apply_canvas_setting(key, value)
             return
 
-        if key in _MCP_RUNTIME_SETTING_KEYS:
+        if key in _MCP_RUNTIME_SETTING_KEYS or key.startswith(MCP_REMOTE_SETTINGS_PREFIX):
             self.apply_mcp_runtime_setting(key, value)
             return
 
@@ -299,3 +300,20 @@ def _redact_setting_value(key: str, value: Any) -> Any:
     if any(part in normalized for part in _SENSITIVE_SETTING_KEY_PARTS):
         return "<redacted>" if value else ""
     return value
+
+
+def _same_setting_value(current: Any, value: Any) -> bool:
+    """Compare a stored value with a collected one.
+
+    List and dict settings come back from QSettings as JSON text, so an
+    unchanged list (for example MCP file roots) would otherwise look changed
+    and restart the MCP listeners on every press of OK.
+    """
+    if current == value:
+        return True
+    if isinstance(current, str) and isinstance(value, (list, dict)):
+        try:
+            return bool(json.loads(current) == value)
+        except ValueError:
+            return False
+    return False

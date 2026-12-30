@@ -12,6 +12,7 @@ from typing import Any
 from PySide6.QtGui import QImage
 
 from loomstroke.core.commands import BlendMode, LayerTransform
+from loomstroke.core.deep_color.buffer import DeepColorBuffer
 from loomstroke.core.native_cmyk.buffer import NativeCmykBuffer
 
 
@@ -28,6 +29,8 @@ class _Layer:
     transform_version: int = 0
     image: QImage | None = None
     native_cmyk: NativeCmykBuffer | None = None
+    # The pixels of a 16-bit layer; `image` is then only their 8-bit display copy.
+    deep_color: DeepColorBuffer | None = None
     offset_x: int = 0
     offset_y: int = 0
     transform: LayerTransform = field(default_factory=LayerTransform.identity)

@@ -22,6 +22,26 @@ def _sample_pattern(command, native, x, y, coverage):
     return color, coverage
 
 
+def fill_reference(native) -> np.ndarray:
+    """The layer as the RGBA8 that Photoshop's paint bucket compares in a CMYK document.
+
+    Measured on Photoshop 27.5 (2026-12-14): not the colour of the profile, but each colour
+    channel from its ink and black alone, R = round((255 - C) * (255 - K) / 255), with G from
+    magenta and B from yellow (255 is full ink). 16-bit samples are first rounded as
+    Photoshop rounds them (`photoshop_8bit`).
+    """
+    from loomstroke.core.fill.flood_fill import photoshop_8bit  # noqa: PLC0415
+
+    inks, alpha = native.inks, native.alpha
+    if inks.dtype == np.uint16:
+        inks, alpha = photoshop_8bit(inks), photoshop_8bit(alpha)
+    paper = 255 - inks.astype(np.uint16)
+    rgba = np.empty(inks.shape, np.uint8)
+    rgba[:, :, :3] = (paper[:, :, :3] * paper[:, :, 3:] + 127) // 255
+    rgba[:, :, 3] = alpha
+    return rgba
+
+
 def pattern_source_paint(command, canvas, layer, bounds, coverage):
     """Sample the document-anchored tile at native source pixel centers."""
     y, x = np.mgrid[
@@ -48,7 +68,7 @@ def pattern_source_paint(command, canvas, layer, bounds, coverage):
 
 def apply_spans(command: Any, canvas: Any, layer: Any) -> bool:
     from loomstroke.core.fill.commands_fill import (  # noqa: PLC0415
-        _selection_alpha_for_segment,
+        _fill_alpha_for_segment,
     )
 
     bounds = QRect(*command._bounds)
@@ -56,7 +76,7 @@ def apply_spans(command: Any, canvas: Any, layer: Any) -> bool:
         return False
     coverage = np.zeros((bounds.height(), bounds.width()), np.uint8)
     for y, x0, x1 in command._spans:
-        alpha = _selection_alpha_for_segment(command._selection_clip, y, x0, x1)
+        alpha = _fill_alpha_for_segment(command, y, x0, x1)
         values = (
             command.fill_rgba[3]
             if alpha is None

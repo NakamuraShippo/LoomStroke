@@ -19,6 +19,8 @@ from loomstroke.core.canvas_models import (
     SelectionStateSnapshot,
     VectorStateSnapshot,
 )
+from loomstroke.core.deep_color.display import shows_its_pixels
+from loomstroke.core.deep_color.view_exposure import view_exposure
 
 from .projection_state import compute_active_flat_idx
 
@@ -132,6 +134,12 @@ class RenderLayerSnapshot:
     transform_version: int = 0
     image: QImage | None = None
     native_cmyk: Any | None = None
+    # The layer holds 16-bit pixels (`layer.deep_color`); ``image`` is its 8-bit display copy.
+    deep_color: bool = False
+    # Those 16-bit pixels (the live `DeepColorBuffer`) and the ``cacheKey`` of the display
+    # copy made from them, for a display that sends them as they are (Step 5-8b).
+    deep_pixels: Any | None = None
+    deep_image_key: int | None = None
     offset_x: int = 0
     offset_y: int = 0
     transform: Any | None = None
@@ -183,6 +191,9 @@ class RenderLayerSnapshot:
     style_stack: LayerStyleStack = field(default_factory=LayerStyleStack)
     native_display: Any | None = None
     selection_preview_image_key: int | None = None
+    # Four-corner selection preview drawn by the texture manager on the GPU.
+    # ``image`` then holds the session's base pixels; see selection_projective_gpu.
+    projective_preview: Any | None = None
 
     @classmethod
     def from_layer(
@@ -261,6 +272,13 @@ class RenderLayerSnapshot:
             image=image,
             style_stack=styles,
             native_cmyk=getattr(layer, "native_cmyk", None),
+            deep_color=getattr(layer, "deep_color", None) is not None,
+            deep_pixels=getattr(layer, "deep_color", None),
+            deep_image_key=(
+                image.cacheKey()
+                if getattr(layer, "deep_color", None) is not None and shows_its_pixels(image)
+                else None
+            ),
             offset_x=int(getattr(layer, "offset_x", 0)),
             offset_y=int(getattr(layer, "offset_y", 0)),
             transform=render_transform,
@@ -382,6 +400,8 @@ class RenderSceneSnapshot:
     frame_preview_source_layers: tuple[RenderLayerSnapshot, ...] | None = None
     native_selection_preview: Any | None = None
     cascadeur_pose_preview_scene: Scene3DDocument | None = None
+    # Stops a 32-bit document is shown with; read by the float display composite only.
+    view_exposure: float = 0.0
 
     @property
     def width(self) -> int:
@@ -390,6 +410,11 @@ class RenderSceneSnapshot:
     @property
     def height(self) -> int:
         return self.canvas_state.height
+
+    @property
+    def deep_color(self) -> bool:
+        """A 16-bit document: some layer holds 16-bit pixels (as `is_deep_color_document`)."""
+        return any(getattr(layer, "deep_color", False) for layer in self.flat_layers)
 
     @property
     def background(self) -> QColor:
@@ -521,6 +546,7 @@ def build_render_scene_snapshot(
         frame_preview_source_layers=frame_preview_source_layers,
         native_selection_preview=getattr(canvas, "_native_selection_preview", None),
         cascadeur_pose_preview_scene=cascadeur_pose_preview_scene,
+        view_exposure=view_exposure(canvas),
     )
 
 
@@ -675,9 +701,9 @@ def compute_render_scene_signature(scene: RenderSceneSnapshot) -> tuple[Any, ...
                 getattr(layer, "effect_mask_texture_version", 0),
             )
         )
-        mask_key = (
-            mask.cacheKey() if mask_version <= 0 and mask is not None and not mask.isNull() else 0
-        )
+        # Always with the counter: a mask stroke writes the pixels long before its commit
+        # raises the counter, and an undo or a new mask does not raise it at all.
+        mask_key = mask.cacheKey() if isinstance(mask, QImage) and not mask.isNull() else 0
         layer_parts.append(
             (
                 getattr(layer, "id", ""),
@@ -724,6 +750,7 @@ def compute_render_scene_signature(scene: RenderSceneSnapshot) -> tuple[Any, ...
         getattr(preview, "id", None) if preview is not None else None,
         id(preview) if preview is not None else 0,
         tuple(layer_parts),
+        scene.view_exposure,
     )
 
 

@@ -1,12 +1,11 @@
-"""Prepare the fused double-precision cage sampler off the UI thread."""
+"""Fused double-precision cage sampler, with its Python reference."""
 
 from __future__ import annotations
 
-import logging
 import math
 from collections.abc import Callable
 from concurrent.futures import Executor, Future
-from threading import Lock
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -21,9 +20,6 @@ _RowGeometry = tuple[_Doubles, _Doubles, _Doubles, float, float, float, int, int
 
 SOURCE_TOLERANCE = 1e-6
 EDGE_TOLERANCE_SQUARED = 1e-18
-_preparation: Future[_Kernel | None] | None = None
-_lock = Lock()
-_parallel_range = range
 
 
 def _polygon_sample(dest: _Doubles, x: float, y: float) -> tuple[bool, int, float]:
@@ -187,6 +183,12 @@ def _cage_maps(
     source_width: int,
     source_height: int,
 ) -> CageResult:
+    """Map one region pixel by pixel.
+
+    This is the reference of the native kernel in native/loomstroke-core, which must
+    return the same maps, coverage and counts. The kernel runs the rows of a large
+    region in parallel; every row is independent, so the result is the same.
+    """
     map_x = np.empty((height, width), np.float32)
     map_y = np.empty_like(map_x)
     inside = np.empty((height, width), np.bool_)
@@ -195,16 +197,8 @@ def _cage_maps(
         affine_det = affine[0, 0] * affine[1, 1] - affine[0, 1] * affine[1, 0]
     summary = np.empty((height, 4), np.int64)
     geometry = source, dest, affine, affine_det, orientation, x0, source_width, source_height
-    if height >= 16 and height * width >= 32768 and not (affine.size and 0 < affine_det < 4):
-        for row in _parallel_range(height):
-            summary[row] = _cage_row(
-                geometry, (y0 + 0.5) + row, map_x[row], map_y[row], inside[row]
-            )
-    else:
-        for row in range(height):
-            summary[row] = _cage_row(
-                geometry, (y0 + 0.5) + row, map_x[row], map_y[row], inside[row]
-            )
+    for row in range(height):
+        summary[row] = _cage_row(geometry, (y0 + 0.5) + row, map_x[row], map_y[row], inside[row])
     outside_count, fold_count, shrink_count, marked = 0, 0, 0, 0
     for row in range(height):
         outside_count += summary[row, 0]
@@ -214,37 +208,34 @@ def _cage_maps(
     return map_x, map_y, inside, outside_count, fold_count, shrink_count, marked
 
 
-def _prepare_kernel() -> _Kernel | None:
-    try:
-        from numba import config, njit, prange  # noqa: PLC0415
-        from numba.extending import register_jitable  # noqa: PLC0415
+def _native_kernel() -> _Kernel | None:
+    """Wrap the packaged kernel, or return None when this Python has no usable extension."""
+    from .paint_media.native import native_kernel  # noqa: PLC0415 - imports the stroke engines
 
-        if config.DISABLE_JIT:
-            return None
-        for helper in (_polygon_sample, _boundary_sample, _mean_value_sample, _cage_row):
-            register_jitable(helper)
-        global _parallel_range  # noqa: PLW0603 - bind optional Numba's compiler intrinsic once
-        _parallel_range = prange
-        kernel = njit(cache=True, nogil=True, fastmath=False, parallel=True, error_model="numpy")(
-            _cage_maps
-        )
-        quad = np.array(((0, 0), (1, 0), (1, 1), (0, 1)), dtype=np.float64)
-        kernel(quad, quad, np.empty((0, 3)), 1.0, 0.0, 0.0, 256, 128, 1, 1)
-        return kernel
-    except Exception:
-        logging.getLogger(__name__).debug("Cage acceleration unavailable", exc_info=True)
+    region_maps = native_kernel("cage_maps")
+    if region_maps is None:
         return None
+
+    def kernel(*arguments: Any) -> CageResult:
+        result: CageResult | None = None
+        if all(
+            isinstance(array, np.ndarray) and array.dtype == np.float64 and array.ndim == 2
+            for array in arguments[:3]
+        ):
+            result = region_maps(*arguments)
+        # The extension declines cages and buffers it cannot take in place.
+        return _cage_maps(*arguments) if result is None else result
+
+    return kernel
 
 
 def prepare_map_kernel(pool: Executor) -> Future[_Kernel | None]:
-    """Queue compilation once per process without blocking the preview."""
-    global _preparation  # noqa: PLW0603 - one compiler job per process
-    with _lock:
-        if _preparation is None:
-            _preparation = pool.submit(_prepare_kernel)
-        return _preparation
+    """Return a finished job to callers of the former compiler; nothing is queued on the pool."""
+    ready: Future[_Kernel | None] = Future()
+    ready.set_result(_native_kernel())
+    return ready
 
 
 def ready_map_kernel() -> _Kernel | None:
-    preparation = _preparation
-    return preparation.result() if preparation is not None and preparation.done() else None
+    """Return the native sampler at once, or None so that the caller samples with NumPy."""
+    return _native_kernel()

@@ -21,13 +21,13 @@ class NativeCmykShader:
         hsl_stop = blend.index("    if (mode == 25)")
         blend = blend[:hsl_start] + blend[hsl_stop:]
         blend = blend.replace("vec3<f32>", "vec4<f32>")
-        blend = blend.replace("vec4<f32>(0.299, 0.587, 0.114)", "vec4<f32>(0.25)")
+        blend = blend.replace("vec4<f32>(0.3, 0.59, 0.11)", "vec4<f32>(0.25)")
         # Comparisons at exact integer-plane boundaries must not flip due
         # to float32 normalization/complement rounding. This tolerance is
         # below half the smallest 16-bit four-component average increment.
         blend = blend.replace("ls < ld", "ls < ld - 0.0000002")
         blend = blend.replace("ls > ld", "ls > ld + 0.0000002")
-        blend = blend.replace("(s + d) >= vec4<f32>(1.0)", "(s + d) >= vec4<f32>(0.9999998)")
+        blend = blend.replace("(s + d) > vec4<f32>(1.0)", "(s + d) >= vec4<f32>(0.9999998)")
         return blend + """
 struct Params {
     count: u32, mode: u32, opacity: f32, atop: u32, width: u32, x: u32, y: u32, pad: u32

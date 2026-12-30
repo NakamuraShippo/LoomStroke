@@ -225,6 +225,8 @@ class CanvasAgentRuntime:
         self._previews: dict[str, dict[str, Any]] = {}
         self._apply_results: dict[str, dict[str, Any]] = {}
         self._approval_tickets: dict[str, dict[str, Any]] = {}
+        # Ticket ids already spent on an apply; a replay is a permission failure.
+        self._consumed_ticket_ids: set[str] = set()
         self._last_context: dict[str, Any] | None = None
         self._style_memory_entries: list[dict[str, Any]] = []
         self._last_planner_provider = "deterministic"
@@ -1122,6 +1124,7 @@ class CanvasAgentRuntime:
         command = CanvasChangesetApplyCommand(changeset, asset_images=asset_images)
         # Reserve the single execution before the command can emit any notifications.
         del self._approval_tickets[ticket["ticketId"]]
+        self._consumed_ticket_ids.add(str(ticket["ticketId"]))
         if not bool(submit(command)):
             raise McpStructuredError(
                 ReasonCode.BACKEND_FAILED,
@@ -1290,6 +1293,7 @@ class CanvasAgentRuntime:
     ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
         args = dict(arguments or {})
         changeset = self._resolve_changeset(args)
+        self._reject_consumed_ticket(args, changeset)
         # The client-supplied edit context describes a previous observation.
         # Only live state can establish which document and page will be edited.
         context = self.get_edit_context({"includeThumbnail": False})
@@ -1321,6 +1325,26 @@ class CanvasAgentRuntime:
         ticket = self._resolve_approval_ticket(args, changeset)
         self._validate_approval_ticket(ticket, changeset)
         return changeset, context, validation, ticket
+
+    def _reject_consumed_ticket(
+        self, args: Mapping[str, Any], changeset: Mapping[str, Any]
+    ) -> None:
+        """Refuse a replayed ticket before validation can report it as a conflict."""
+        raw_ticket = args.get("approvalTicket")
+        ticket_id = (
+            raw_ticket.get("ticketId")
+            if isinstance(raw_ticket, Mapping)
+            else args.get("approvalTicketId") or args.get("ticketId")
+        )
+        if isinstance(ticket_id, str) and ticket_id.strip() in self._consumed_ticket_ids:
+            raise McpStructuredError(
+                ReasonCode.PERMISSION_DENIED,
+                "Approval ticket has already been used.",
+                details={
+                    "changesetId": changeset.get("changesetId"),
+                    "ticketId": ticket_id.strip(),
+                },
+            )
 
     def _resolve_approval_ticket(
         self,

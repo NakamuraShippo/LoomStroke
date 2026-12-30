@@ -1,0 +1,7 @@
+{
+  "sources_sha256": "a46e6efb89d652de78df0cd98179a175bdeab526a56cb4cf517ea71bf72a18c1",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "binaries": {
+    "_loomstroke_engine.pyd": "47610f0feaf3e1fbd033d79137465c1457381d3e2208133add3c3746d5078cf6"
+  }
+}

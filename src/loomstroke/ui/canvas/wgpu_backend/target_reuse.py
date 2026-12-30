@@ -8,11 +8,15 @@ from typing import Any
 from .types import WgpuRenderTargetHandle
 
 
-def allocate_render_target(bundle: Any, width: int, height: int) -> WgpuRenderTargetHandle:
+def allocate_render_target(
+    bundle: Any, width: int, height: int, *, texture_format: str = "rgba8unorm"
+) -> WgpuRenderTargetHandle:
     """Allocate a target without registering it with either scratch pool.
 
     Retained renderer caches own their targets across frames. They must never
     lease scratch also referenced by completed group ownership lists.
+    ``texture_format`` is ``rgba16float`` only for a 16-bit document's display
+    composite (``float_composite``).
     """
     wgpu = bundle.wgpu
     texture = bundle.device.create_texture(
@@ -23,7 +27,9 @@ def allocate_render_target(bundle: Any, width: int, height: int) -> WgpuRenderTa
             | wgpu.TextureUsage.COPY_DST
             | wgpu.TextureUsage.TEXTURE_BINDING
         ),
-        format=wgpu.TextureFormat.rgba8unorm,
+        format=(
+            wgpu.TextureFormat.rgba8unorm if texture_format == "rgba8unorm" else texture_format
+        ),
     )
     try:
         return WgpuRenderTargetHandle(
@@ -31,7 +37,7 @@ def allocate_render_target(bundle: Any, width: int, height: int) -> WgpuRenderTa
             view=texture.create_view(),
             width=int(width),
             height=int(height),
-            format="rgba8unorm",
+            format=texture_format,
         )
     except Exception:
         texture.destroy()

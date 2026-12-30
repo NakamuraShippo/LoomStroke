@@ -156,6 +156,45 @@ class WgpuMaskTextureManager:
         self._regions[mask_id] = requested
         return handle, WgpuTextureUploadReport(mask_id, version, uploaded=True)
 
+    def sync_rect(self, mask_id: str, image: QImage, version: int, rect):
+        """Send `rect` of `image` into the whole-mask texture of `mask_id`; None: it has none.
+
+        Everything outside `rect` must already be in the texture.
+        """
+        existing = self._textures.get(mask_id)
+        size = (image.width(), image.height())
+        if (
+            existing is None
+            or self._regions.get(mask_id) != (0, 0, *size)
+            or (existing.width, existing.height) != size
+            or (existing.offset_x, existing.offset_y) != (0, 0)
+            or (existing.source_width, existing.source_height) != size
+        ):
+            return None
+        left, top, width, height = rect
+        if width > 0 and height > 0:
+            rows = np.frombuffer(image.constBits(), dtype=np.uint8).reshape(
+                size[1], image.bytesPerLine()
+            )
+            try:
+                self._bundle.queue.write_texture(
+                    {"texture": existing.texture, "origin": (left, top, 0)},
+                    np.ascontiguousarray(rows[top : top + height, left : left + width]),
+                    {"bytes_per_row": width, "rows_per_image": height},
+                    (width, height, 1),
+                )
+            except Exception:
+                # Some texels may have changed: discard the texture.
+                existing.texture.destroy()
+                self._textures.pop(mask_id, None)
+                self._regions.pop(mask_id, None)
+                raise
+        handle = replace(existing, texture_version=version)
+        self._textures[mask_id] = handle
+        return handle, WgpuTextureUploadReport(
+            mask_id, version, uploaded=width > 0 and height > 0, partial=True
+        )
+
     def remove_stale(self, active_ids: set[str]) -> None:
         self._past.remove_stale(active_ids)
         for mask_id in set(self._textures) - active_ids:

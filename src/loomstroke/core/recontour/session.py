@@ -15,9 +15,10 @@ from ..commands import StampBrushCommand, _load_tip_mask
 from ..dab_variation import DabVariation
 from ..native_cmyk.stroke_image import NativeStrokeImage, commit_native_image
 from ..raster_history_commit import RasterBackingState, record_raster_history
+from ..raster_region_command import RasterRegionCommand
 from .geometry import Anchor, Curve, fit
 from .preimage import Preimage, check_size
-from .raster import StrokeImage, command_bounds, crop, paste, render, stroke_pixel_bytes
+from .raster import StrokeImage, command_bounds, crop, paste, placed_rgb, render, stroke_pixel_bytes
 
 logger = logging.getLogger(__name__)
 _FITTER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="recontour-fit")
@@ -267,9 +268,9 @@ class RasterStrokeSession:
         if candidate == previous:
             self.edited = dict(edited)
             return True
+        if not self.valid(canvas):
+            return False
         if isinstance(candidate, NativeStrokeImage):
-            if not self.valid(canvas):
-                return False
             commit_native_image(
                 canvas,
                 self.layer,
@@ -278,9 +279,25 @@ class RasterStrokeSession:
                 candidate,
                 "Recontour",
             )
-            self.expected = self._signature(canvas)
-            self.edited = dict(edited)
-            return True
+        elif placed_rgb(self.layer):
+            local = self.rect.translated(-self.layer.offset_x, -self.layer.offset_y)
+            edit = RasterRegionCommand(
+                self.layer, local, cast(QImage, previous), candidate, kind="recontour"
+            )
+            if not record_raster_history(
+                canvas,
+                lambda: canvas._record_history_command("Recontour", edit),
+                lambda: edit.revert(canvas),
+                apply=lambda: edit.apply(canvas),
+            ):
+                return False
+        else:
+            return self._commit_image(canvas, candidate, cast(QImage, previous), edited)
+        self.expected = self._signature(canvas)
+        self.edited = dict(edited)
+        return True
+
+    def _commit_image(self, canvas: Any, candidate: QImage, previous: QImage, edited: dict) -> bool:
         metadata = {"command": "recontour"}
         if self.mask:
             metadata["mask_edit"] = True

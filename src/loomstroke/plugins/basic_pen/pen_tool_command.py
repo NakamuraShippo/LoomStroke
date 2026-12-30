@@ -8,7 +8,6 @@ directly manipulating pixels, following Master.md principles.
 from __future__ import annotations
 
 import logging
-import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,6 +15,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtGui import QColor
 
 from loomstroke.core.commands import BrushSettings, PaintCommand
+from loomstroke.core.unique_time import unique_time_ns
 from loomstroke.host_api import StrokePoint
 
 from ..sdk import PluginBase, ToolDescriptor
@@ -128,7 +128,7 @@ class CommandPenTool(ToolBase):
 
         self.is_stroking = True
         self.stroke_points = [point]
-        self._stroke_id = f"pen:{time.time_ns()}"
+        self._stroke_id = f"pen:{unique_time_ns()}"
 
         # Start transaction in Host
         if self.host_api and self.host_api.canvas:

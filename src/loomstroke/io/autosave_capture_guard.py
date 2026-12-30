@@ -14,6 +14,11 @@ def capture_is_blocked(service: Any) -> bool:
     return _query_true(service, "_document_capture_blocked")
 
 
+def save_is_unsupported(service: Any) -> bool:
+    """The open document cannot be saved as a project at all (a 32-bit image)."""
+    return _query_true(service, "_document_save_unsupported")
+
+
 def consume_deferred_autosave(service: Any, path: Path) -> bool:
     """Consume only the deferred result belonging to this completed attempt."""
     return _query_true(service, "_consume_deferred_autosave", path)

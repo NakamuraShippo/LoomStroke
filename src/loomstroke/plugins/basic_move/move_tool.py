@@ -38,6 +38,7 @@ from ...core.commands import (
 from ...core.geometry import Affine2D
 from ...core.selection_clipboard import SelectionPayload
 from ...core.selection_edit_boundary import bind_selection_edit
+from ...core.transform_resample_kernel import DEFAULT_KERNEL, parse_kernel
 from ...host_api import HostAPI, StrokePoint
 from ...plugins.sdk.base import PluginBase, PluginMetadata, PluginType
 from ...plugins.sdk.tool import (
@@ -782,9 +783,24 @@ class BasicMoveTool:
                     new_transform,
                     layer_id=state.layer_id,
                     old_transform=state.original_transform,
+                    resample_kernel=self._selection_resampling(),
                 )
             )
         self._recompose_canvas()
+
+    def _selection_resampling(self) -> Any:
+        """The selection tool's interpolation; a 16-bit document resamples the layer with it."""
+        tool_manager = getattr(self.host_api, "_tool_manager", None) or getattr(
+            self.host_api, "tool_manager", None
+        )
+        get_settings = getattr(tool_manager, "get_tool_settings", None)
+        if not callable(get_settings):
+            return DEFAULT_KERNEL
+        try:
+            settings = get_settings("loomstroke.basic.selection.rect")
+        except Exception:
+            return DEFAULT_KERNEL
+        return parse_kernel(settings.get("resampling") if isinstance(settings, Mapping) else None)
 
     def _update_layer_transform_preview(self) -> None:
         state = self._layer_transform_state

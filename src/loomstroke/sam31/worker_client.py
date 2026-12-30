@@ -17,8 +17,8 @@ import sys
 import threading
 import time
 from collections import deque
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -231,7 +231,7 @@ class Sam31WorkerClient:
     def _pump_stdout(process: Any, responses: queue.Queue[dict[str, Any]]) -> None:
         try:
             if process.stdout is not None:
-                with process.stdout as stdout:
+                with _closing_stream(process.stdout) as stdout:
                     for raw_line in stdout:
                         line = raw_line.strip()
                         if not line:
@@ -252,11 +252,22 @@ class Sam31WorkerClient:
     def _pump_stderr(process: Any, stderr_tail: deque[str]) -> None:
         try:
             if process.stderr is not None:
-                with process.stderr as stderr:
+                with _closing_stream(process.stderr) as stderr:
                     for line in stderr:
                         stderr_tail.append(line.rstrip())
         except (OSError, ValueError):
             pass
+
+
+@contextmanager
+def _closing_stream(stream: Any) -> Iterator[Any]:
+    """Iterate a worker pipe (or any injected line iterable) and close it afterwards."""
+    try:
+        yield stream
+    finally:
+        close = getattr(stream, "close", None)
+        if callable(close):
+            close()
 
 
 __all__ = [

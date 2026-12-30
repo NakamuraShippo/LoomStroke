@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Protocol
 
 import cv2
@@ -10,9 +11,14 @@ from numpy.typing import NDArray
 
 from .selection_clipboard import SelectionPayload
 from .selection_projective import read_selection_pixels
+from .selection_resample import high_quality, resample_bands
+from .transform_resample_kernel import ResampleKernel
 
 Bounds = tuple[int, int, int, int]
 Raster = tuple[NDArray[np.uint8], NDArray[np.uint8], Bounds]
+
+# Destination pixels per tile of the native sampler (an 8K cage: 1.36 -> 0.52 s).
+_NATIVE_TILE_PIXELS = 1 << 20
 
 
 def warp_backing_fits(*bounds: Bounds) -> bool:
@@ -26,6 +32,72 @@ def warp_backing_fits(*bounds: Bounds) -> bool:
         and max(right, bottom) < 2**31
         and (right - left) * (bottom - top) <= 100_000_000
     )
+
+
+def _tile_height(tile_width: int, native: bool) -> int:
+    """Each tile maps its pixels in one call; small tiles spend an 8K map on per-call
+    setup. NumPy's sampler keeps small tiles, whose temporaries stay in cache."""
+    if native:
+        return min(512, _NATIVE_TILE_PIXELS // tile_width)
+    return min(128, 65536 // tile_width)
+
+
+Sampler = Callable[
+    [NDArray[np.float32], NDArray[np.float32], NDArray[np.bool_]],
+    tuple[NDArray[np.uint8], NDArray[np.uint8]],
+]
+
+
+def _bilinear_sampler(
+    image: NDArray[np.uint8],
+    mask: NDArray[np.uint8],
+    *,
+    binary: bool,
+    premultiplied: bool,
+    periodic_axis: str | None,
+) -> tuple[Sampler, bool]:
+    """``_sample`` for each tile, and whether it runs natively (and takes large tiles).
+
+    The native kernel returns the same bytes; a tile it declines uses ``_sample``.
+    """
+
+    def reference(
+        mx: NDArray[np.float32], my: NDArray[np.float32], inside: NDArray[np.bool_]
+    ) -> tuple[NDArray[np.uint8], NDArray[np.uint8]]:
+        return _sample(
+            image,
+            mask,
+            mx,
+            my,
+            inside,
+            binary=binary,
+            premultiplied=premultiplied,
+            periodic_axis=periodic_axis,
+        )
+
+    from .paint_media.native import native_kernel  # noqa: PLC0415 - imports the stroke engines
+
+    kernel = native_kernel("sample_selection_bilinear")
+    if kernel is None:
+        return reference, False
+    # Copied once here when the rows are padded, rather than by every tile.
+    pixels, coverage = np.ascontiguousarray(image), np.ascontiguousarray(mask)
+    flags = (binary, premultiplied, periodic_axis in {"x", "xy"}, periodic_axis in {"y", "xy"})
+
+    def native(
+        mx: NDArray[np.float32], my: NDArray[np.float32], inside: NDArray[np.bool_]
+    ) -> tuple[NDArray[np.uint8], NDArray[np.uint8]]:
+        sampled = kernel(
+            pixels,
+            coverage,
+            np.ascontiguousarray(mx, dtype=np.float32),
+            np.ascontiguousarray(my, dtype=np.float32),
+            np.ascontiguousarray(inside, dtype=bool),
+            *flags,
+        )
+        return reference(mx, my, inside) if sampled is None else sampled
+
+    return native, True
 
 
 class InverseGeometry(Protocol):
@@ -106,6 +178,7 @@ def warp_inverse_payload(
     premultiplied: bool,
     mask_mode: str,
     canvas_size: tuple[int, int] | None = None,
+    kernel: ResampleKernel = ResampleKernel.BILINEAR,
 ) -> Raster | None:
     if not geometry.valid:
         return None
@@ -120,14 +193,30 @@ def warp_inverse_payload(
     with read_selection_pixels(payload, premultiplied=premultiplied) as (image, mask):
         if image is None or mask is None or image.shape[:2] != mask.shape or 0 in mask.shape:
             return None
+        if high_quality(kernel):
+            sampled = resample_bands(
+                image,
+                mask,
+                kernel,
+                (x, y, w, h),
+                geometry.inverse_map,
+                premultiplied=premultiplied,
+                mask_mode=mask_mode,
+                periodic_axis=periodic_axis,
+            )
+            if sampled is not None:
+                return sampled[0], sampled[1], (x, y, w, h)
         output = np.empty((h, w, 4), np.uint8)
         selection = np.empty((h, w), np.uint8)
-        tile_width = min(w, 2048)
-        tile_height = min(128, 65536 // tile_width)
         # A fully selected source can use OpenCV's native four-channel sampler.
         native = premultiplied and periodic_axis is None and max(mask.shape) < 32767
         native = native and cv2.minMaxLoc(mask)[0] == 255
         binary = mask_mode == "binary"
+        sample, fast = _bilinear_sampler(
+            image, mask, binary=binary, premultiplied=premultiplied, periodic_axis=periodic_axis
+        )
+        tile_width = min(w, 2048)
+        tile_height = _tile_height(tile_width, native or fast)
         for row in range(0, h, tile_height):
             for col in range(0, w, tile_width):
                 tw, th = min(tile_width, w - col), min(tile_height, h - row)
@@ -152,15 +241,6 @@ def warp_inverse_payload(
                     )
                     selection[region] = sampled * inside
                 else:
-                    output[region], selection[region] = _sample(
-                        image,
-                        mask,
-                        mx,
-                        my,
-                        inside,
-                        binary=binary,
-                        premultiplied=premultiplied,
-                        periodic_axis=periodic_axis,
-                    )
+                    output[region], selection[region] = sample(mx, my, inside)
                 output[region][selection[region] == 0] = 0
         return output, selection, (x, y, w, h)

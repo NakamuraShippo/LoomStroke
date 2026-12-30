@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import Any
 from urllib.parse import quote
 
-from . import editing_tools
+from . import editing_tools, job_wait_tools, layer_query_tools, one_shot_generation_tools
 from .comic_plan_inputs import STRUCTURED_PANELS_SCHEMA
 from .comic_style import COMIC_ART_GUIDANCE, COMIC_STYLE_SCHEMA
 from .inspect_image_tools import TOOL_NAME as INSPECT_IMAGE_TOOL_NAME
@@ -17,6 +17,11 @@ from .panel_image_generation import TOOLS as PANEL_IMAGE_GENERATION_TOOLS
 from .panel_tools import TOOL_BY_NAME as PANEL_TOOL_BY_NAME
 from .panel_tools import TOOLS as PANEL_TOOLS
 from .panel_tools import dispatch as dispatch_panel_tool
+from .preview_image_content import (
+    DEFAULT_MAX_DIMENSION,
+    MAX_MAX_DIMENSION,
+    MIN_MAX_DIMENSION,
+)
 from .serialization import json_text_content, png_content
 from .types import McpStructuredError, McpToolSpec, ReasonCode
 
@@ -27,7 +32,8 @@ _GENERIC_OBJECT_SCHEMA = {"type": "object", "additionalProperties": True}
 TOOLS: tuple[McpToolSpec, ...] = (
     McpToolSpec(
         "loomstroke_get_capabilities",
-        "Return LoomStroke MCP capability, guard, wgpu, and privacy status.",
+        "Return LoomStroke MCP capability, guard (including allowedRoots for file I/O), "
+        "wgpu, and privacy status.",
         _EMPTY_OBJECT_SCHEMA,
         read_only=True,
     ),
@@ -365,8 +371,15 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_get_scene_snapshot",
-        "Return the current RenderSceneSnapshot as JSON-safe data.",
-        _EMPTY_OBJECT_SCHEMA,
+        "Return the current RenderSceneSnapshot as JSON-safe data. "
+        "Pass compact=true to omit heavy AI Effect preset snapshots and verbose layer fields.",
+        {
+            "type": "object",
+            "properties": {
+                "compact": {"type": "boolean", "default": False},
+            },
+            "additionalProperties": False,
+        },
         read_only=True,
     ),
     McpToolSpec(
@@ -830,11 +843,15 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_get_ai_effect_preset_detail",
-        "Return credential-free detail for one installed AI Effect preset.",
+        "Return credential-free detail for one installed AI Effect preset, including "
+        "inferred parameterRoles and display names. Pass compact=true to omit large choice lists.",
         {
             "type": "object",
             "required": ["presetId"],
-            "properties": {"presetId": {"type": "string"}},
+            "properties": {
+                "presetId": {"type": "string"},
+                "compact": {"type": "boolean", "default": False},
+            },
             "additionalProperties": False,
         },
         read_only=True,
@@ -1208,7 +1225,8 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_get_ai_effect_layer_state",
-        "Return an AI Effect layer's parameter schema, current values, slots, and gateway summary.",
+        "Return an AI Effect layer's parameter schema (with inferred roles and display names), "
+        "current values, slots, and gateway summary. Pass compact=true to omit large choice lists.",
         {
             "type": "object",
             "required": ["layerId"],
@@ -1216,6 +1234,7 @@ TOOLS: tuple[McpToolSpec, ...] = (
                 "layerId": {"type": "string"},
                 "includeGatewayFile": {"type": "boolean", "default": False},
                 "includeWorkflow": {"type": "boolean", "default": False},
+                "compact": {"type": "boolean", "default": False},
             },
             "additionalProperties": False,
         },
@@ -1274,7 +1293,9 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_export_asset",
-        "Export a registered asset to a PNG path under allowed MCP roots.",
+        "Export a registered asset to a PNG path under allowed MCP roots "
+        "(check loomstroke_get_capabilities guards.allowedRoots / environment.roots, "
+        "or pass a relative path).",
         {
             "type": "object",
             "required": ["assetId", "outputPath"],
@@ -1306,7 +1327,9 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_wait_job",
-        "Wait for one MCP-visible job to reach a terminal status or timeout.",
+        "Wait for one MCP-visible job to reach a terminal status or timeout. "
+        "Pass includePreview=true to return completed output image previews directly "
+        "as MCP image content blocks.",
         {
             "type": "object",
             "required": ["jobId"],
@@ -1323,6 +1346,19 @@ TOOLS: tuple[McpToolSpec, ...] = (
                     "minimum": 25,
                     "maximum": 5000,
                     "default": 250,
+                },
+                "includePreview": {"type": "boolean", "default": False},
+                "maxDimension": {
+                    "type": "integer",
+                    "minimum": MIN_MAX_DIMENSION,
+                    "maximum": MAX_MAX_DIMENSION,
+                    "default": DEFAULT_MAX_DIMENSION,
+                },
+                "maxPreviewImages": {
+                    "type": "integer",
+                    "minimum": job_wait_tools.MIN_MAX_PREVIEW_IMAGES,
+                    "maximum": job_wait_tools.MAX_MAX_PREVIEW_IMAGES,
+                    "default": job_wait_tools.DEFAULT_MAX_PREVIEW_IMAGES,
                 },
             },
             "additionalProperties": False,
@@ -1342,7 +1378,9 @@ TOOLS: tuple[McpToolSpec, ...] = (
     ),
     McpToolSpec(
         "loomstroke_submit_generation",
-        "Submit an AI Effect generation through an app-provided controller boundary.",
+        "Submit an AI Effect generation through an app-provided controller boundary. "
+        "Pass waitForCompletion=true (and optionally includePreview=true) to wait "
+        "and receive preview images in one round trip.",
         {
             "type": "object",
             "required": ["layerId"],
@@ -1363,6 +1401,32 @@ TOOLS: tuple[McpToolSpec, ...] = (
                     "enum": ["self", "new_layer_above", None],
                 },
                 "applyToCanvas": {"type": "boolean", "default": True},
+                "waitForCompletion": {"type": "boolean", "default": False},
+                "timeoutMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300000,
+                    "default": 30000,
+                },
+                "pollIntervalMs": {
+                    "type": "integer",
+                    "minimum": 25,
+                    "maximum": 5000,
+                    "default": 250,
+                },
+                "includePreview": {"type": "boolean", "default": False},
+                "maxDimension": {
+                    "type": "integer",
+                    "minimum": MIN_MAX_DIMENSION,
+                    "maximum": MAX_MAX_DIMENSION,
+                    "default": DEFAULT_MAX_DIMENSION,
+                },
+                "maxPreviewImages": {
+                    "type": "integer",
+                    "minimum": job_wait_tools.MIN_MAX_PREVIEW_IMAGES,
+                    "maximum": job_wait_tools.MAX_MAX_PREVIEW_IMAGES,
+                    "default": job_wait_tools.DEFAULT_MAX_PREVIEW_IMAGES,
+                },
                 "metadata": {"type": "object"},
             },
             "additionalProperties": True,
@@ -1562,7 +1626,15 @@ def resolve_canonical_tool_name(name: str) -> str:
     return _LEGACY_NAME_BY_CANONICAL.get(name, name)
 
 
-TOOLS = (*TOOLS, *PANEL_TOOLS, *INSPECT_IMAGE_TOOLS, *PANEL_IMAGE_GENERATION_TOOLS)
+TOOLS = (
+    *TOOLS,
+    *PANEL_TOOLS,
+    *INSPECT_IMAGE_TOOLS,
+    *PANEL_IMAGE_GENERATION_TOOLS,
+    *layer_query_tools.TOOLS,
+    *job_wait_tools.TOOLS,
+    *one_shot_generation_tools.TOOLS,
+)
 
 
 def list_tools() -> dict[str, Any]:
@@ -1594,6 +1666,16 @@ async def call_tool(  # noqa: PLR0911, PLR0912, PLR0915
     if name == INSPECT_IMAGE_TOOL_NAME:
         metadata, png = service.inspect_image(dict(arguments or {}))
         return _tool_result(metadata, images=(png,))
+    if name == layer_query_tools.TOOL_NAME:
+        return _tool_result(layer_query_tools.list_layers_tool(service, dict(arguments or {})))
+    if name == job_wait_tools.TOOL_NAME:
+        payload, images = await job_wait_tools.wait_jobs(service, dict(arguments or {}))
+        return _tool_result(payload, images=images)
+    if name == one_shot_generation_tools.TOOL_NAME:
+        payload, images = await one_shot_generation_tools.generate_with_preset(
+            service, dict(arguments or {})
+        )
+        return _tool_result(payload, images=images)
     args = dict(arguments or {})
     name = resolve_canonical_tool_name(name)
     editing_tools.guard_existing_edit(service, name, args)
@@ -1648,7 +1730,7 @@ async def call_tool(  # noqa: PLR0911, PLR0912, PLR0915
     if name == "loomstroke_list_documents":
         return _tool_result({"documents": service.list_documents()})
     if name == "loomstroke_get_scene_snapshot":
-        return _tool_result(service.get_scene_snapshot())
+        return _tool_result(service.get_scene_snapshot(compact=bool(args.get("compact", False))))
     if name == "loomstroke_graphic_plan":
         return _tool_result(service.graphic_plan(args))
     if name == "loomstroke_get_edit_context":
@@ -1765,11 +1847,13 @@ async def call_tool(  # noqa: PLR0911, PLR0912, PLR0915
     if name == "loomstroke_get_job_status":
         return _tool_result(service.get_job_status(_required(args, "jobId")))
     if name == "loomstroke_wait_job":
-        return _tool_result(await service.wait_job(args))
+        payload, images = await job_wait_tools.wait_job_with_previews(service, args)
+        return _tool_result(payload, images=images)
     if name == "loomstroke_cancel_job":
         return _tool_result(await service.cancel_job(_required(args, "jobId")))
     if name == "loomstroke_submit_generation":
-        return _tool_result(await service.submit_generation(args))
+        payload, images = await job_wait_tools.submit_generation_with_options(service, args)
+        return _tool_result(payload, images=images)
     if name == "loomstroke_create_asset_overlay_preview":
         return _tool_result(await service.create_asset_overlay_preview(args))
     if name == "loomstroke_create_speech_bubble_overlay":

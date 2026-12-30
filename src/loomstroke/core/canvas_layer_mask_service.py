@@ -8,6 +8,8 @@ from typing import Any, cast
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
+from loomstroke.core.deep_color.edit_guard import refused
+
 from .events import Events
 from .mask_coverage import coverage_to_mask_image
 
@@ -29,6 +31,8 @@ class CanvasLayerMaskService:
 
     def add_layer_mask(self, layer_id: str) -> bool:
         """Add a white, fully visible mask to the specified layer."""
+        if refused(self._owner, "Add Layer Mask"):
+            return False
         layer = self._owner._find_layer_by_id_tree(layer_id)
         if layer is None or layer.layer_mask is not None:
             return False
@@ -57,6 +61,8 @@ class CanvasLayerMaskService:
 
     def remove_layer_mask(self, layer_id: str) -> bool:
         """Remove the attached mask from a layer."""
+        if refused(self._owner, "Remove Layer Mask"):
+            return False
         layer = self._owner._find_layer_by_id_tree(layer_id)
         if layer is None or layer.layer_mask is None:
             return False
@@ -88,6 +94,8 @@ class CanvasLayerMaskService:
 
     def set_mask_edit_mode(self, layer_id: str, enabled: bool) -> bool:
         """Toggle mask editing mode for a layer."""
+        if refused(self._owner, "Edit Layer Mask"):
+            return False
         layer = self._owner._find_layer_by_id_tree(layer_id)
         if layer is None:
             return False
@@ -106,6 +114,8 @@ class CanvasLayerMaskService:
 
     def selection_to_layer_mask(self, layer_id: str) -> bool:
         """Convert the current selection into a grayscale layer mask."""
+        if refused(self._owner, "Selection to Layer Mask"):
+            return False
         sel_mask = self._owner._selection_mask
         if sel_mask is None:
             return False

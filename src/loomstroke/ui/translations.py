@@ -11,6 +11,7 @@ from .channels_translations import CHANNELS_JA
 from .comic_assets_feedback_strings import COMIC_ASSETS_FEEDBACK_JA
 from .comic_frame_translations import FRAME_JA
 from .credential_migration_translations import CREDENTIAL_MIGRATION_JA
+from .deep_color_conversion_translations import DEEP_COLOR_CONVERSION_JA
 from .drawing_figure_translations import CATALOGS as DRAWING_FIGURE_CATALOGS
 from .filter_pen_translations import FILTER_PEN_JA
 from .filter_translations import (
@@ -22,6 +23,7 @@ from .filter_translations import (
     FILTER_PANEL_PLUGIN_JA,
 )
 from .icc_profile_download_translations import ICC_PROFILE_DOWNLOAD_JA
+from .mcp_remote_translations import MCP_REMOTE_CONSENT_JA, MCP_REMOTE_PAGE_JA
 from .native_cmyk_translations import NATIVE_CMYK_JA
 from .native_comfy_translations import NATIVE_COMFY_JA
 from .new_document_color_translations import NEW_DOCUMENT_COLOR_JA
@@ -303,6 +305,7 @@ _JA_FALLBACK_TRANSLATIONS: dict[str, dict[str, str]] = {
     "IccProfileDownloads": ICC_PROFILE_DOWNLOAD_JA,
     "NewDocumentColor": NEW_DOCUMENT_COLOR_JA,
     "NativeCmyk": NATIVE_CMYK_JA,
+    "DeepColorConversion": DEEP_COLOR_CONVERSION_JA,
     "PenPresets": PEN_PRESET_JA,
     "FilterPen": FILTER_PEN_JA,
     "EffectPen": FILTER_PEN_JA,
@@ -1552,6 +1555,8 @@ _JA_FALLBACK_TRANSLATIONS["MainWindow"].update(
     }
 )
 _JA_FALLBACK_TRANSLATIONS["BasicPen"].update({"Brush Manager": "ブラシマネージャー"})
+_JA_FALLBACK_TRANSLATIONS["LoomStrokeMcpPage"].update(MCP_REMOTE_PAGE_JA)
+_JA_FALLBACK_TRANSLATIONS["McpRemoteConsentDialog"] = MCP_REMOTE_CONSENT_JA
 _JA_FALLBACK_TRANSLATIONS["ClaudeInpaintPen"] = {
     "Inpaint Pen": "インペイントペン",
     "Continue surrounding contours and colors across the stroke": (
@@ -1957,6 +1962,11 @@ _JA_FALLBACK_TRANSLATIONS["DocumentModeDialog"] = {
     "Ink coverage (estimate, no output profile): {coverage}": "インキ被覆率 (出力プロファイルなしの見積もり): {coverage}",
     "TAC max {max:.1f}% / mean {mean:.1f}% / over {limit:.0f}%: {over:.2f}% of pixels": "TAC 最大 {max:.1f}% / 平均 {mean:.1f}% / {limit:.0f}% 超過: 画素の {over:.2f}%",
     "Plates on: {plates}": "表示中の版: {plates}",
+    "Convert to CMYK": "CMYKへの変換",
+    "8-bit / 16-bit Conversion": "8bit / 16bitの変換",
+    "Mode Table and Estimate (the document is not changed)": (
+        "モードの一覧と見積もり (文書は変わりません)"
+    ),
 }
 _JA_FALLBACK_TRANSLATIONS["ComicWorkflowPanel"] = {
     "Comic Workflow Panel": "コミックワークフローパネル",

@@ -29,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from loomstroke.core.deep_color.edit_guard import view_only_refused
 from loomstroke.core.document_history_sequence import DocumentHistorySequence
 from loomstroke.core.document_history_state_notifier import DocumentHistoryStateNotifier
 from loomstroke.core.page_command_completion import (
@@ -197,6 +198,8 @@ class PageCommandService:
         redo branches (active or stored) are untouched.
         """
         if _refuse_nested_page_command(self, command, "execute"):
+            return False
+        if view_only_refused(getattr(self._service, "_canvas", None), command.label_key):
             return False
         # The whole logical operation — apply (which may switch pages and
         # move history bundles), stack append, redo clear, and the

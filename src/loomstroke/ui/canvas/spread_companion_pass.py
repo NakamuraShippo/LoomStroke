@@ -172,7 +172,13 @@ class SpreadCompanionPass:
                 if self._revision is not None and self._revision != frame.revision
                 else None
             )
-            result = cache.render(frame.scene, invalidation=invalidation, view=companion_view)
+            # The facing page of a 16-bit document composites in float too (Step 5-8c).
+            extra = (
+                {"float_intermediates": True} if getattr(frame.scene, "deep_color", False) else {}
+            )
+            result = cache.render(
+                frame.scene, invalidation=invalidation, view=companion_view, **extra
+            )
         except Exception as exc:  # noqa: BLE001 - the active page must keep rendering
             logger.warning("spread companion composite failed for %s: %s", frame.page_id, exc)
             self.release()
@@ -231,6 +237,10 @@ class SpreadCompanionPass:
             logger.warning("spread companion cache unavailable: %s", exc)
             self._cache = None
             return
+        if compositor is None:
+            # The facing page is on screen too: plain rasters keep sparse tiles.
+            self._cache.compositor.texture_manager.sparse_enabled = True
+            self._cache.compositor.texture_manager.deep_textures_enabled = True
         self._page_id = page_id
         self._cache_bundle = bundle
         self._compositor = compositor

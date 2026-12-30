@@ -344,14 +344,16 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <figure class="narrow"><img src="img/opt_eraser.png" alt="eraser settings" loading="lazy"><figcaption>Tool settings (deployment)</figcaption></figure>
 
 <!-- 塗りつぶし -->
-<h4>Parameter list (6 items in total)</h4><p>Shortcut:<kbd>E</kbd> / <kbd>Shift+E</kbd>　Preset: Soft Erase, Edge Adjustment</p>
+<h4>Parameter list (8 items in total)</h4><p>Shortcut:<kbd>E</kbd> / <kbd>Shift+E</kbd>　Preset: Soft Erase, Edge Adjustment</p>
 <div class="table-wrap"><table class="params">
 <tr><th>classification</th><th> Item</th><th> Range/choices</th><th> Initial value</th><th> Description</th></tr>
 <tr><td>basic</td><td> size</td><td> 1〜200</td><td> 20</td><td> Brush diameter (px).<kbd>[</kbd> / <kbd>]</kbd> You can change it in 2px increments (the eraser is not proportional or accelerated).</td></tr>
-<tr><td>basic</td><td> strength</td><td> 0〜1</td><td> 1</td><td> The strength to erase. A setting of 1 turns it off completely, and a setting of 1 turns it off completely, while a setting of 1 turns it off completely, and a setting of 1 just makes it thinner.</td></tr>
+<tr><td>basic</td><td> strength</td><td> 0〜1</td><td> 1</td><td> The most one stroke can erase. 1 erases completely; 0.5 erases up to half in one stroke. Lift the pen and rub again to erase more.</td></tr>
+<tr><td>basic</td><td> flow</td><td> 0.01〜1</td><td> 1</td><td> How much each stamp erases. When low, rubbing within the same stroke erases gradually, up to the strength.</td></tr>
 <tr><td>basic</td><td> hardness</td><td> 0〜1</td><td> 0.5</td><td> The sharpness of the edges. 0 means vague, 1 means clear.</td></tr>
 <tr><td>line quality</td><td> interval</td><td> 0.01〜1</td><td> 0.1</td><td> Spacing between eraser marks (as a percentage of the diameter). The smaller the smoother.</td></tr>
 <tr><td>line quality</td><td> antialiasing</td><td> on/off</td><td> on</td><td> Smooth out the erased edges.</td></tr>
+<tr><td>tool settings (panel)</td><td> brush tip</td><td> round / the pen's brush list</td><td> round</td><td> The shape of the eraser. Choose from the pen's brush list (including imported ABR); the eraser remembers its own choice.</td></tr>
 <tr><td>vector erase</td><td> Vector elimination method</td><td> Touched area/Entire line/Up to intersection</td><td> touched part</td><td> Range when erasing vector layers. Touched area = only the rubbed area, entire line = the entire touched line, up to the intersection = the section separated by the intersection with another line.</td></tr>
 </table></div>
 
@@ -478,7 +480,7 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <figure class="narrow"><img src="img/opt_select_rect.png" alt="selection settings" loading="lazy"><figcaption>Tool settings (deployment)</figcaption></figure>
 
 <!-- 移動 -->
-<h4>Parameter list (11 items in total)</h4>
+<h4>Parameter list (14 items in total)</h4>
 <div class="table-wrap"><table class="params">
 <tr><th>classification</th><th> Item</th><th> Range/choices</th><th> Initial value</th><th> Description</th></tr>
 <tr><td>basic</td><td> mode</td><td> Rectangle / Vector / Ellipse / Lasso / Polygon</td><td> rectangle</td><td> form of choice. Rectangle/Ellipse = Square or circle by dragging, Lasso = Shape traced by dragging, Polygon = Shape with vertices placed by clicking, Vector = Select a vector object by range.</td></tr>
@@ -492,12 +494,32 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <tr><td>deformation</td><td> Magnification factor X</td><td> 0.01〜100</td><td> 1</td><td> Horizontal magnification during transformation.</td></tr>
 <tr><td>deformation</td><td> Magnification rate Y</td><td> 0.01〜100</td><td> 1</td><td> Vertical magnification during transformation.</td></tr>
 <tr><td>deformation</td><td> rotation</td><td>-180〜180</td><td> 0</td><td> Rotation angle during deformation.</td></tr>
+<tr><td>Mesh warp</td><td>Divisions</td><td>1〜10</td><td>2</td><td>Number of grid divisions horizontally and vertically. Changing it while transforming keeps the current shape.</td></tr>
+<tr><td>Liquify brush</td><td>Size</td><td>1〜512 px</td><td>80</td><td>Radius the brush affects.</td></tr>
+<tr><td>Liquify brush</td><td>Strength</td><td>1〜100</td><td>50</td><td>How strongly a single stroke deforms.</td></tr>
 </table></div>
 <h4>operation button</h4><table>
 <tr><td>clipboard</td><td> Copy (copy selection), Cut (cut selection), Paste (paste)</td></tr>
 <tr><td>mask operation</td><td> Invert (invert the selected range), Expand (widen by the mask radius), Reduce (narrow by the mask radius), Blur (blur by the mask radius), Convert (convert the selected range to a mask, etc.)</td></tr>
-<tr><td>deformation</td><td> Move (move the contents of the selection range), Scale (enlarge/reduce), Rotate (rotate), Flip horizontally (flip horizontally), Flip vertically (flip vertically), Reset (undo the transformation), Apply (confirm the transformation), Cancel (cancel the transformation)</td></tr>
+<tr><td>deformation</td><td>Move (move the contents of the selection), Scale (enlarge/reduce), Rotate (rotate), Free transform / Distort / Skew / Perspective (drag the corners and edges), Mesh warp (drag the grid points), Liquify brush (Push / Bloat / Pucker / Twirl right or left / Push left), Flip horizontally, Flip vertically, Reset, Apply, Cancel</td></tr>
 </table>
+<p>Make a selection on an RGB raster, choose a transform button, then drag the handles. In Mesh warp, the default of 2 divisions gives a 3×3 grid of points that you can move individually. Divisions can be set from 1 to 10, and changing it while editing keeps the current shape. On large images the preview may take a moment to update after you move the grid. Apply commits the pixels and the selection together, and a single Undo reverts it.</p>
+<h4>Ribbon warp</h4>
+<p>To bend a border ornament or a lock of hair, select the artwork on an RGB raster layer and press “Ribbon warp”. Drag the two ends of the band to set its length and position, and adjust the bend with the two inner handles. The center handle moves the whole band. The band keeps its width, and the percentage shown at the ends tells how much the pattern is stretched or compressed. The initial center line runs along the long side of the selection. Press “Rotate ribbon axis 90°” to bend again from a straight line along the other axis.</p>
+<p>When the band folds back or overlaps itself, the handles and the affected section turn red. Where the band crosses itself and its inner parts overlap, the pattern nearer the end point is shown. You can still commit while it is red with “Apply” or <kbd>Enter</kbd>, and clicking outside the handles also commits. To also leave the artwork in its original place, hold <kbd>Alt</kbd> while operating the handles. Press <kbd>Esc</kbd> to cancel.</p>
+<h4>Wrap band into ring / Unwrap ring into band</h4>
+<p>Select a band-shaped pattern and press “Wrap band into ring” to make a full ring. Adjust the center of the circle and its inner and outer radii, and move the seam with the start-angle handle. Moving the end-angle handle makes a sector. “Unwrap ring into band” extracts a band by matching the center, radii and angles to a ring in the selected artwork. These transforms and Ribbon warp are available when the layer sits at integer coordinates and the layer itself has no rotation and is at its original scale.</p>
+<h4>Cage transform</h4>
+<p>On an RGB raster layer at integer coordinates with no rotation or scaling of its own, select an area and press “Cage transform”. Change the shape by moving the vertices of the rectangle that surrounds the selection. Drag the midpoint of an edge to add a vertex, and use the center handle to move the whole cage. You can have up to 32 vertices in total.</p>
+<p>Making the cage concave can read from outside the original rectangle or turn the pattern over. Parts that read from outside the original rectangle become transparent and drop out of the selection. Edges near those parts, or near strongly shrunk parts, turn red. You can apply even with the warning. If the edges of the cage itself cross or collapse, fix the shape before applying.</p>
+<h4>Depth wrap / Depth surface paint</h4>
+<p>Prepare a depth map on a separate layer, with white nearest and black and transparency at height 0 (for example the Depth guide of the posing mannequin or an AI depth map). Select that layer and press “Set as height source”, or right-click it in the Layers panel and choose “Depth surface &gt; Set as height source”. Select an area on an RGB raster layer that holds the pattern, logo or design you want to apply and press “Depth wrap”: the picture sticks to the curved surface of the depth map or follows the perspective of walls and floors. Keep the source and the target on the same page, at integer coordinates, with no rotation and at their original scale.</p>
+<p>Drag inside the frame or the center handle to slide the picture over the depth surface. The corners scale it, the diamond handles on the right and bottom scale one axis, and the top handle rotates it. “3D strength” (0〜500, default 100) sets how far it wraps around curves, “Perspective” (0〜100%, default 60) how much it shrinks with depth, “Don't paste at height 0” (default ON) cuts it automatically outside the silhouette, and “Repeat paste” (default OFF) tiles the pattern.</p>
+<p>While editing, <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes one preview adjustment and <kbd>Ctrl</kbd> + <kbd>Y</kbd> redoes it. “Apply” records the picture and the selection as a single entry in the document history.</p>
+<p>To paint directly on the depth map, right-click the depth map layer and choose “Depth surface &gt; Create depth paint layer” (or “Link to depth surface” for an existing layer). When you use the normal pen, stamp brush, watercolor or oil paint on a linked layer, strokes automatically go behind nearer objects (hands, paper, hair and so on) based on the depth where you put the pen down, without spilling over sharp steps such as the background. Strokes also change size with depth and flatten into ellipses along the slope of the surface. Depth wrap likewise hides the pattern automatically behind objects nearer than where you placed it.</p>
+<h4>Liquify brush / Transforming a whole layer</h4>
+<p>For the liquify brush, make a selection on an RGB raster, then choose a mode from “Liquify brush” in the property bar. Set Size and Strength and drag on the canvas. Bloat, Pucker and Twirl also work with a click. Reset returns to the state before the transform, and Apply combines all strokes into a single Undo. It cannot be used on vector layers or Native CMYK.</p>
+<p>To transform a whole layer, clear the selection, select an RGB raster layer and choose a mode from “Transform layer” in the property bar. Adjust with the handles or the brush and press “Apply” to commit. No selection is created, and the pixel change can be reverted with a single Undo. The area transformed is the part of the layer shown within the canvas. Large layers may take a moment to prepare the preview or the apply. While the apply is being prepared, press <kbd>Esc</kbd> to cancel.</p>
 
 <h3 id="tool-move">move <span class="tag">V</span></h3>
 <figure><img src="img/use_move.png" alt="move" loading="lazy"><figcaption>Dragging the "Drawing" layer (wavy lines and stars) with the move tool (deformation handles displayed)<span class="legend"><span class="num">1</span> Selected tool　<span class="num">2</span> property bar　<span class="num">3</span> Contextual toolbar　<span class="num">4</span> moved layer</span></figcaption></figure>

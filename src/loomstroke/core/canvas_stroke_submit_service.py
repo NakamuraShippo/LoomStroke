@@ -51,8 +51,10 @@ class CanvasStrokeSubmitService:
             owner._stroke_painting_active = True
         is_mask_paint = layer is not None and layer.mask_edit_mode and layer.layer_mask is not None
         owner._mask_edit_flag = is_mask_paint
-        with owner._mask_edit_swap(layer):
+        with owner._mask_edit_swap(layer) as edit:
             dirty = owner._apply_paint(cmd)
+            if edit is not None:
+                edit.painted(dirty)
         owner._mask_edit_flag = False
         if dirty is None:
             return False
@@ -73,8 +75,10 @@ class CanvasStrokeSubmitService:
             owner._stroke_painting_active = True
         is_mask_paint = layer is not None and layer.mask_edit_mode and layer.layer_mask is not None
         owner._mask_edit_flag = is_mask_paint
-        with owner._mask_edit_swap(layer):
+        with owner._mask_edit_swap(layer) as edit:
             dirty = owner._apply_stamp_brush(cmd)
+            if edit is not None:
+                edit.painted(dirty)
         owner._mask_edit_flag = False
         if dirty is None:
             return False
@@ -96,8 +100,10 @@ class CanvasStrokeSubmitService:
         )
         is_mask_paint = layer is not None and layer.mask_edit_mode and layer.layer_mask is not None
         owner._mask_edit_flag = is_mask_paint
-        with owner._mask_edit_swap(layer):
+        with owner._mask_edit_swap(layer) as edit:
             dirty = owner._apply_erase(cmd)
+            if edit is not None:
+                edit.painted(dirty)
         owner._mask_edit_flag = False
         if dirty is None:
             return False

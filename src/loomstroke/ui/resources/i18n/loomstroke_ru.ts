@@ -1461,6 +1461,10 @@
 </context>
     <context>
         <name>BasicFillBucket</name>
+    <message>
+        <source>Anti-alias</source>
+        <translation>Сглаживание</translation>
+    </message>
         <message>
             <source>Fill Mode</source>
             <translation>Режим заполнения</translation>
@@ -1575,6 +1579,18 @@
 </context>
     <context>
         <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>Поток</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>Округлый</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>Носик кисти</translation>
+    </message>
         <message>
             <source>Stays clean</source>
             <translation>Остаётся чистым</translation>
@@ -3410,6 +3426,26 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Flip V</source>
         <translation>Отразить по вертикали</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>Интерполяция</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>Отображение каркаса</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>Без перегибов</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>Среднее значение</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>Отображение без перегибов не может принять форму этого каркаса. Ослабьте деформацию каркаса или выберите для отображения каркаса «Среднее значение».</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -7326,6 +7362,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>Бит на канал:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16-битные документы пока нельзя преобразовать в CMYK.</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>Преобразовать все страницы в редактируемый режим CMYK с использованием профиля ICC CMYK.</translation>
     </message>
@@ -7434,6 +7478,82 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 бит</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 бит</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>Эта операция пока недоступна в 16-битных документах.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32-битное изображение можно только просматривать и экспортировать. Редактировать его нельзя.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32-битное изображение нельзя сохранить как проект LoomStroke. Вместо этого экспортируйте его.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32-битные изображения (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Экспозиция</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>Сбросить на 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>Меняет только яркость показа изображения, в ступенях. Само изображение не меняется.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>Экспозицию нельзя изменить, так как вывод через GPU не используется.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32-битные значения (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32-битные значения (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32-битные значения (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>Как на экране, 16 бит (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>Как на экране, 8 бит (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>Сохраняет все значения, включая превышающие 1.0. Экспозиция не применяется.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>Сохраняет значения выше 1.0 с меньшей точностью и без прозрачности. Экспозиция не применяется.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>Записывает изображение так, как оно выглядит сейчас, с экспозицией {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>Изображение OpenEXR (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Изображение Radiance HDR (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -11741,6 +11861,18 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>Преобразование в CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>Преобразование 8 / 16 бит</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>Таблица режимов и оценка (документ не меняется)</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>Биты</translation>
     </message>
@@ -15184,6 +15316,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>Пропустить дополнительные подтверждения</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>Доступ</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>Добавить удалённое подключение</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Обзор…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>ID клиента</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Клиент зарегистрирован</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Секрет клиента</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Подключённые клиенты</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>URL коннектора</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Правка</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>Включить удалённый доступ (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Введите эти данные в настройки OAuth клиента. Секрет показывается только сейчас; LoomStroke хранит лишь его хеш.</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>Внешние сервисы</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Последнее использование</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>Разрешить клиентам регистрироваться самостоятельно</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Локальный порт</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>Локальный порт на 127.0.0.1, на который перенаправляет туннель.</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Имя в списке клиентов:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>Нужно, если у клиента нет полей для ID клиента и секрета. Для каждого подключения всё равно нужны код сопряжения и ваше одобрение.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>Вызовов пока нет.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Ещё не одобрен</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Недоступно</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>Не запущено</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Код сопряжения: {code}
+Введите его на странице подключения в течение {minutes}:{seconds}. Код действует один раз.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>Публичный URL</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Зарегистрировать клиента</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>Зарегистрировать клиента…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Удалённый доступ (для опытных)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>В зависимости от туннеля (например, Tailscale Funnel) удалённый доступ может быть доступен из интернета. Отключайте его и останавливайте туннель, когда не пользуетесь.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Журнал удалённых вызовов</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Удалённые корневые папки</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Удалить клиента</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>Удалить {name}? Подключение завершится сейчас, и его придётся подключить заново с новым кодом сопряжения.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Выполняется</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Выбрать удалённую корневую папку</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>Папки через точку с запятой, которые удалённые клиенты могут читать и записывать. Пусто — доступа к файлам нет. Отдельно от локальных корневых папок.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>Показать журнал вызовов</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Статус</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Остановлено: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>HTTPS-адрес, который публикует туннель. Удалённые клиенты подключаются к этому адресу с добавлением /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>Срок действия кода сопряжения истёк.</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Вид</translation>
+    </message>
 </context>
 <context>
     <name>MainWindowAIPresetMenuCoordinator</name>
@@ -16090,6 +16408,10 @@ Operation: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>Бит на канал:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>Преобразовать документ в CMYK</translation>
@@ -21927,6 +22249,94 @@ Do you want to save them?</source>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>Преобразование в CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>Преобразование 8 / 16 бит</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>Таблица режимов и оценка (документ не меняется)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>Бит на канал:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Преобразовать все страницы между 8 и 16 битами на канал.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>Преобразовать документ в 16 бит</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>Преобразовать документ в 8 бит</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>Документы CMYK нельзя преобразовать в 16 бит.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>Не удалось преобразовать документ.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>Подготовка преобразования...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>Эти слои пока не могут быть 16-битными:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>и ещё {count}</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>Преобразовано в 16 бит. Отмена возвращает 8 бит.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>Преобразовано в 8 бит. Отмена возвращает 16 бит.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>Это слой CMYK.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>У него есть маска слоя.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>У него есть фильтр или эффект.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>16-битными могут быть только растровые слои и группы.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>Он перемещён или трансформирован.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>Он не совпадает по размеру со страницей.</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16-битные документы пока нельзя преобразовать в CMYK.</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>Для вывода CMYK с глубиной 16 бит требуется профиль ICC документа.</translation>
     </message>
@@ -24571,6 +24981,10 @@ Select a file to recover.</source>
     <message>
         <source>Cache entries per layer</source>
         <translation>Кэш записей на слой</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>Отображение каркаса</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27905,6 +28319,10 @@ Select a file to recover.</source>
         <translation>Линии фокуса</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>Без перегибов</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>Папка:</translation>
     </message>
@@ -29843,6 +30261,10 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
     <message>
         <source>Maximum expansion</source>
         <translation>Максимальное расширение</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>Среднее значение</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31961,6 +32383,82 @@ Type: {type}</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 бит</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 бит</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>Эта операция пока недоступна в 16-битных документах.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32-битное изображение можно только просматривать и экспортировать. Редактировать его нельзя.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32-битное изображение нельзя сохранить как проект LoomStroke. Вместо этого экспортируйте его.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32-битные изображения (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Экспозиция</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>Сбросить на 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>Меняет только яркость показа изображения, в ступенях. Само изображение не меняется.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>Экспозицию нельзя изменить, так как вывод через GPU не используется.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32-битные значения (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32-битные значения (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32-битные значения (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>Как на экране, 16 бит (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>Как на экране, 8 бит (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>Сохраняет все значения, включая превышающие 1.0. Экспозиция не применяется.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>Сохраняет значения выше 1.0 с меньшей точностью и без прозрачности. Экспозиция не применяется.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>Записывает изображение так, как оно выглядит сейчас, с экспозицией {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>Изображение OpenEXR (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Изображение Radiance HDR (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35099,6 +35597,10 @@ Do you want to save them?</source>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>Мазок фильтра не удалось применить. Предыдущие зафиксированные пиксели сохранены.</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>Отображение без перегибов не может принять форму этого каркаса. Ослабьте деформацию каркаса или выберите для отображения каркаса «Среднее значение».</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38348,6 +38850,190 @@ Click to show as panel</source>
         <source>Replace Smart Object Contents</source>
         <translation>Заменить содержимое смарт-объекта</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>Удалённый клиент ввёл код сопряжения и запрашивает подключение к LoomStroke.
+
+Клиент: {name}
+Возврат на: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Доступ</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>Добавить удалённое подключение</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Разрешить</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>Разрешить удалённое подключение MCP?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>Разрешить клиенту:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>ID клиента</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Клиент зарегистрирован</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Секрет клиента</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Подключённые клиенты</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>URL коннектора</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>Отклонить</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>Редактировать открытый документ</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>Включить удалённый доступ (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Введите эти данные в настройки OAuth клиента. Секрет показывается только сейчас; LoomStroke хранит лишь его хеш.</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Последнее использование</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>Разрешить клиентам регистрироваться самостоятельно</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Локальный порт</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>Локальный порт на 127.0.0.1, на который перенаправляет туннель.</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Имя в списке клиентов:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>Нужно, если у клиента нет полей для ID клиента и секрета. Для каждого подключения всё равно нужны код сопряжения и ваше одобрение.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>Вызовов пока нет.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Ещё не одобрен</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Недоступно</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Код сопряжения: {code}
+Введите его на странице подключения в течение {minutes}:{seconds}. Код действует один раз.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>Публичный URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Зарегистрировать клиента</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>Зарегистрировать клиента…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Удалённый доступ (для опытных)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>В зависимости от туннеля (например, Tailscale Funnel) удалённый доступ может быть доступен из интернета. Отключайте его и останавливайте туннель, когда не пользуетесь.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Журнал удалённых вызовов</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>Удалённые вызовы используют удалённые корневые папки и всегда спрашивают перед использованием внешних сервисов. Клиента можно удалить позже в настройках.</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Удалённые корневые папки</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Удалить клиента</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>Удалить {name}? Подключение завершится сейчас, и его придётся подключить заново с новым кодом сопряжения.</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Выбрать удалённую корневую папку</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>Папки через точку с запятой, которые удалённые клиенты могут читать и записывать. Пусто — доступа к файлам нет. Отдельно от локальных корневых папок.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>Показать журнал вызовов</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Остановлено: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>HTTPS-адрес, который публикует туннель. Удалённые клиенты подключаются к этому адресу с добавлением /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>Срок действия кода сопряжения истёк.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>Этот клиент зарегистрировался сам через интернет. Разрешайте, только если вы сами только что начали это подключение.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>Использовать внешние сервисы (ComfyUI, LLM) и менять их подключения</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>Просматривать документы, слои и настройки</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40573,6 +41259,261 @@ Click to show as panel</source>
     <message>
         <source>Remove</source>
         <translation>Удалить</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>Удалённый клиент ввёл код сопряжения и запрашивает подключение к LoomStroke.
+
+Клиент: {name}
+Возврат на: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Разрешить</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>Разрешить удалённое подключение MCP?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>Разрешить клиенту:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>Отклонить</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>Редактировать открытый документ</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>Удалённые вызовы используют удалённые корневые папки и всегда спрашивают перед использованием внешних сервисов. Клиента можно удалить позже в настройках.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>Этот клиент зарегистрировался сам через интернет. Разрешайте, только если вы сами только что начали это подключение.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>Использовать внешние сервисы (ComfyUI, LLM) и менять их подключения</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>Просматривать документы, слои и настройки</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>Доступ</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Подключённые клиенты</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>URL коннектора</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Последнее использование</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Локальный порт</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Имя в списке клиентов:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>Вызовов пока нет.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Ещё не одобрен</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Недоступно</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>Не запущено</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Код сопряжения: {code}
+Введите его на странице подключения в течение {minutes}:{seconds}. Код действует один раз.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>Публичный URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Зарегистрировать клиента</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Удалённый доступ (для опытных)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Журнал удалённых вызовов</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Удалённые корневые папки</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Удалить клиента</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>Удалить {name}? Подключение завершится сейчас, и его придётся подключить заново с новым кодом сопряжения.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Выполняется</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Выбрать удалённую корневую папку</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Статус</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Остановлено: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>Срок действия кода сопряжения истёк.</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>ID клиента</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Клиент зарегистрирован</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Секрет клиента</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Введите эти данные в настройки OAuth клиента. Секрет показывается только сейчас; LoomStroke хранит лишь его хеш.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Преобразовать все страницы между 8 и 16 битами на канал.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>Преобразовать документ в 16 бит</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>Преобразовать документ в 8 бит</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>Документы CMYK нельзя преобразовать в 16 бит.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>Не удалось преобразовать документ.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>Подготовка преобразования...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>Эти слои пока не могут быть 16-битными:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>и ещё {count}</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>Преобразовано в 16 бит. Отмена возвращает 8 бит.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>Преобразовано в 8 бит. Отмена возвращает 16 бит.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>Это слой CMYK.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>У него есть маска слоя.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>У него есть фильтр или эффект.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>16-битными могут быть только растровые слои и группы.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>Он перемещён или трансформирован.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>Он не совпадает по размеру со страницей.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Преобразовать все страницы между 8 и 16 битами на канал.</translation>
     </message>
 </context>
 </TS>

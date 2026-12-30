@@ -61,11 +61,6 @@ rendercanvas 2.6.3 (dependency of wgpu-py)
    License: BSD-2-Clause
    https://github.com/CabbageDevelopment/qasync/blob/master/LICENSE
 
-8. Numba
-   Copyright (c) 2012, Anaconda, Inc.
-   License: BSD-2-Clause
-   https://github.com/numba/numba/blob/main/LICENSE
-
 9. jsonschema
    Copyright (c) 2013 Julian Berman
    License: MIT
@@ -90,11 +85,6 @@ rendercanvas 2.6.3 (dependency of wgpu-py)
     Copyright (c) 2012-2025 Mikhail Korobov and contributors
     License: MIT
     https://github.com/psd-tools/psd-tools/blob/main/LICENSE
-
-14. llvmlite (transitive dependency of Numba)
-    Copyright (c) 2014, Anaconda, Inc.
-    License: BSD-2-Clause
-    https://github.com/numba/llvmlite/blob/main/LICENSE
 
 15. Bundled CMYK ICC profiles (unmodified third-party data)
     basICColor printing profiles: Copyright (c) 2007-2010, basICColor GmbH.
@@ -131,34 +121,35 @@ rendercanvas 2.6.3 (dependency of wgpu-py)
     https://github.com/pikepdf/pikepdf/blob/main/LICENSE.txt
     Its installed wheel includes its license and third-party notices.
 
-18. Rayon 1.12.0 (parallel pixel kernels of the paint extension)
+18. Rayon 1.12.0 (parallel pixel kernels of the paint and engine extensions)
     Copyright (c) 2010 The Rust Project Developers
     License: MIT OR Apache-2.0
     https://github.com/rayon-rs/rayon
     Full license text: LICENSES/Apache-2.0.txt
-    Statically linked into the native paint extension together with its
-    dependencies, each under MIT OR Apache-2.0:
+    Statically linked into the native paint extension and the native engine
+    extension together with its dependencies, each under MIT OR Apache-2.0:
     rayon-core 1.13.0 - Copyright (c) 2010 The Rust Project Developers
     crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23 -
     Copyright (c) 2019 The Crossbeam Project Developers
     either 1.19.0 - Copyright (c) 2015 (as stated in its license file)
 
-19. Rust standard library (runtime of the native paint extension)
+19. Rust standard library (runtime of the native paint and engine extensions)
     Copyright (c) The Rust Project contributors.
     License: MIT OR Apache-2.0
     https://www.rust-lang.org/policies/licenses
     Full license text: LICENSES/Apache-2.0.txt
-    The paint extension is compiled with Rust 1.100.0 and statically links
-    the Rust standard library. Notices for the components it incorporates:
+    The paint extension and the engine extension are compiled with Rust
+    1.100.1 and statically link the Rust standard library. Notices for the components it incorporates:
     https://doc.rust-lang.org/stable/copyright.html
 
-20. PyO3 0.27.2 (Python bindings of the native paint extension)
+20. PyO3 0.27.2 (Python bindings of the native paint and engine extensions)
     Copyright (c) 2023-present PyO3 Project and Contributors.
     License: MIT OR Apache-2.0
     https://github.com/PyO3/pyo3
     Full license text: LICENSES/Apache-2.0.txt
-    Statically linked into the native paint extension together with
-    pyo3-ffi 0.27.2 (same copyright and license).
+    Statically linked into the native paint extension and the native
+    engine extension together with pyo3-ffi 0.27.2 (same copyright and
+    license).
 
 21. rust-numpy 0.27.1 (NumPy array access of the native paint extension)
     Copyright (c) 2017, Toshiki Teramura
@@ -168,6 +159,8 @@ rendercanvas 2.6.3 (dependency of wgpu-py)
     Statically linked into the native paint extension.
 
 22. Other Rust crates statically linked into the native paint extension
+    (libc, once_cell, unindent and memoffset also into the native engine
+    extension)
     ndarray 0.17.2
        Copyright (c) 2015 - 2021 Ulrik Sverdrup "bluss", Jim Turner,
        and ndarray developers
@@ -212,6 +205,69 @@ rendercanvas 2.6.3 (dependency of wgpu-py)
     The list covers the crates compiled into the Windows extension, as
     reported by `cargo tree -e normal,no-proc-macro` for Cargo.lock.
 
-23. lxml (dependency of pikepdf)
+23. Readers and writers of 32-bit image files statically linked into the
+    native engine extension (OpenEXR, TIFF and PNG)
+    exr 1.74.3
+       Copyright (c) Contributors to the OpenEXR Project.
+       Copyright (c) Contributors to the exrs Project.
+       License: BSD-3-Clause
+       https://github.com/johannesvollmer/exrs
+       Full license text: LICENSES/BSD-3-Clause-exr.txt
+    lebe 0.5.3
+       Copyright (c) 2022 Contributors to the lebe Project.
+       License: BSD-3-Clause
+       https://github.com/johannesvollmer/lebe
+       Full license text: LICENSES/BSD-3-Clause-lebe.txt
+    tiff 0.11.3
+       Copyright (c) 2018 PistonDevelopers
+       License: MIT
+       https://github.com/image-rs/image-tiff
+       Full license text: LICENSES/MIT-tiff.txt
+    simd-adler32 0.3.10
+       Copyright (c) 2021 Marvin Countryman
+       License: MIT
+       https://github.com/mcountryman/simd-adler32
+       Full license text: LICENSES/MIT-simd-adler32.txt
+    The crates below are used under Apache-2.0, one of the licenses each
+    of them offers. Full license text: LICENSES/Apache-2.0.txt
+    adler2 2.0.1 - Copyright (C) Jonas Schievink
+       https://github.com/oyvindln/adler2
+    bit_field 0.10.4 - Copyright (c) 2016 Philipp Oppermann
+       https://github.com/phil-opp/rust-bit-field
+    bitflags 2.13.2 - Copyright (c) 2014 The Rust Project Developers
+       https://github.com/bitflags/bitflags
+    cfg-if 1.0.5 - Copyright (c) 2014 Alex Crichton
+       https://github.com/rust-lang/cfg-if
+    crc32fast 1.5.6
+       Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
+       https://github.com/srijs/rust-crc32fast
+    fdeflate 0.3.7 - its license files name no copyright holder
+       https://github.com/image-rs/fdeflate
+    flate2 1.1.11 - Copyright (c) 2014-2026 Alex Crichton
+       https://github.com/rust-lang/flate2-rs
+    half 2.7.1 - its license files name no copyright holder
+       https://github.com/VoidStarKat/half-rs
+    miniz_oxide 0.8.9 and 0.9.1
+       Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+       Copyright (c) 2017 Frommi, Copyright (c) 2017-2024 oyvindln
+       https://github.com/Frommi/miniz_oxide
+    multiversion 0.8.1 - Copyright 2019 Caleb Zulawski
+       https://github.com/calebzulawski/multiversion
+    png 0.18.1 - Copyright (c) 2015 nwin
+       https://github.com/image-rs/image-png
+    target-features 0.1.6 - Copyright 2022 Caleb Zulawski
+       https://github.com/calebzulawski/target-features
+    quick-error 2.0.1 - Copyright (c) 2015 The quick-error Developers
+       https://github.com/tailhook/quick-error
+    smallvec 1.16.7 - Copyright (c) 2018 The Servo Project Developers
+       https://github.com/smallvec/smallvec
+    weezl 0.1.12 - Copyright (c) HeroicKatora 2020
+       https://github.com/image-rs/weezl
+    zerocopy 0.8.66 - Copyright 2019, 2023 The Fuchsia Authors
+       https://github.com/google/zerocopy
+    zune-inflate 0.2.56 - Copyright (c) zune-image developers
+       https://github.com/etemesi254/zune-image
+
+24. lxml (dependency of pikepdf)
     License: BSD-3-Clause
     https://github.com/lxml/lxml/blob/master/LICENSES.txt

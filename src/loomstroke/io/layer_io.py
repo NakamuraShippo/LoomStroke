@@ -29,10 +29,13 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
 
+from loomstroke.core.deep_color.pixels import DeepColorPixels
 from loomstroke.core.native_cmyk.pixels import NativeCmykPixels
 
 from . import lstroke_paths
 from .bounded_zip import BoundedZipFile, read_zip_member, read_zip_prefix, validate_zip_entry
+from .deep_color_archive_codec import FORMAT_VERSION as DEEP_COLOR_FORMAT_VERSION
+from .deep_color_archive_codec import DeepColorArchiveCodec
 from .file_io import ColorProfile, FileFormat, FileIO, ImageMetadata
 from .lstroke_archive_policy import (
     DEFAULT_MAX_COMPRESSION_RATIO,
@@ -160,6 +163,8 @@ class LayerSnapshot:
     display_mode_3d: str = "solid"
     gen_3d: dict[str, Any] | None = None
     native_cmyk: NativeCmykPixels | None = None
+    # 16-bit pixels (format_version 2.1.0); `image` is then their 8-bit display copy.
+    deep_color: DeepColorPixels | None = None
 
     # Canonical filter names share legacy dataclass storage and constructor kwargs.
 
@@ -322,6 +327,7 @@ class LayerIO:
 
             manifest = self._create_manifest_for_pages(normalized_pages, metadata)
             NativeCmykArchiveCodec.write(temp_dir, normalized_pages, manifest)
+            DeepColorArchiveCodec.write(temp_dir, normalized_pages, manifest)
             metadata.format_version = manifest["format_version"]
             manifest_bytes = json.dumps(manifest, indent=2).encode("utf-8")
             if len(manifest_bytes) > MAX_MANIFEST_BYTES:
@@ -336,7 +342,7 @@ class LayerIO:
             )
 
             # Write to a temporary file first, then atomically replace
-            tmp_target = target.with_suffix(".lstroke.tmp")
+            tmp_target = self._claim_temporary_archive(target)
             try:
                 with zipfile.ZipFile(tmp_target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                     archive.writestr(
@@ -380,6 +386,21 @@ class LayerIO:
             return False
         finally:
             self._cleanup_temp_dir(temp_dir)
+
+    @staticmethod
+    def _claim_temporary_archive(target: Path) -> Path:
+        """Reserve a temporary sibling without reusing a file another writer left."""
+        candidates = (
+            target.with_suffix(".lstroke.tmp"),
+            target.with_name(f"{target.name}.{os.getpid()}-{uuid4().hex}.tmp"),
+        )
+        for candidate in candidates:
+            try:
+                os.close(os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            except FileExistsError:
+                continue
+            return candidate
+        raise FileExistsError(f"No free temporary save path next to {target}")
 
     def load_document(
         self,
@@ -435,6 +456,7 @@ class LayerIO:
                 metadata.missing_mask_count = missing_mask_count(self, archive, manifest)
                 pages = self._pages_from_manifest(manifest, archive, metadata, strict=strict)
                 NativeCmykArchiveCodec.attach(self, archive, manifest, pages)
+                DeepColorArchiveCodec.attach(self, archive, manifest, pages)
                 thumbnails = self._read_page_thumbnails(archive, pages)
         finally:
             self._document_decode_bytes = 0
@@ -455,6 +477,7 @@ class LayerIO:
                     manifest, archive, metadata, strict=True
                 ):
                     NativeCmykArchiveCodec.attach(self, archive, manifest, [page])
+                    DeepColorArchiveCodec.attach(self, archive, manifest, [page])
                     del page
                     self._document_decode_bytes = 0
         finally:
@@ -1131,6 +1154,7 @@ class LayerIO:
                             entry, idx, archive, seen=set(seen) - {normalized}, strict=strict
                         )
                         NativeCmykArchiveCodec.attach(self, archive, manifest, [page])
+                        DeepColorArchiveCodec.attach(self, archive, manifest, [page])
                         return page
                     return None
                 if page_id == "p_0001" and isinstance(manifest.get("layers"), list):
@@ -1403,7 +1427,12 @@ class LayerIO:
     _MAX_LAYER_IMAGE_PIXELS = 67_108_864  # 8192 x 8192
     _MAX_LAYER_IMAGE_BYTES = 256 * 1024 * 1024
     _MAX_3D_SCENE_BYTES = 256 * 1024 * 1024
-    _MAX_DOCUMENT_DECODE_BYTES = 1024 * 1024 * 1024
+    # One 8K layer (7680 x 4320 RGBA) decodes to 133 MB, so 1 GiB refused a document with
+    # eight of them although saving it had worked. 8 GiB admits about sixty.
+    _MAX_DOCUMENT_DECODE_BYTES = 8 * 1024 * 1024 * 1024
+    # Members with a compression ratio past the ordinary limit (the allowance for old
+    # double-deflated saves) keep the former 1 GiB budget.
+    _MAX_HIGH_RATIO_DECODE_BYTES = 1024 * 1024 * 1024
 
     def _open_page_archive(self, path: Path | str | BinaryIO) -> BoundedZipFile:
         if isinstance(path, (str, os.PathLike)):
@@ -1425,7 +1454,7 @@ class LayerIO:
         policy = LstrokeArchiveMemberPolicy(
             max_image_bytes=self._MAX_LAYER_IMAGE_BYTES,
             max_image_pixels=self._MAX_LAYER_IMAGE_PIXELS,
-            max_document_decode_bytes=self._MAX_DOCUMENT_DECODE_BYTES,
+            max_document_decode_bytes=self._MAX_HIGH_RATIO_DECODE_BYTES,
         )
         total_uncompressed = 0
         seen_members: dict[str, zipfile.ZipInfo] = {}
@@ -1450,6 +1479,7 @@ class LayerIO:
 
     def _validate_manifest(self, manifest: Mapping[str, Any], *, strict: bool) -> None:
         manifest = NativeCmykArchiveCodec.common_manifest(dict(manifest))
+        manifest = DeepColorArchiveCodec.common_manifest(manifest)
         schema_validation = importlib.import_module("loomstroke.io.schema_validation")
         factory = schema_validation.get_validator_factory()
         if factory is None:
@@ -1478,6 +1508,9 @@ class LayerIO:
         version = str(manifest.get("format_version", "1.0.0"))
         if version == "2.0.0":
             NativeCmykArchiveCodec.validate(dict(manifest))
+            return
+        if version == DEEP_COLOR_FORMAT_VERSION:
+            DeepColorArchiveCodec.validate(dict(manifest))
             return
         if version in SUPPORTED_FORMAT_VERSIONS:
             return
@@ -1561,6 +1594,13 @@ class LayerIO:
         payload = self._json_object_payload(value)
         if payload is None:
             return None
+        # A mapping never names a local file the writer may copy, and a path
+        # that relied on such a file would be left dangling in the archive.
+        local_keys = [key for key in ("local_path", "source_path") if key in payload]
+        for key in local_keys:
+            payload.pop(key)
+        if local_keys:
+            payload.pop("path", None)
         raw_path = payload.get("path")
         if isinstance(raw_path, str) and raw_path:
             payload["path"] = self._normalize_archive_path(raw_path)
@@ -1572,23 +1612,8 @@ class LayerIO:
 
             path.parent.mkdir(parents=True, exist_ok=True)
             save_scene(value, path)
-            return
-
-        if not isinstance(value, Mapping):
-            return
-        raw_source = value.get("local_path") or value.get("source_path")
-        if not isinstance(raw_source, str) or not raw_source:
-            return
-        source = Path(raw_source).expanduser().resolve()
-        if source.suffix.lower() != ".glb" or not source.is_file():
-            return
-        if source.stat().st_size > self._MAX_3D_SCENE_BYTES:
-            raise ValueError(
-                f"3D scene source size ({source.stat().st_size:,} bytes) exceeds "
-                f"limit ({self._MAX_3D_SCENE_BYTES:,} bytes)"
-            )
-        path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, path)
+        # Mapping payloads are metadata only: copying a file they name would let
+        # untrusted layer data embed arbitrary local files in the document.
 
     def _read_scene_3d_from_archive(self, archive: zipfile.ZipFile, relative_path: str) -> Any:
         safe_path = self._normalize_archive_path(relative_path)

@@ -5,8 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 
 from PySide6.QtCore import QEvent, QTimer, Signal
-from PySide6.QtWidgets import QComboBox, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from loomstroke.core.deep_color.edit_guard import is_deep_color_document
 from loomstroke.core.native_cmyk.document_convert_command import DocumentCmykConvertCommand
 from loomstroke.io.bundled_color_profiles import create_print_profile_registry
 from loomstroke.ui.print_profile_picker import PrintProfilePicker
@@ -42,13 +43,19 @@ class NativeCmykConversionControls(QWidget):
         self.bits = QComboBox(self)
         self.bits.addItem(self._ts("8 bit"), 8)
         self.bits.addItem(self._ts("16 bit"), 16)
-        layout.addWidget(self.bits)
+        bits_row = QHBoxLayout()
+        self.bits_label = QLabel(self)
+        self._translations.register(self.bits_label.setText, "Bits per channel:")
+        bits_row.addWidget(self.bits_label)
+        bits_row.addWidget(self.bits, 1)
+        layout.addLayout(bits_row)
         self.convert_button = QPushButton(self)
         self._translations.register(self.convert_button.setText, "Convert Document to CMYK")
         self.convert_button.clicked.connect(self.convert)
         layout.addWidget(self.convert_button)
         self.status = QLabel(self)
         self.status.setWordWrap(True)
+        self.status.setVisible(False)  # No empty line until there is something to say.
         layout.addWidget(self.status)
         self.picker.profile_changed.connect(self.refresh)
         self.refresh()
@@ -70,12 +77,16 @@ class NativeCmykConversionControls(QWidget):
             and hasattr(self.pages, "_book_history")
         )
         native = self.canvas.native_cmyk().profile() if available else None
+        deep = available and is_deep_color_document(self.canvas)
         self.convert_button.setEnabled(
             self._future is None
             and available
             and native is None
+            and not deep
             and self.picker.profile_id() is not None
         )
+        if deep:
+            self._set_status("16-bit documents cannot be converted to CMYK yet.")
         if native is not None:
             if native != self._registered_profile:
                 self._registered_profile = native
@@ -85,6 +96,7 @@ class NativeCmykConversionControls(QWidget):
     def _set_status(self, source):
         self._status_source = source
         self.status.setText(self._ts(source))
+        self.status.setVisible(True)
 
     def changeEvent(self, event):
         super().changeEvent(event)
@@ -133,6 +145,8 @@ class NativeCmykConversionControls(QWidget):
         self._show_result(result)
 
     def _show_result(self, result):
+        # The button follows the document; refresh() is the only place that decides it.
+        self.refresh()
         self._set_status(
             "Converted to CMYK. Undo restores the previous mode."
             if result
@@ -141,7 +155,6 @@ class NativeCmykConversionControls(QWidget):
                 "and no live filters or transforms."
             )
         )
-        self.convert_button.setEnabled(not result)
         if result:
             native = next(
                 layer.native_cmyk

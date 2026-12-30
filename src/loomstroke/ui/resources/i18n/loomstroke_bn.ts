@@ -1461,6 +1461,10 @@
 </context>
     <context>
         <name>BasicFillBucket</name>
+    <message>
+        <source>Anti-alias</source>
+        <translation>অ্যান্টি-অ্যালিয়াস</translation>
+    </message>
         <message>
             <source>Fill Mode</source>
             <translation>ফিল মোড</translation>
@@ -1575,6 +1579,18 @@
 </context>
     <context>
         <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>প্রবাহ</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>রাউন্ড</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>ব্রাশ শেষ</translation>
+    </message>
         <message>
             <source>Stays clean</source>
             <translation>পরিষ্কার থাকে</translation>
@@ -3409,6 +3425,26 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Flip V</source>
         <translation>উল্লম্ব উল্টানো</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>ইন্টারপোলেশন</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>কেজ ম্যাপিং</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>ভাঁজহীন</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>গড় মান</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>ভাঁজহীন ম্যাপিং এই কেজের আকারে পৌঁছাতে পারে না। কেজের বিকৃতি কমান, অথবা কেজ ম্যাপিং গড় মান-এ সেট করুন।</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -7199,6 +7235,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>প্রতি চ্যানেলে বিট:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16-বিট নথি এখনও CMYK-এ রূপান্তর করা যায় না।</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>CMYK ICC প্রোফাইল ব্যবহার করে সব পৃষ্ঠা সম্পাদনযোগ্য CMYK-তে রূপান্তর করুন।</translation>
     </message>
@@ -7307,6 +7351,82 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 বিট</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 বিট</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>এই কাজটি এখনও ১৬-বিট নথিতে উপলভ্য নয়।</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>৩২-বিট ছবি শুধু দেখা ও এক্সপোর্ট করা যায়। এটি সম্পাদনা করা যায় না।</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>৩২-বিট ছবি LoomStroke প্রকল্প হিসেবে সংরক্ষণ করা যায় না। পরিবর্তে এক্সপোর্ট করুন।</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>৩২-বিট ছবি (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>এক্সপোজার</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>0-তে ফেরান</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>শুধু ছবিটি কতটা উজ্জ্বল দেখায় তা স্টপ এককে বদলায়। ছবিটি নিজে বদলায় না।</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>GPU ডিসপ্লে ব্যবহৃত না হওয়ায় এক্সপোজার বদলানো যাচ্ছে না।</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32-বিট মান (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32-বিট মান (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32-বিট মান (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>যেমন দেখা যাচ্ছে, 16-বিট (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>যেমন দেখা যাচ্ছে, 8-বিট (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>1.0-এর বেশি মানসহ সব মান রাখে। এক্সপোজার প্রয়োগ করা হয় না।</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>1.0-এর বেশি মান কম সূক্ষ্মতায় ও স্বচ্ছতা ছাড়া রাখে। এক্সপোজার প্রয়োগ করা হয় না।</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>ছবিটি এখন যেমন দেখা যাচ্ছে তেমনই লেখে, {exposure} EV এক্সপোজারে।</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR ছবি (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR ছবি (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -11665,6 +11785,18 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>CMYK-তে রূপান্তর</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8-বিট / 16-বিট রূপান্তর</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>মোডের তালিকা ও অনুমান (নথি পরিবর্তন হয় না)</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>বিট</translation>
     </message>
@@ -15108,6 +15240,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>অতিরিক্ত নিশ্চিতকরণ ডালগ স্কিপ করুন</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>অ্যাক্সেস</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>রিমোট সংযোগ যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>ব্রাউজ…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>ক্লায়েন্ট ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>ক্লায়েন্ট নিবন্ধিত হয়েছে</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>ক্লায়েন্ট সিক্রেট</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>সংযুক্ত ক্লায়েন্ট</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>কানেক্টর URL</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>কপি</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>সম্পাদনা</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>রিমোট অ্যাক্সেস চালু করুন (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>এগুলো ক্লায়েন্টের OAuth সেটিংসে লিখুন। সিক্রেট শুধু এখনই দেখানো হয়; LoomStroke কেবল এর হ্যাশ রাখে।</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>বাইরের সেবা</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>শেষ ব্যবহার</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>ক্লায়েন্টদের নিজে নিবন্ধন করতে দিন</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>লোকাল পোর্ট</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>127.0.0.1-এর যে লোকাল পোর্টে টানেল ফরোয়ার্ড করে।</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>নাম</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>ক্লায়েন্ট তালিকায় দেখানো নাম:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>ক্লায়েন্টে ক্লায়েন্ট ID ও সিক্রেটের ঘর না থাকলে দরকার হয়। প্রতিটি সংযোগে তবুও পেয়ারিং কোড ও আপনার অনুমোদন লাগে।</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>এখনও কোনো কল নেই।</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>এখনও অনুমোদিত নয়</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>উপলব্ধ নয়</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>কাজ চলছে না</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>পেয়ারিং কোড: {code}
+{minutes}:{seconds}-এর মধ্যে সংযোগ পেজে লিখুন। কোডটি একবারই কাজ করে।</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>পাবলিক URL</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>রিফ্রেশ</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>ক্লায়েন্ট নিবন্ধন করুন</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>ক্লায়েন্ট নিবন্ধন করুন…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>রিমোট অ্যাক্সেস (উন্নত)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>আপনার টানেল (যেমন Tailscale Funnel) অনুযায়ী রিমোট অ্যাক্সেস ইন্টারনেট থেকে পৌঁছানো যেতে পারে। ব্যবহার না করলে এটি বন্ধ করুন এবং টানেলও থামান।</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>রিমোট কল লগ</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>রিমোট ফাইল রুট</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>সরান</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>ক্লায়েন্ট সরান</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name} সরাবেন? এর সংযোগ এখনই শেষ হবে, এবং নতুন পেয়ারিং কোড দিয়ে আবার সংযোগ করতে হবে।</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>চলছে</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>রিমোট ফাইল রুট নির্বাচন করুন</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>সেমিকোলন দিয়ে আলাদা করা ফোল্ডার, যেগুলো রিমোট ক্লায়েন্ট পড়তে ও লিখতে পারে। খালি থাকলে কোনো ফাইল অ্যাক্সেস নেই। লোকাল ফাইল রুট থেকে আলাদা।</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>কল লগ দেখান</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>অবস্থা</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>বন্ধ: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>আপনার টানেল যে HTTPS ঠিকানা প্রকাশ করে। রিমোট ক্লায়েন্ট এই ঠিকানার পরে /mcp যোগ করে সংযোগ করে।</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>পেয়ারিং কোডের মেয়াদ শেষ হয়েছে।</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>দৃশ্য</translation>
+    </message>
 </context>
 <context>
     <name>MagicWand</name>
@@ -16057,6 +16375,10 @@ Operation: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>প্রতি চ্যানেলে বিট:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>নথিকে CMYK-এ রূপান্তর করুন</translation>
@@ -21925,6 +22247,94 @@ Do you want to save them?</source>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>CMYK-তে রূপান্তর</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8-বিট / 16-বিট রূপান্তর</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>মোডের তালিকা ও অনুমান (নথি পরিবর্তন হয় না)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>প্রতি চ্যানেলে বিট:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>সব পৃষ্ঠাকে প্রতি চ্যানেলে 8 ও 16 বিটের মধ্যে রূপান্তর করুন।</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>নথিকে 16-বিটে রূপান্তর করুন</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>নথিকে 8-বিটে রূপান্তর করুন</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK নথি 16-বিটে রূপান্তর করা যায় না।</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>নথিটি রূপান্তর করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>রূপান্তর প্রস্তুত করা হচ্ছে...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>এই স্তরগুলো এখনও 16-বিট হতে পারে না:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>এবং আরও {count}টি</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>16-বিটে রূপান্তরিত হয়েছে। পূর্বাবস্থায় ফেরালে 8-বিট ফিরে আসে।</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>8-বিটে রূপান্তরিত হয়েছে। পূর্বাবস্থায় ফেরালে 16-বিট ফিরে আসে।</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>এটি একটি CMYK স্তর।</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>এতে একটি স্তর মাস্ক আছে।</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>এতে একটি ফিল্টার বা ইফেক্ট আছে।</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>শুধু রাস্টার স্তর ও গ্রুপ 16-বিট হতে পারে।</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>এটি সরানো বা রূপান্তরিত।</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>এটি পৃষ্ঠার আকারের নয়।</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16-বিট নথি এখনও CMYK-এ রূপান্তর করা যায় না।</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>১৬-বিট CMYK আউটপুটের জন্য নথির ICC প্রোফাইল প্রয়োজন।</translation>
     </message>
@@ -24569,6 +24979,10 @@ Select a file to recover.</source>
     <message>
         <source>Cache entries per layer</source>
         <translation>প্রতি লেয়ারে কেশ প্রবেশ</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>কেজ ম্যাপিং</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27903,6 +28317,10 @@ Select a file to recover.</source>
         <translation>ফোকাস রেখা</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>ভাঁজহীন</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>ফোল্ডার:</translation>
     </message>
@@ -29841,6 +30259,10 @@ GPU কম্পোজিটর স্টার্ট করা যায়ন�
     <message>
         <source>Maximum expansion</source>
         <translation>সর্বোচ্চ বিস্তার</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>গড় মান</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31959,6 +32381,82 @@ Type: {type}</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 বিট</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 বিট</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>এই কাজটি এখনও ১৬-বিট নথিতে উপলভ্য নয়।</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>৩২-বিট ছবি শুধু দেখা ও এক্সপোর্ট করা যায়। এটি সম্পাদনা করা যায় না।</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>৩২-বিট ছবি LoomStroke প্রকল্প হিসেবে সংরক্ষণ করা যায় না। পরিবর্তে এক্সপোর্ট করুন।</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>৩২-বিট ছবি (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>এক্সপোজার</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>0-তে ফেরান</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>শুধু ছবিটি কতটা উজ্জ্বল দেখায় তা স্টপ এককে বদলায়। ছবিটি নিজে বদলায় না।</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>GPU ডিসপ্লে ব্যবহৃত না হওয়ায় এক্সপোজার বদলানো যাচ্ছে না।</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32-বিট মান (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32-বিট মান (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32-বিট মান (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>যেমন দেখা যাচ্ছে, 16-বিট (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>যেমন দেখা যাচ্ছে, 8-বিট (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>1.0-এর বেশি মানসহ সব মান রাখে। এক্সপোজার প্রয়োগ করা হয় না।</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>1.0-এর বেশি মান কম সূক্ষ্মতায় ও স্বচ্ছতা ছাড়া রাখে। এক্সপোজার প্রয়োগ করা হয় না।</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>ছবিটি এখন যেমন দেখা যাচ্ছে তেমনই লেখে, {exposure} EV এক্সপোজারে।</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR ছবি (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR ছবি (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35097,6 +35595,10 @@ Do you want to save them?</source>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>ফিল্টার স্ট্রোক ব্যর্থ হয়েছে। আগে কমিট করা পিক্সেলগুলি সংরক্ষিত হয়েছে।</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>ভাঁজহীন ম্যাপিং এই কেজের আকারে পৌঁছাতে পারে না। কেজের বিকৃতি কমান, অথবা কেজ ম্যাপিং গড় মান-এ সেট করুন।</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38346,6 +38848,190 @@ Click to show as panel</source>
         <source>Replace Smart Object Contents</source>
         <translation>স্মার্ট অবজেক্টের বিষয়বস্তু প্রতিস্থাপন করুন</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>একটি রিমোট ক্লায়েন্ট পেয়ারিং কোড দিয়েছে এবং LoomStroke-এ সংযোগের অনুরোধ করছে।
+
+ক্লায়েন্ট: {name}
+ফেরার ঠিকানা: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>অ্যাক্সেস</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>রিমোট সংযোগ যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>অনুমতি দিন</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>রিমোট MCP সংযোগের অনুমতি দেবেন?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>ক্লায়েন্টকে অনুমতি দিন:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>ক্লায়েন্ট ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>ক্লায়েন্ট নিবন্ধিত হয়েছে</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>ক্লায়েন্ট সিক্রেট</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>সংযুক্ত ক্লায়েন্ট</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>কানেক্টর URL</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>প্রত্যাখ্যান করুন</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>খোলা ডকুমেন্ট সম্পাদনা</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>রিমোট অ্যাক্সেস চালু করুন (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>এগুলো ক্লায়েন্টের OAuth সেটিংসে লিখুন। সিক্রেট শুধু এখনই দেখানো হয়; LoomStroke কেবল এর হ্যাশ রাখে।</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>শেষ ব্যবহার</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>ক্লায়েন্টদের নিজে নিবন্ধন করতে দিন</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>লোকাল পোর্ট</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>127.0.0.1-এর যে লোকাল পোর্টে টানেল ফরোয়ার্ড করে।</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>ক্লায়েন্ট তালিকায় দেখানো নাম:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>ক্লায়েন্টে ক্লায়েন্ট ID ও সিক্রেটের ঘর না থাকলে দরকার হয়। প্রতিটি সংযোগে তবুও পেয়ারিং কোড ও আপনার অনুমোদন লাগে।</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>এখনও কোনো কল নেই।</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>এখনও অনুমোদিত নয়</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>উপলব্ধ নয়</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>পেয়ারিং কোড: {code}
+{minutes}:{seconds}-এর মধ্যে সংযোগ পেজে লিখুন। কোডটি একবারই কাজ করে।</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>পাবলিক URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>ক্লায়েন্ট নিবন্ধন করুন</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>ক্লায়েন্ট নিবন্ধন করুন…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>রিমোট অ্যাক্সেস (উন্নত)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>আপনার টানেল (যেমন Tailscale Funnel) অনুযায়ী রিমোট অ্যাক্সেস ইন্টারনেট থেকে পৌঁছানো যেতে পারে। ব্যবহার না করলে এটি বন্ধ করুন এবং টানেলও থামান।</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>রিমোট কল লগ</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>রিমোট কল রিমোট ফাইল রুট ব্যবহার করে এবং বাহ্যিক পরিষেবা ব্যবহারের আগে সবসময় জিজ্ঞেস করে। পরে পছন্দসমূহ থেকে ক্লায়েন্টটি সরাতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>রিমোট ফাইল রুট</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>ক্লায়েন্ট সরান</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name} সরাবেন? এর সংযোগ এখনই শেষ হবে, এবং নতুন পেয়ারিং কোড দিয়ে আবার সংযোগ করতে হবে।</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>রিমোট ফাইল রুট নির্বাচন করুন</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>সেমিকোলন দিয়ে আলাদা করা ফোল্ডার, যেগুলো রিমোট ক্লায়েন্ট পড়তে ও লিখতে পারে। খালি থাকলে কোনো ফাইল অ্যাক্সেস নেই। লোকাল ফাইল রুট থেকে আলাদা।</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>কল লগ দেখান</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>বন্ধ: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>আপনার টানেল যে HTTPS ঠিকানা প্রকাশ করে। রিমোট ক্লায়েন্ট এই ঠিকানার পরে /mcp যোগ করে সংযোগ করে।</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>পেয়ারিং কোডের মেয়াদ শেষ হয়েছে।</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>এই ক্লায়েন্ট ইন্টারনেটের মাধ্যমে নিজে নিবন্ধন করেছে। আপনি নিজে এইমাত্র এই সংযোগ শুরু করে থাকলেই অনুমতি দিন।</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>বাহ্যিক পরিষেবা (ComfyUI, LLM) ব্যবহার ও তাদের সংযোগ পরিবর্তন</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>ডকুমেন্ট, লেয়ার ও সেটিংস দেখা</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40571,6 +41257,261 @@ Click to show as panel</source>
     <message>
         <source>Remove</source>
         <translation>সরান</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>একটি রিমোট ক্লায়েন্ট পেয়ারিং কোড দিয়েছে এবং LoomStroke-এ সংযোগের অনুরোধ করছে।
+
+ক্লায়েন্ট: {name}
+ফেরার ঠিকানা: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>অনুমতি দিন</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>রিমোট MCP সংযোগের অনুমতি দেবেন?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>ক্লায়েন্টকে অনুমতি দিন:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>প্রত্যাখ্যান করুন</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>খোলা ডকুমেন্ট সম্পাদনা</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>রিমোট কল রিমোট ফাইল রুট ব্যবহার করে এবং বাহ্যিক পরিষেবা ব্যবহারের আগে সবসময় জিজ্ঞেস করে। পরে পছন্দসমূহ থেকে ক্লায়েন্টটি সরাতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>এই ক্লায়েন্ট ইন্টারনেটের মাধ্যমে নিজে নিবন্ধন করেছে। আপনি নিজে এইমাত্র এই সংযোগ শুরু করে থাকলেই অনুমতি দিন।</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>বাহ্যিক পরিষেবা (ComfyUI, LLM) ব্যবহার ও তাদের সংযোগ পরিবর্তন</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>ডকুমেন্ট, লেয়ার ও সেটিংস দেখা</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>অ্যাক্সেস</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>সংযুক্ত ক্লায়েন্ট</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>কানেক্টর URL</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>শেষ ব্যবহার</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>লোকাল পোর্ট</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>নাম</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>ক্লায়েন্ট তালিকায় দেখানো নাম:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>এখনও কোনো কল নেই।</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>এখনও অনুমোদিত নয়</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>উপলব্ধ নয়</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>কাজ চলছে না</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>পেয়ারিং কোড: {code}
+{minutes}:{seconds}-এর মধ্যে সংযোগ পেজে লিখুন। কোডটি একবারই কাজ করে।</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>পাবলিক URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>ক্লায়েন্ট নিবন্ধন করুন</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>রিমোট অ্যাক্সেস (উন্নত)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>রিমোট কল লগ</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>রিমোট ফাইল রুট</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>ক্লায়েন্ট সরান</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name} সরাবেন? এর সংযোগ এখনই শেষ হবে, এবং নতুন পেয়ারিং কোড দিয়ে আবার সংযোগ করতে হবে।</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>চলছে</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>রিমোট ফাইল রুট নির্বাচন করুন</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>অবস্থা</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>বন্ধ: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>পেয়ারিং কোডের মেয়াদ শেষ হয়েছে।</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>ক্লায়েন্ট ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>ক্লায়েন্ট নিবন্ধিত হয়েছে</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>ক্লায়েন্ট সিক্রেট</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>কপি</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>এগুলো ক্লায়েন্টের OAuth সেটিংসে লিখুন। সিক্রেট শুধু এখনই দেখানো হয়; LoomStroke কেবল এর হ্যাশ রাখে।</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>সব পৃষ্ঠাকে প্রতি চ্যানেলে 8 ও 16 বিটের মধ্যে রূপান্তর করুন।</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>নথিকে 16-বিটে রূপান্তর করুন</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>নথিকে 8-বিটে রূপান্তর করুন</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK নথি 16-বিটে রূপান্তর করা যায় না।</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>নথিটি রূপান্তর করা যায়নি।</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>রূপান্তর প্রস্তুত করা হচ্ছে...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>এই স্তরগুলো এখনও 16-বিট হতে পারে না:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>এবং আরও {count}টি</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>16-বিটে রূপান্তরিত হয়েছে। পূর্বাবস্থায় ফেরালে 8-বিট ফিরে আসে।</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>8-বিটে রূপান্তরিত হয়েছে। পূর্বাবস্থায় ফেরালে 16-বিট ফিরে আসে।</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>এটি একটি CMYK স্তর।</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>এতে একটি স্তর মাস্ক আছে।</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>এতে একটি ফিল্টার বা ইফেক্ট আছে।</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>শুধু রাস্টার স্তর ও গ্রুপ 16-বিট হতে পারে।</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>এটি সরানো বা রূপান্তরিত।</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>এটি পৃষ্ঠার আকারের নয়।</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>সব পৃষ্ঠাকে প্রতি চ্যানেলে 8 ও 16 বিটের মধ্যে রূপান্তর করুন।</translation>
     </message>
 </context>
 </TS>

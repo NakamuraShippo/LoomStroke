@@ -21,10 +21,20 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 from ..core.canvas_service_simple_channels_api import CanvasServiceChannelsApiMixin
+from ..core.deep_color.edit_guard import (
+    is_deep_color_document,
+    is_view_only_document,
+    view_only_picture,
+)
+from ..core.deep_color.export_source import export_pixels
+from ..core.deep_color.view_exposure import view_exposure
+from ..io.deep_color_png_export import EIGHT_BIT_ISSUE, export_deep_color_png
 from ..io.export_color_policy import ExportColorPolicy
 from ..io.export_image_request import ExportImageRequest
 from ..io.file_io import ColorProfile
+from ..io.float_image_export import export_float_image
 from ..io.raster_export import export_raster
+from .dialogs.export_float_image_dialog import ExportFloatImageDialog
 from .dialogs.export_image_dialog import ExportImageDialog
 from .translations import translated_literal_domain
 
@@ -40,6 +50,8 @@ _FILTERS: dict[str, tuple[str, str]] = {
     "psd": ("PSD Image (*.psd)", ".psd"),
     "psb": ("PSB (*.psb)", ".psb"),
     "svg": ("SVG Image (*.svg)", ".svg"),
+    "exr": ("OpenEXR Image (*.exr)", ".exr"),
+    "hdr": ("Radiance HDR Image (*.hdr)", ".hdr"),
 }
 
 
@@ -56,6 +68,7 @@ class MainWindowExportImageAction:
         message_box: Callable[[], Any] | None = None,
         color_policy: ExportColorPolicy | None = None,
         exporter: Callable[..., Any] | None = None,
+        float_dialog_factory: Callable[..., Any] | None = None,
     ) -> None:
         self._window = window
         self._dialog_factory = dialog_factory or ExportImageDialog
@@ -64,6 +77,7 @@ class MainWindowExportImageAction:
         self._message_box = message_box or (lambda: QMessageBox)
         self._color_policy = color_policy or ExportColorPolicy()
         self._exporter = exporter or export_raster
+        self._float_dialog_factory = float_dialog_factory or ExportFloatImageDialog
 
     def run(self) -> bool:
         """Return ``True`` when a file was written."""
@@ -71,6 +85,8 @@ class MainWindowExportImageAction:
         if canvas is None:
             self._warn("Export Unavailable", "Canvas service is not available.")
             return False
+        if is_view_only_document(canvas):
+            return self._run_float(canvas)
         profile, _ = self._readback_color_source(canvas)
         dialog = self._dialog_factory(
             width=int(getattr(canvas, "_width", 1) or 1),
@@ -88,6 +104,25 @@ class MainWindowExportImageAction:
         if path is None:
             return False
         return self.export(request, path)
+
+    def _run_float(self, canvas: Any) -> bool:
+        """A 32-bit document: its values as they are, or the picture at the exposure shown."""
+        exposure = view_exposure(canvas)
+        dialog = self._float_dialog_factory(exposure=exposure, parent=self._window)
+        if dialog.exec() != self._dialog_type().DialogCode.Accepted:
+            return False
+        choice = dialog.choice()
+        path = self._choose_path(choice.format_id)
+        if path is None:
+            return False
+        result = export_float_image(
+            view_only_picture(canvas).tiles,
+            path,
+            choice,
+            exposure=exposure,
+            dpi=self._canvas_dpi(canvas),
+        )
+        return self._report(result, path, result.issues)
 
     def export(self, request: ExportImageRequest, path: Path) -> bool:
         """Write ``path`` according to ``request`` (dialog-free entry for tests)."""
@@ -119,20 +154,33 @@ class MainWindowExportImageAction:
                 ),
             )
             return False
-        if resolved.transform is not None:
-            rgba = resolved.transform(rgba)
-        result = self._exporter(
-            rgba,
-            Path(path),
-            request.format_id,
-            canvas_dpi=self._canvas_dpi(canvas),
-            icc_bytes=resolved.icc_bytes,
-            alpha_mode=request.alpha_mode,
-            matte_rgba=request.matte_rgba,
-            background_rgba=self._background_rgba(canvas),
-            encoder_options=dict(request.encoder_options),
-        )
+        deep = self._sixteen_bit_pixels(canvas, request, resolved)
+        if deep is not None:
+            result = export_deep_color_png(
+                deep, Path(path), canvas_dpi=self._canvas_dpi(canvas), icc_bytes=resolved.icc_bytes
+            )
+        else:
+            if resolved.transform is not None:
+                rgba = resolved.transform(rgba)
+            result = self._exporter(
+                rgba,
+                Path(path),
+                request.format_id,
+                canvas_dpi=self._canvas_dpi(canvas),
+                icc_bytes=resolved.icc_bytes,
+                alpha_mode=request.alpha_mode,
+                matte_rgba=request.matte_rgba,
+                background_rgba=self._background_rgba(canvas),
+                encoder_options=dict(request.encoder_options),
+            )
         issues = tuple(resolved.issues) + tuple(result.issues)
+        if deep is None and request.format_id == "png" and is_deep_color_document(canvas):
+            issues += (EIGHT_BIT_ISSUE,)
+        return self._report(result, path, issues)
+
+    def _report(self, result: Any, path: Path, issues: tuple[Any, ...]) -> bool:
+        """Tell how the export ended; ``True`` when the file was written."""
+        window = self._window
         if result.status == "failed":
             self._message_box().critical(
                 window,
@@ -147,6 +195,15 @@ class MainWindowExportImageAction:
             message += " (!)"
         window.statusBar().showMessage(message, 3000)
         return True
+
+    @staticmethod
+    def _sixteen_bit_pixels(canvas: Any, request: ExportImageRequest, resolved: Any) -> Any:
+        """The pixels of a 16-bit PNG, when this export can be written from them as they are."""
+        if request.format_id != "png" or request.alpha_mode != "preserve":
+            return None
+        if resolved.transform is not None or is_view_only_document(canvas):
+            return None
+        return export_pixels(canvas)
 
     def _export_photoshop(self, format_id: str, path: Path) -> bool:
         window = self._window

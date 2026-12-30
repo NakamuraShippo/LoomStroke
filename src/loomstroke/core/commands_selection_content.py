@@ -14,6 +14,7 @@ from .command_image_utils import (
     _composite_nonpremultiplied,
     _composite_premultiplied,
     _ensure_qimage_premultiplied,
+    _erase_by_mask,
     _is_qimage_layer,
     _numpy_bgra_to_rgba,
     _numpy_rgba_to_bgra,
@@ -40,12 +41,16 @@ from .commands_selection_mask import (
     _set_selection_full_mask,
 )
 from .geometry import Affine2D
+from .nonzero_checks import any_nonzero
+from .selection_affine_resample import resample_affine_payload
 from .selection_backing_history import BackingExpansion
 from .selection_clipboard import SelectionPayload
 from .selection_inverse_warp import warp_backing_fits
+from .selection_mask_sharing import hand_over_selection, image_after_edit, shared_mask
 from .selection_mesh import Mesh, warp_mesh_payload
 from .selection_projective import Quad, warp_selection_payload
 from .selection_projective_composite import clear_qimage_with_mask, composite_projective_qimage
+from .transform_resample_kernel import ResampleKernel
 
 logger = logging.getLogger("loomstroke.core.commands")
 
@@ -336,7 +341,7 @@ class CutSelectionCommand(Command):
             if full_mask_np is not None and (
                 full_mask_np.shape[0] == int(full_bounds[3])
                 and full_mask_np.shape[1] == int(full_bounds[2])
-                and np.any(full_mask_np)
+                and any_nonzero(full_mask_np)
             ):
                 if _is_qimage_layer(layer):
                     image_ref = getattr(layer, "image", None)
@@ -363,10 +368,10 @@ class CutSelectionCommand(Command):
             x, y, w, h = bounds
             mask_patch = old_np[y : y + h, x : x + w]
         self._before_selection = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
+            mask=shared_mask(old_mask),
             bounds=old_bounds,
         )
-        if mask_patch.size == 0 or not np.any(mask_patch):
+        if mask_patch.size == 0 or not any_nonzero(mask_patch):
             return False
 
         self._layer_ref = layer
@@ -376,12 +381,14 @@ class CutSelectionCommand(Command):
                 return False
             try:
                 from PySide6.QtCore import QRect  # noqa: PLC0415
+                from PySide6.QtGui import QImage  # noqa: PLC0415
             except ImportError:
                 return False
             offset_x, offset_y = _layer_offset(layer)
             rect = QRect(int(x - offset_x), int(y - offset_y), int(w), int(h))
             self._before_layer = image.copy(rect)
-            payload_image = image.copy(rect)
+            # Same pixels: share them; Qt copies on the first write to either.
+            payload_image = QImage(self._before_layer)
             payload_mask = UpdateSelectionMaskCommand._numpy_to_qimage(mask_patch, w, h)
             if payload_mask is None:
                 return False
@@ -406,7 +413,8 @@ class CutSelectionCommand(Command):
                     0.0,
                     255.0,
                 ).astype(np.uint8)
-            self._after_layer = image.copy(rect)
+            # A preview cut is only ever reverted, never redone.
+            self._after_layer = None if self.preview_fast else image_after_edit(image, rect)
         else:
             buffer = getattr(layer, "buffer", None)
             if not isinstance(buffer, np.ndarray) or buffer.ndim != 3:
@@ -427,7 +435,7 @@ class CutSelectionCommand(Command):
             if hasattr(layer, "mark_dirty"):
                 layer.mark_dirty(x, y, w, h)
 
-        UpdateSelectionMaskCommand._set_selection(
+        hand_over_selection(
             canvas,
             UpdateSelectionMaskCommand._convert_mask_for_canvas(canvas, old_np, width, height),
             selection_bounds,
@@ -441,7 +449,7 @@ class CutSelectionCommand(Command):
         else:
             _set_selection_full_mask(canvas, self._before_full_mask)
         self._after_selection = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
+            mask=shared_mask(old_mask),
             bounds=selection_bounds,
         )
         self._dirty_region = DirtyRegion(x, y, w, h)
@@ -485,10 +493,8 @@ class CutSelectionCommand(Command):
             if hasattr(layer, "mark_dirty"):
                 layer.mark_dirty(x, y, w, h)
 
-        UpdateSelectionMaskCommand._set_selection(
-            canvas,
-            UpdateSelectionMaskCommand._clone_mask(self._before_selection.mask),
-            self._before_selection.bounds,
+        hand_over_selection(
+            canvas, shared_mask(self._before_selection.mask), self._before_selection.bounds
         )
         _set_selection_full_bounds(canvas, self._before_full_bounds)
         _set_selection_full_mask(canvas, self._before_full_mask)
@@ -564,7 +570,7 @@ class PasteSelectionCommand(Command):
 
             old_mask, old_bounds = UpdateSelectionMaskCommand._read_selection(canvas)
             self._before_selection = SelectionSnapshot(
-                mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
+                mask=shared_mask(old_mask),
                 bounds=old_bounds,
             )
 
@@ -582,7 +588,7 @@ class PasteSelectionCommand(Command):
                 return False
             region = view[rect.y() : rect.y() + h, rect.x() : rect.x() + w]
             _composite_premultiplied(region, payload_image, payload_mask)
-            self._after_layer = image.copy(rect)
+            self._after_layer = image_after_edit(image, rect)
 
             mask_full, bounds, _ = _place_mask_on_canvas(
                 payload_mask,
@@ -599,11 +605,11 @@ class PasteSelectionCommand(Command):
                 canvas_mask = UpdateSelectionMaskCommand._convert_mask_for_canvas(
                     canvas, mask_full, width, height
                 )
-                UpdateSelectionMaskCommand._set_selection(canvas, canvas_mask, bounds)
+                hand_over_selection(canvas, canvas_mask, bounds)
                 _set_selection_full_bounds(canvas, bounds_full)
                 _set_selection_full_mask(canvas, payload_mask)
                 self._after_selection = SelectionSnapshot(
-                    mask=UpdateSelectionMaskCommand._clone_mask(canvas_mask),
+                    mask=shared_mask(canvas_mask),
                     bounds=bounds,
                 )
             clipped = _clip_bounds_to_canvas(canvas, bounds_full)
@@ -628,7 +634,7 @@ class PasteSelectionCommand(Command):
 
         old_mask, old_bounds = UpdateSelectionMaskCommand._read_selection(canvas)
         self._before_selection = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
+            mask=shared_mask(old_mask),
             bounds=old_bounds,
         )
 
@@ -654,7 +660,7 @@ class PasteSelectionCommand(Command):
                 payload_image[src_y : src_y + src_h, src_x : src_x + src_w],
                 payload_mask[src_y : src_y + src_h, src_x : src_x + src_w],
             )
-            self._after_layer = image.copy(rect)
+            self._after_layer = image_after_edit(image, rect)
         else:
             buffer = getattr(layer, "buffer", None)
             if not isinstance(buffer, np.ndarray) or buffer.ndim != 3:
@@ -673,21 +679,13 @@ class PasteSelectionCommand(Command):
             if hasattr(layer, "mark_dirty"):
                 layer.mark_dirty(x, y, w, h)
 
-        UpdateSelectionMaskCommand._set_selection(
-            canvas,
-            UpdateSelectionMaskCommand._convert_mask_for_canvas(canvas, mask_full, width, height),
-            bounds,
+        canvas_mask = UpdateSelectionMaskCommand._convert_mask_for_canvas(
+            canvas, mask_full, width, height
         )
+        hand_over_selection(canvas, canvas_mask, bounds)
         _set_selection_full_bounds(canvas, bounds_full)
         _set_selection_full_mask(canvas, None)
-        self._after_selection = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(
-                UpdateSelectionMaskCommand._convert_mask_for_canvas(
-                    canvas, mask_full, width, height
-                )
-            ),
-            bounds=bounds,
-        )
+        self._after_selection = SelectionSnapshot(mask=shared_mask(canvas_mask), bounds=bounds)
         self._dirty_region = DirtyRegion(x, y, w, h)
         self._executed = True
         return True
@@ -725,10 +723,8 @@ class PasteSelectionCommand(Command):
             if hasattr(layer, "mark_dirty"):
                 layer.mark_dirty(x, y, w, h)
 
-        UpdateSelectionMaskCommand._set_selection(
-            canvas,
-            UpdateSelectionMaskCommand._clone_mask(self._before_selection.mask),
-            self._before_selection.bounds,
+        hand_over_selection(
+            canvas, shared_mask(self._before_selection.mask), self._before_selection.bounds
         )
         _set_selection_full_bounds(canvas, self._before_full_bounds)
         _set_selection_full_mask(canvas, self._before_full_mask)
@@ -773,7 +769,12 @@ class PasteSelectionCommand(Command):
 
 
 class TransformSelectionCommand(Command):
-    """Transform a selection payload and composite it into a layer."""
+    """Transform a selection payload and composite it into a layer.
+
+    ``resample_kernel`` samples affine, four-corner, mesh and cage-family results that
+    were not prepared beforehand. Bilinear keeps the former sampling; liquify and native
+    CMYK layers always use it.
+    """
 
     def __init__(
         self,
@@ -791,9 +792,11 @@ class TransformSelectionCommand(Command):
         liquify_raster: tuple[np.ndarray, np.ndarray, SelectionRect] | None = None,
         prepared_warp: tuple[np.ndarray, np.ndarray, SelectionRect] | None = None,
         clear_selection_after: bool = False,
+        resample_kernel: ResampleKernel | str = ResampleKernel.BILINEAR,
     ) -> None:
         super().__init__(merge_key=merge_key)
         self.payload = payload
+        self.resample_kernel = ResampleKernel(resample_kernel)
         self.transform = transform
         self.duplicate = bool(duplicate)
         self.mask_mode = self._normalize_mask_mode(mask_mode)
@@ -889,6 +892,7 @@ class TransformSelectionCommand(Command):
                 premultiplied=premultiplied,
                 mask_mode=self.mask_mode,
                 canvas_size=None if supports_expand else (width, height),
+                kernel=self.resample_kernel,
             )
             if transformed is None:
                 return False
@@ -900,13 +904,26 @@ class TransformSelectionCommand(Command):
                 premultiplied=premultiplied,
                 mask_mode=self.mask_mode,
                 canvas_size=None if supports_expand else (width, height),
+                kernel=self.resample_kernel,
             )
             if transformed is None:
                 return False
             dest_image, dest_mask, dest_bounds = transformed
+        elif self.resample_kernel is not ResampleKernel.BILINEAR:
+            # Straight layers are written through slices of the page, so they stay clipped.
+            resampled = resample_affine_payload(
+                self.payload,
+                self.transform,
+                premultiplied=premultiplied,
+                mask_mode=self.mask_mode,
+                canvas_size=None if supports_expand and premultiplied else (width, height),
+                kernel=self.resample_kernel,
+            )
+            if resampled is not None:
+                dest_image, dest_mask, dest_bounds = resampled
         # GPU path (tier 1)
         warp_gpu = getattr(canvas, "apply_selection_transform_gpu", None)
-        if not nonaffine and callable(warp_gpu):
+        if not nonaffine and dest_image is None and callable(warp_gpu):
             transformed_gpu = warp_gpu(
                 self.payload,
                 self.transform,
@@ -967,7 +984,7 @@ class TransformSelectionCommand(Command):
         self._before_full_mask = _get_selection_full_mask(canvas)
         old_mask, old_bounds = UpdateSelectionMaskCommand._read_selection(canvas)
         self._before_selection = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
+            mask=shared_mask(old_mask),
             bounds=old_bounds,
         )
         self._layer_ref = layer
@@ -1018,17 +1035,14 @@ class TransformSelectionCommand(Command):
                         rx = int(ox - offset_x)
                         ry = int(oy - offset_y)
                         region = view[ry : ry + oh, rx : rx + ow]
-                        factor = (255.0 - mask_patch.astype(np.float32)) / 255.0
-                        region[:] = np.clip(
-                            region.astype(np.float32) * factor[..., None], 0.0, 255.0
-                        )
+                        _erase_by_mask(region, mask_patch)
 
                 dx, dy, dw, dh = dest_bounds
                 rx = int(dx - offset_x)
                 ry = int(dy - offset_y)
                 region = view[ry : ry + dh, rx : rx + dw]
                 _composite_premultiplied(region, dest_image, dest_mask)
-            self._after_layer = image.copy(rect)
+            self._after_layer = image_after_edit(image, rect)
         else:
             buffer = getattr(layer, "buffer", None)
             if not isinstance(buffer, np.ndarray) or buffer.ndim != 3:
@@ -1096,14 +1110,14 @@ class TransformSelectionCommand(Command):
             canvas_mask = UpdateSelectionMaskCommand._convert_mask_for_canvas(
                 canvas, mask_full, width, height
             )
-            UpdateSelectionMaskCommand._set_selection(canvas, canvas_mask, bounds)
+            hand_over_selection(canvas, canvas_mask, bounds)
             _set_selection_full_bounds(canvas, dest_bounds if supports_expand else bounds)
             if supports_expand and full_mask_np is not None:
                 _set_selection_full_mask(canvas, full_mask_np)
             else:
                 _set_selection_full_mask(canvas, None)
             self._after_selection = SelectionSnapshot(
-                mask=UpdateSelectionMaskCommand._clone_mask(canvas_mask),
+                mask=shared_mask(canvas_mask),
                 bounds=bounds,
             )
 
@@ -1189,10 +1203,8 @@ class TransformSelectionCommand(Command):
             if hasattr(layer, "mark_dirty"):
                 layer.mark_dirty(x, y, w, h)
 
-        UpdateSelectionMaskCommand._set_selection(
-            canvas,
-            UpdateSelectionMaskCommand._clone_mask(self._before_selection.mask),
-            self._before_selection.bounds,
+        hand_over_selection(
+            canvas, shared_mask(self._before_selection.mask), self._before_selection.bounds
         )
         _set_selection_full_bounds(canvas, self._before_full_bounds)
         _set_selection_full_mask(canvas, self._before_full_mask)

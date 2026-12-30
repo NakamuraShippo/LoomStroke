@@ -41,7 +41,15 @@ def resolve_catalog_server(
     local = profiles[0]
     if requested_url in _DEFAULT_LOCAL_ALIASES and local.url in _DEFAULT_LOCAL_ALIASES:
         return local.id, local.url
+    # A raw URL or an unknown id never creates a connection (SSRF guard). A
+    # server the registry knows but Preferences does not is a permission issue.
+    known = getattr(registry, "get", None)
     raise McpStructuredError(
-        ReasonCode.PERMISSION_DENIED,
+        (
+            ReasonCode.PERMISSION_DENIED
+            if callable(known) and known(requested) is not None
+            else ReasonCode.NOT_FOUND
+        ),
         "ComfyUI catalog reads require a server configured in Preferences.",
+        details={"targetServerId": requested},
     )

@@ -18,3 +18,7 @@ class FillRegionRequest:
     enclosure: np.ndarray | None = None
     allowed: np.ndarray | None = None
     seeds: tuple[tuple[int, int], ...] = ()
+    # Photoshop's soft edge, for a bucket fill; the result then carries the coverage third.
+    anti_alias: bool = False
+    # 4 as Photoshop's paint bucket.
+    connectivity: int = 4

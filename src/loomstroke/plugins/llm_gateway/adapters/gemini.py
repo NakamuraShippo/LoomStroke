@@ -11,7 +11,7 @@ from typing import Any
 
 from aiohttp import ClientResponseError
 
-from ..errors import AuthenticationError, LLMError
+from ..errors import AuthenticationError, InvalidRequestError, LLMError
 from ..model_params import is_chat_model, tune_body
 from ..types import ImageAttachment, ProviderPayload
 from .base import (
@@ -98,7 +98,7 @@ class GeminiAdapter:
     async def submit(self, ctx: SubmitContext) -> ProviderJob:
         model = ctx.config.model.removeprefix("models/")
         if _MODEL_ID.fullmatch(model) is None:
-            raise LLMError("Invalid Gemini model ID.")
+            raise InvalidRequestError("Invalid Gemini model ID.")
         headers = dict(ctx.payload.headers)
         headers["x-goog-api-key"] = ctx.config.api_key
         body = tune_body("gemini", ctx.config.model, dict(ctx.payload.body))

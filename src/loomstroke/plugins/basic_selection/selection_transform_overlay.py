@@ -44,6 +44,27 @@ class SelectionTransformOverlay:
             self._widget = widget
             widget.set_tool_overlay_fn(self.paint)
 
+    def refresh_if_detached(self) -> None:
+        """Install the overlay again only when it is not the canvas's overlay.
+
+        Hovering does not change these controls, and reinstalling them repainted
+        the whole overlay, marching ants included, on every pointer move.
+        """
+        widget = self._widget
+        if (
+            self.enabled
+            and is_valid(widget)
+            and widget is self._canvas_widget()
+            and getattr(widget, "_tool_overlay_fn", None) == self.paint
+        ):
+            return
+        self.refresh()
+
+    def _canvas_widget(self) -> Any:
+        ui = getattr(self._tool.host_api, "ui", None)
+        window = getattr(ui, "get_main_window", lambda: None)()
+        return getattr(window, "canvas", None)
+
     def clear(self) -> None:
         self.enabled = False
         if is_valid(self._widget):

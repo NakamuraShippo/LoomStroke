@@ -28,7 +28,13 @@ def image_rgba_copy(image: QImage) -> np.ndarray:
 
 
 def raster_selection_reference(
-    canvas: Any, layer: Any, source: np.ndarray, width: int, height: int
+    canvas: Any,
+    layer: Any,
+    source: np.ndarray,
+    width: int,
+    height: int,
+    *,
+    source_from_premultiplied: bool = False,
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """Return placed RGBA and selectable coverage, both at document dimensions.
 
@@ -36,6 +42,11 @@ def raster_selection_reference(
     clip children in document coordinates; group transforms do not transform
     children in the renderer. Transparent source pixels remain selectable,
     while pixels outside the source footprint or enabled masks do not.
+
+    ``source_from_premultiplied`` states that ``source`` is the straight RGBA Qt
+    converted from a premultiplied image. Placing premultiplies the pixels and the
+    result is converted back; such pixels come out as they went in, so a layer that
+    lies untransformed on the whole document is copied instead of painted.
     """
     if source.ndim != 3 or source.shape[2] not in (3, 4) or not source.size:
         return None
@@ -52,26 +63,16 @@ def raster_selection_reference(
         return None
     mapping = QTransform(affine.a, affine.c, affine.b, affine.d, affine.tx, affine.ty)
     data = np.ascontiguousarray(source, dtype=np.uint8)
-    source_height, source_width = data.shape[:2]
-    image_format = (
-        QImage.Format.Format_RGBA8888 if data.shape[2] == 4 else QImage.Format.Format_RGB888
+    in_place = (
+        source_from_premultiplied
+        and astuple(affine) == astuple(type(affine).identity())
+        and data.shape == (height, width, 4)
     )
-    image = QImage(data.data, source_width, source_height, data.strides[0], image_format)
-    placed = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
-    placed.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(placed)
-    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-    painter.setTransform(mapping)
-    painter.drawImage(0, 0, image)
-    painter.end()
-
-    footprint = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
-    footprint.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(footprint)
-    painter.setTransform(mapping)
-    painter.fillRect(0, 0, source_width, source_height, Qt.GlobalColor.white)
-    painter.end()
-    coverage = image_rgba_copy(footprint)[:, :, 3]
+    if in_place:
+        reference = data.copy()
+        coverage = np.full((height, width), 255, dtype=np.uint8)
+    else:
+        reference, coverage = _placed(data, mapping, width, height)
 
     # Do not let hidden pixels connect separate visible regions during fill.
     node = layer
@@ -91,4 +92,30 @@ def raster_selection_reference(
             )
         parent_id = getattr(node, "parent_id", None)
         node = _resolve_layer_by_id(canvas, parent_id) if parent_id else None
-    return image_rgba_copy(placed), coverage
+    return reference, coverage
+
+
+def _placed(
+    data: np.ndarray, mapping: QTransform, width: int, height: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Paint ``data`` through ``mapping``: its straight RGBA and its footprint."""
+    source_height, source_width = data.shape[:2]
+    image_format = (
+        QImage.Format.Format_RGBA8888 if data.shape[2] == 4 else QImage.Format.Format_RGB888
+    )
+    image = QImage(data.data, source_width, source_height, data.strides[0], image_format)
+    placed = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    placed.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(placed)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+    painter.setTransform(mapping)
+    painter.drawImage(0, 0, image)
+    painter.end()
+
+    footprint = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    footprint.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(footprint)
+    painter.setTransform(mapping)
+    painter.fillRect(0, 0, source_width, source_height, Qt.GlobalColor.white)
+    painter.end()
+    return image_rgba_copy(placed), image_rgba_copy(footprint)[:, :, 3]

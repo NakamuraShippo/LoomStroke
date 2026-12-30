@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage, QPainter
 
 from loomstroke.core.canvas_blend_service import CanvasBlendService
 from loomstroke.core.canvas_layer_bounds_service import CanvasLayerBoundsService
+from loomstroke.core.deep_color.edit_guard import refused
 from loomstroke.core.layer_tree_service import LayerTreeQueryService
 from loomstroke.core.selection_state import SelectionStateService
 
@@ -64,6 +65,8 @@ class CanvasApplyImageService:
         metadata: dict[str, Any] | None = None,
     ) -> bool:
         owner = self._owner
+        if refused(owner, "Apply Image"):
+            return False
         context = self.prepare_apply_image_context(
             image=image,
             position=position,

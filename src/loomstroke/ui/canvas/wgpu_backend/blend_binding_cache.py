@@ -8,7 +8,7 @@ class BlendBindingCache:
         self.limit = limit
         self.entries = OrderedDict()
 
-    def get_or_create(self, device, usage, layout, sampler, views, data):
+    def get_or_create(self, device, usage, layout, samplers, views, data):
         # Keep views alive with each entry, so their identities cannot be reused
         # for different GPU resources while the key remains in the cache.
         key = tuple(id(view) for view in views), data
@@ -21,11 +21,15 @@ class BlendBindingCache:
             group = device.create_bind_group(
                 layout=layout,
                 entries=[
-                    {"binding": 0, "resource": sampler},
+                    {"binding": 0, "resource": samplers[0]},
                     {"binding": 1, "resource": views[0]},
                     {"binding": 2, "resource": views[1]},
                     {"binding": 3, "resource": {"buffer": uniform, "offset": 0, "size": len(data)}},
                     {"binding": 4, "resource": views[2]},
+                    {"binding": 5, "resource": views[3]},
+                    {"binding": 6, "resource": samplers[1]},
+                    {"binding": 7, "resource": views[4]},
+                    {"binding": 8, "resource": views[5]},
                 ],
             )
         except Exception:

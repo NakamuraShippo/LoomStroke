@@ -16,11 +16,13 @@ from .dab_variation import DabVariation
 from .native_cmyk.stroke_image import NativeStrokeImage, commit_native_image
 from .native_cmyk.tool_space import clip_replay_region
 from .pen_taper_model import TaperStrokePoint, taper_scale
+from .raster_stroke_command import current_placed_stroke
 from .recontour.preimage import TILE, check_size
 from .recontour.raster import (
     command_bounds,
     crop,
     paste,
+    placed_rgb,
     render,
     stroke_pixel_bytes,
     submit_live_stroke,
@@ -166,7 +168,11 @@ class PenTaperSession(RasterStrokeSession):
                     if bounds is not None:
                         region = region.united(bounds) if not region.isEmpty() else QRect(bounds)
             if not region.isEmpty():
-                clipped = clip_replay_region(canvas, self.layer, region)
+                clipped = (
+                    region
+                    if placed_rgb(self.layer)
+                    else clip_replay_region(canvas, self.layer, region)
+                )
                 if clipped is not None:
                     region = clipped
                     check_size(
@@ -246,6 +252,12 @@ class PenTaperSession(RasterStrokeSession):
                 candidate,
                 "CMYK Pen Taper",
             )
+            return
+        if placed_rgb(layer):
+            stroke = current_placed_stroke(canvas, layer, erase=False)
+            local = region.translated(-layer.offset_x, -layer.offset_y)
+            if stroke is None or not stroke.update(canvas, layer, local, candidate):
+                raise ValueError("Cannot join the placed pen stroke")
             return
         metadata = {"command": "pen_taper"}
         if self.mask:

@@ -205,6 +205,12 @@ class _GroupRestoreAttempt:
             # Stack movement committed. Reporting failure could invite replay.
             logger.warning("History restored but its state notification failed: %s", exc)
 
+    def _paint_region(self) -> Any:
+        from .canvas_history_entries import _HistoryPatch  # noqa: PLC0415
+        from .paint_history_region import restored_paint_region  # noqa: PLC0415
+
+        return restored_paint_region(self.canvas, self.group, _HistoryPatch)
+
     def run(self, scope: _HistoryRestoreScope | None) -> GroupRestoreOutcome:
         if self.group is None:
             return GroupRestoreOutcome(False)
@@ -230,7 +236,12 @@ class _GroupRestoreAttempt:
             return GroupRestoreOutcome(False, self.reason, self.prefix_compensated)
         try:
             self.canvas._invalidate_layer_cache()
-            self.canvas._recompose()
+            region = self._paint_region()
+            if region is None:
+                self.canvas._recompose()
+            else:
+                # The paint patches changed one layer inside these rectangles only.
+                self.canvas._recompose_region(region)
         except Exception as exc:
             self._recover_after_presentation("history_presentation_failed")
             logger.warning("History final presentation failed (%s)", type(exc).__name__)

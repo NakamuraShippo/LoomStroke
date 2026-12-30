@@ -21,9 +21,13 @@ which maps every known legacy form to the same coverage:
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
+
+from loomstroke import engine
 
 
 def _byte_rows(image: QImage) -> np.ndarray:
@@ -39,6 +43,16 @@ def _byte_rows(image: QImage) -> np.ndarray:
     )
 
 
+def _premultiplied(mask: QImage) -> QImage:
+    """`mask` as premultiplied BGRA8 pixels: itself when it already holds them."""
+
+    if mask.format() == QImage.Format.Format_ARGB32_Premultiplied:
+        return mask
+    return mask.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+
+
+# No caller is left in the application: the engine reads the pixels in place. The function
+# stays as it was because tests/unit/test_mask_coverage_read_only.py pins its contract.
 def _premultiplied_channels(mask: QImage) -> np.ndarray:
     """Return the mask's raw premultiplied BGRA bytes as an owned (h, w, 4) array."""
 
@@ -52,18 +66,27 @@ def _premultiplied_channels(mask: QImage) -> np.ndarray:
     return _byte_rows(converted)[:, : width * 4].reshape(height, width, 4).copy()
 
 
+def _coverage_into(mask: QImage, dest: Any, dest_stride: int) -> None:
+    """Write min(luminance, alpha) of *mask* into *dest*, one byte per pixel.
+
+    The engine computes it (``loomstroke.engine.mask_coverage``) with the float32
+    luminance, term order and truncation of the NumPy expression this module used to
+    evaluate; existing undo patches and tests pin those exact values.
+    """
+
+    pixels = _premultiplied(mask)
+    # `pixels` is referenced until the engine returns: constBits() is a view of it.
+    engine.mask_coverage(
+        dest, dest_stride, pixels.constBits(), pixels.bytesPerLine(), mask.width(), mask.height()
+    )
+
+
 def _coverage_array(mask: QImage) -> np.ndarray:
     """Extract coverage as a (h, w) uint8 array via min(luminance, alpha)."""
 
-    channels = _premultiplied_channels(mask)
-    # This float32 expression (term order included) and the truncation
-    # reproduce the legacy grayscale normalization byte-for-byte; existing
-    # undo patches and tests pin those exact values.
-    b = channels[:, :, 0].astype(np.float32)
-    g = channels[:, :, 1].astype(np.float32)
-    r = channels[:, :, 2].astype(np.float32)
-    luminance = (0.299 * r + 0.587 * g + 0.114 * b).astype(np.uint8)
-    return np.minimum(luminance, channels[:, :, 3])
+    coverage = np.empty((mask.height(), mask.width()), dtype=np.uint8)
+    _coverage_into(mask, coverage, mask.width())
+    return coverage
 
 
 def mask_coverage_alpha8(mask: QImage) -> QImage:
@@ -77,9 +100,16 @@ def mask_coverage_alpha8(mask: QImage) -> QImage:
 
     if mask.format() == QImage.Format.Format_Alpha8:
         return mask
-    coverage = np.ascontiguousarray(_coverage_array(mask))
-    height, width = coverage.shape
-    return QImage(coverage.data, width, height, width, QImage.Format.Format_Alpha8).copy()
+    width, height = mask.width(), mask.height()
+    coverage = QImage(width, height, QImage.Format.Format_Alpha8)
+    stride = coverage.bytesPerLine()
+    bits = coverage.bits()
+    if stride != width:
+        # Rows are padded to four bytes. The engine writes the pixels only, and so does
+        # QImage.fill(), so the padding is cleared here.
+        np.frombuffer(bits, dtype=np.uint8).reshape(height, stride)[:, width:] = 0
+    _coverage_into(mask, bits, stride)
+    return coverage
 
 
 def mask_coverage_array(mask: QImage) -> np.ndarray:
@@ -126,16 +156,64 @@ def normalize_mask_image(mask: QImage) -> None:
     width, height = mask.width(), mask.height()
     if width == 0 or height == 0:
         return
-    coverage = _coverage_array(mask)
+    if mask.format() == QImage.Format.Format_ARGB32_Premultiplied:
+        engine.mask_normalize(mask.bits(), mask.bytesPerLine(), width, height)
+        return
+    # The other two forms are read through their premultiplied bytes and take the result
+    # as it is: an opaque grey is the same four bytes in all three.
+    pixels = _premultiplied(mask)
+    engine.mask_normalize(pixels.bits(), pixels.bytesPerLine(), width, height)
     bits = mask.bits()
     if hasattr(bits, "setsize"):
         bits.setsize(mask.bytesPerLine() * height)
     rows = np.frombuffer(bits, dtype=np.uint8).reshape(height, mask.bytesPerLine())
-    channels = rows[:, : width * 4].reshape(height, width, 4)
-    channels[:, :, 0] = coverage
-    channels[:, :, 1] = coverage
-    channels[:, :, 2] = coverage
-    channels[:, :, 3] = 255
+    rows[:, : width * 4] = _byte_rows(pixels)[:, : width * 4]
+
+
+def update_mask_coverage_alpha8(coverage: QImage, mask: QImage, rect: QRect) -> bool:
+    """Rewrite *rect* of an Alpha8 coverage image from the pixels of *mask* there.
+
+    *coverage* is what `mask_coverage_alpha8` returned for an earlier state of *mask*;
+    *rect* must lie inside both. Returns False, with nothing written, when the two do not
+    fit that description; the caller then computes the coverage of the whole mask.
+    """
+
+    if (
+        mask.format() != QImage.Format.Format_ARGB32_Premultiplied
+        or coverage.format() != QImage.Format.Format_Alpha8
+        or (coverage.width(), coverage.height()) != (mask.width(), mask.height())
+    ):
+        return False
+    x, y, width, height = rect.getRect()
+    if width <= 0 or height <= 0:
+        return True
+    source_stride, dest_stride = mask.bytesPerLine(), coverage.bytesPerLine()
+    source_start, dest_start = y * source_stride + x * 4, y * dest_stride + x
+    source = memoryview(mask.constBits())[
+        source_start : source_start + (height - 1) * source_stride + width * 4
+    ]
+    dest = memoryview(coverage.bits())[dest_start : dest_start + (height - 1) * dest_stride + width]
+    engine.mask_coverage(dest, dest_stride, source, source_stride, width, height)
+    return True
+
+
+def normalize_mask_rect(mask: QImage, rect: QRect) -> bool:
+    """Rewrite the pixels of *rect* into the canonical form, as `normalize_mask_image` does.
+
+    *rect* must lie inside the mask. Returns False, with nothing written, for a mask that
+    does not hold premultiplied pixels; such a mask is normalized whole.
+    """
+
+    if mask.format() != QImage.Format.Format_ARGB32_Premultiplied:
+        return False
+    x, y, width, height = rect.getRect()
+    if width <= 0 or height <= 0:
+        return True
+    stride = mask.bytesPerLine()
+    start = y * stride + x * 4
+    rows = memoryview(mask.bits())[start : start + (height - 1) * stride + width * 4]
+    engine.mask_normalize(rows, stride, width, height)
+    return True
 
 
 def coverage_to_mask_image(coverage: QImage | np.ndarray) -> QImage:

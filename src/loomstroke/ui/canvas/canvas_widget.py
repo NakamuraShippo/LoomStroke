@@ -33,6 +33,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from loomstroke.core.canvas_invalidation import RenderInvalidation
+from loomstroke.core.selection_state import build_selection_state_snapshot
 from loomstroke.host_api import HostAPI, StrokePoint
 from loomstroke.ui.layer_snapshot_renderer import (
     bind_layer_snapshot_renderer,
@@ -50,6 +51,7 @@ from .guide_preview_interaction import route_guide_preview
 from .guide_snap_feedback import GuideSnapFeedback
 from .input_handler import InputHandler
 from .layout_grid_overlay import draw_layout_grid
+from .panel_frame_preview_export import preview_selection_outline
 from .perspective_handle_interaction import route_assist_handles
 from .projection_state import ProjectionStateTracker
 from .render_scene import (
@@ -57,7 +59,11 @@ from .render_scene import (
     build_render_scene_snapshot,
 )
 from .screen_space_overlay import ScreenSpaceOverlayManager
-from .selection_outline import selection_outline_path
+from .selection_outline import (
+    OUTLINE_HIDDEN,
+    ViewportSelectionOutline,
+    selection_outline_path,
+)
 from .three_d_interaction import Canvas3DLayerInteractionController
 from .trim_preview_overlay import draw_bleed_overlay, draw_trim_preview
 from .vector_selection_overlay import draw_vector_selection_overlay
@@ -220,6 +226,7 @@ class CanvasWidget(_CanvasWidgetBase):
         self._marching_ants_timer.setInterval(80)  # ~12fps for animation
         self._ants_path_cache: QPainterPath | None = None
         self._ants_path_mask_key: tuple[int, tuple[int, int, int, int]] | None = None
+        self._ants_viewport_outline = ViewportSelectionOutline()
 
         self._gl_compositor = SimpleNamespace(
             _initialized=False,
@@ -637,6 +644,7 @@ class CanvasWidget(_CanvasWidgetBase):
                 include_selection_preview=False,
                 include_frame_preview=True,
                 include_paint_preview=True,
+                selection_snapshot=build_selection_state_snapshot(canvas, share_images=True),
             )
             invalidation = self._consume_render_invalidation(canvas)
             pixmap, frame_rendered = self._render_or_reuse_wgpu_bitmap_frame(
@@ -2065,6 +2073,9 @@ class CanvasWidget(_CanvasWidgetBase):
         if not has_sel:
             self._ants_path_cache = None
             self._ants_path_mask_key = None
+            viewport_outline = getattr(self, "_ants_viewport_outline", None)
+            if viewport_outline is not None:
+                viewport_outline.clear()
         if has_sel and not self._marching_ants_timer.isActive():
             self._marching_ants_timer.start()
         elif not has_sel and self._marching_ants_timer.isActive():
@@ -2099,20 +2110,36 @@ class CanvasWidget(_CanvasWidgetBase):
         """
         if not self._host_api:
             return
+        mapped = None
         if selection_outline is None:
             canvas = self._host_api.canvas
             mask = getattr(canvas, "_selection_mask", None)
             bounds = getattr(canvas, "_selection_bounds", None)
+            mapped = preview_selection_outline(canvas)
         else:
             mask, bounds = selection_outline
-        if mask is None or bounds is None:
-            return
-        if bounds.isEmpty():
-            return
+        if mapped is None or mapped.isEmpty():
+            mapped = None
+            if mask is None or bounds is None:
+                return
+            if bounds.isEmpty():
+                return
 
         painter.save()
+        # One-pixel cosmetic lines on pixel edges need no antialiasing, which made
+        # every repaint of a large outline several times slower.
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
-        path = self._get_selection_outline_path(mask, bounds)
+        path = mapped
+        if path is None:
+            viewport_outline = getattr(self, "_ants_viewport_outline", None)
+            if viewport_outline is not None:
+                path = viewport_outline.outline(painter, mask, bounds)
+            if path is OUTLINE_HIDDEN:
+                painter.restore()
+                return
+            if path is None:
+                path = self._get_selection_outline_path(mask, bounds)
         if path is None or path.isEmpty():
             path = QPainterPath()
             path.addRect(bounds)

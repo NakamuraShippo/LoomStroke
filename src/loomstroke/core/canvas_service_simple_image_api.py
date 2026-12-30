@@ -26,6 +26,12 @@ from loomstroke.core.canvas_layer_model import _Layer
 from loomstroke.core.commands import (
     ApplyImageCommand,
 )
+from loomstroke.core.deep_color import merge as deep_color_merge
+from loomstroke.core.deep_color.edit_guard import (
+    is_deep_color_document,
+    refused,
+    view_only_refused,
+)
 from loomstroke.core.events import DocumentChangeEvent
 from loomstroke.core.image_size.resample_snapshot import ResampleSnapshot
 from loomstroke.host_api import LayerRef
@@ -117,7 +123,7 @@ class CanvasServiceImageApiMixin(_CanvasServiceImageApiBase):
         if profile is not None and not hasattr(profile, "data"):
             raise TypeError("color profile must be a ColorProfile or None")
         current = getattr(self, "color_profile", None)
-        if current == profile:
+        if current == profile or view_only_refused(self, "Color Profile"):
             return False
         self.color_profile = profile
         if getattr(self, "_event_bus", None):
@@ -253,6 +259,9 @@ class CanvasServiceImageApiMixin(_CanvasServiceImageApiBase):
         Returns:
             True on success.
         """
+        if is_deep_color_document(self):
+            merged = deep_color_merge.merge(self, "down", source_id=source_id, target_id=target_id)
+            return merged is not None
         return self._merge_flatten().merge_layer_down(source_id, target_id)
 
     def merge_visible_layers(self) -> str | None:
@@ -309,6 +318,8 @@ class CanvasServiceImageApiMixin(_CanvasServiceImageApiBase):
 
     def bake_3d_layer_snapshot(self, layer_id: str, *, name: str | None = None) -> str | None:
         """Add the current 3D layer view as a new raster layer."""
+        if refused(self, "Bake 3D Layer"):
+            return None
         return self._merge_flatten().bake_3d_layer_snapshot(layer_id, name=name)
 
     def render_3d_layer_maps(

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from typing import Any
 
 from PySide6.QtGui import QImage, QPainter
@@ -18,6 +17,7 @@ from .filter_layer_blend import (
 from .filters import FILTER_LAYER_TYPE
 from .filters.screentone import FILTER_TYPE as SCREENTONE_FILTER_TYPE
 from .filters.screentone import screentone_runtime_params
+from .unique_time import unique_time_ns
 
 logger = logging.getLogger(__name__)
 
@@ -207,7 +207,7 @@ class CanvasFilterLayerService:
                 return None
             target_list = parent.children
 
-        filter_id = f"effect-{time.time_ns()}"
+        filter_id = f"effect-{unique_time_ns()}"
         filter_layer = self._layer_type(
             id=filter_id,
             name=filter_type.replace("_", " ").title(),

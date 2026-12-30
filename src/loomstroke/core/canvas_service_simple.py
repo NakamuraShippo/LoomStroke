@@ -139,6 +139,7 @@ from loomstroke.core.commands import (
     LayerTransform,
     LayerVisibilityCommand,
 )
+from loomstroke.core.deep_color.edit_guard import refused
 from loomstroke.core.document_capture_guard import DocumentCaptureGuardMixin
 from loomstroke.core.fill.commands_fill import (
     FloodFillCommand,
@@ -161,6 +162,7 @@ from loomstroke.host_api import (
 )
 
 from .events import DocumentChangeEvent, Events, HistoryChangedEvent
+from .unique_time import unique_time_ns
 
 if TYPE_CHECKING:
     pass
@@ -315,6 +317,7 @@ class SimpleCanvasService(
         # capture service (first-touch fragments for raster strokes, an
         # explicit dense snapshot for mask edits — RJS P0-05).
         self._in_transaction = False
+        self._stroke_coverage: tuple[tuple, Any] | None = None
         self._transaction_label = ""
         self._txn_preimage_capture = CanvasRasterPreimageCaptureService()
         self._mask_edit_flag: bool = False
@@ -516,7 +519,7 @@ class SimpleCanvasService(
             raise RuntimeError("Selection preview could not be restored before document reset")
         from .depth_surface import empty_depth_surface_state  # noqa: PLC0415
 
-        self._doc = DocumentRef(id=f"doc-{time.time_ns()}", name=name or "Untitled")
+        self._doc = DocumentRef(id=f"doc-{unique_time_ns()}", name=name or "Untitled")
         self.__dict__.update(empty_depth_surface_state())
         self._width = max(1, int(width))
         self._height = max(1, int(height))
@@ -542,6 +545,7 @@ class SimpleCanvasService(
         self._vector_preview_layer_id = None
 
         self._in_transaction = False
+        self._stroke_coverage = None
         self._transaction_label = ""
         self._active_history_group = None
         self._txn_preimage_capture.reset()
@@ -633,7 +637,7 @@ class SimpleCanvasService(
     def ensure_vector_layer(self) -> LayerRef | None:
         """Ensure an active draw-vector layer exists and return its reference."""
         logger.info("ensure_vector_layer called", stack_info=False)
-        if not self._layers:
+        if not self._layers or refused(self, "Vector Layer"):
             return None
         # By id: a nested active vector layer must be recognised as such
         # instead of reporting the group that contains it.
@@ -687,6 +691,8 @@ class SimpleCanvasService(
         recompose: bool = False,
     ) -> tuple[str, int] | None:
         """Append a vector object to a vector layer."""
+        if refused(self, "Add Vector Object"):
+            return None
 
         target = self._get_layer_by_id(layer_id) if layer_id else None
         if target is None and self._layers:

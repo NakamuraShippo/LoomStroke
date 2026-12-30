@@ -45,14 +45,23 @@ class CreatedLayerHistory:
         canvas._recompose()
 
     def create(
-        self, canvas: Any, name: str, layer_type: str, values: dict[str, Any] | None = None
+        self,
+        canvas: Any,
+        name: str,
+        layer_type: str,
+        values: dict[str, Any] | None = None,
+        children: list[Any] | None = None,
     ) -> bool:
+        """`children` are unattached layers the new group adopts (a duplicated group)."""
         try:
             if self.layer is None:
                 active = self._active(canvas)
                 layer = canvas._layer_tree()._prepare_layer_for_history(name, layer_type=layer_type)
                 for key, value in (values or {}).items():
                     setattr(layer, key, value)
+                for child in children or ():
+                    child.parent_id = layer.id
+                    layer.children.append(child)
                 self.layer, self.index, self.active_before = layer, len(canvas._layers), active
             return self.restore(canvas)
         except Exception as exc:

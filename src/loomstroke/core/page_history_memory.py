@@ -28,6 +28,8 @@ from loomstroke.core.canvas_history_entries import (
     _MergeVisibleEntry,
     _ResizeEntry,
 )
+from loomstroke.core.history_tile_payload import TiledImagePayload
+from loomstroke.engine.tiles import tile_size
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,9 @@ def _bytes_len(data: Any, seen: set[int]) -> int:
     if key in seen:
         return 0
     seen.add(key)
+    if isinstance(data, TiledImagePayload):
+        # Tiles are shared between patches and within one: count each once.
+        return sum(_bytes_len(tile.data, seen) for tile in data.tiles)
     try:
         return len(data)
     except TypeError:
@@ -98,6 +103,22 @@ def _estimate_ndarray(array: Any, seen: set[int]) -> int:
     return _OPAQUE_OBJECT_OVERHEAD
 
 
+def _estimate_deep_color(pixels: Any, seen: set[int]) -> int:
+    """Bytes of the engine tiles a 16-bit layer keeps; transparent tiles hold none.
+
+    `layer()` shares the snapshot's tiles and copies none, so asking it is cheap.
+    """
+    if pixels is None or id(pixels) in seen:
+        return 0
+    seen.add(id(pixels))
+    try:
+        stored = int(pixels.layer().stored_tiles)
+        return stored * tile_size() ** 2 * int(pixels.pixel_format.bytes_per_pixel)
+    except Exception:
+        logger.exception("Deep colour retained-byte estimate failed")
+        return _OPAQUE_OBJECT_OVERHEAD
+
+
 def _estimate_layer_snapshot(layer: Any, seen: set[int]) -> int:
     key = id(layer)
     if key in seen:
@@ -109,6 +130,7 @@ def _estimate_layer_snapshot(layer: Any, seen: set[int]) -> int:
     if native is not None:
         total += _estimate_ndarray(native.inks, seen) + _estimate_ndarray(native.alpha, seen)
         total += _bytes_len(native.profile, seen)
+    total += _estimate_deep_color(getattr(layer, "deep_color", None), seen)
     total += _estimate_ndarray(getattr(layer, "layer_mask_image", None), seen)
     total += _estimate_ndarray(
         getattr(layer, "filter_mask_image", getattr(layer, "effect_mask_image", None)), seen
@@ -217,6 +239,8 @@ def _estimate_history_entry(entry: Any, seen: set[int]) -> int:
             selection = getattr(snapshot, "selection", None)
             if selection:
                 total += _bytes_len(selection[0], seen)
+            for pixels in (getattr(snapshot, "deep_layers", None) or {}).values():
+                total += _estimate_deep_color(pixels, seen)
         return total
     if isinstance(entry, _MergeEntry):
         total = _ENTRY_OVERHEAD

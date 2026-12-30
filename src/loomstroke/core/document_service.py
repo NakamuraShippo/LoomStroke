@@ -15,6 +15,9 @@ from numpy.typing import NDArray
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 
+from loomstroke.core.deep_color.edit_guard import refused, replacing_document
+from loomstroke.core.image_array_depth import eight_bit
+
 from ..host_api import (
     CanvasService,
 )
@@ -199,6 +202,9 @@ class DocumentServiceImpl(DocumentServiceBase):
 
     def _document_capture_blocked(self) -> bool:
         return is_document_capture_blocked(self._canvas)
+
+    def _document_save_unsupported(self) -> bool:
+        return self._persistence_service.save_unsupported()
 
     def _recovery_sources_in_use(self) -> set[Path] | None:
         if self._page_service is None:
@@ -600,7 +606,8 @@ class DocumentServiceImpl(DocumentServiceBase):
             raise RuntimeError(
                 "Selection preview could not be restored before document replacement"
             )
-        canvas.update_canvas_config(width=metadata.width, height=metadata.height)
+        with replacing_document(canvas):
+            canvas.update_canvas_config(width=metadata.width, height=metadata.height)
 
         background_color = metadata.background_color
 
@@ -773,13 +780,14 @@ class DocumentServiceImpl(DocumentServiceBase):
         if arr.ndim != 3:
             raise ValueError("image data must be HxWxC")
 
+        # Depth first: the alpha added below is an eight-bit 255.
+        if arr.dtype != np.uint8:
+            arr = eight_bit(arr)
+
         if arr.shape[2] == 3:
             alpha = np.full((arr.shape[0], arr.shape[1], 1), 255, dtype=arr.dtype)
 
             arr = np.concatenate([arr, alpha], axis=2)
-
-        if arr.dtype != np.uint8:
-            arr = np.clip(arr, 0, 255).astype(np.uint8)
 
         return arr
 
@@ -874,6 +882,9 @@ class DocumentServiceImpl(DocumentServiceBase):
         canvas = self._canvas
 
         assert isinstance(canvas, SimpleCanvasService)
+
+        if refused(canvas, "Import Image"):
+            return None
 
         if any(layer.native_cmyk is not None for layer in canvas._layer_tree().flatten_layers()):
             from .native_cmyk.image_import_command import (  # noqa: PLC0415

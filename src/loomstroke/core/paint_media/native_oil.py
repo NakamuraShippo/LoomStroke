@@ -1,45 +1,91 @@
-"""Use Rust for the two per-pixel passes of the reference oil brush."""
+"""Use Rust for the reference oil brush: one dab is one call into the extension."""
+
+import math
 
 import numpy as np
 
-from .oil import OilBrush
+from .oil import _DRY_BRUSH, _DRY_EDGE, _STREAK, OilBrush, _density
+from .paper import sample_tooth
+
+_DRY = (_STREAK, _DRY_BRUSH, _DRY_EDGE)
+# NumPy's own single-precision functions, which the kernel calls on its work space.
+_MATHS = (np.log, np.exp, np.sin)
 
 
 class RustOilBrush(OilBrush):
     def __init__(self, stroke, native):
         super().__init__(stroke)
         self.native = native
+        self._first_tip = float(self.tip_positions[0])
+        # Work space of the kernel: the plane across the bristles, the bending, the colour
+        # each tuft picked up and the colour each bristle lays down.
+        self._across = np.empty(stroke.x.shape, dtype=np.float32)
+        self._bend = np.empty(stroke.x.shape, dtype=np.float32)
+        self._picked = np.empty((self._BUNDLES, 3), dtype=np.float32)
+        self._table = np.empty((len(self.bristles), 3), dtype=np.float32)
 
-    def _contact_sums(self, pieces, across, along):
-        sums = np.zeros((self._BUNDLES, 5), dtype=np.float64)
+    def dab(self, x, y, pieces):
+        # The state of the stroke moves on as in OilBrush.dab; the kernel does the rest of
+        # that method with the same arithmetic.
+        ink = self.stroke.dab_ink
+        if ink is not self._ink_source:
+            target = _density(ink)
+            self.loads += target - self.ink
+            self.ink, self._ink_source = target, ink
+        self.footprint = self.stroke.contact.apply(self.upright_footprint)
+        distance = self._orientation(x, y)
+        self.length += distance
+        load = self.stroke.load = max(0.18, math.exp(-self.length / self.depletion_distance))
+        dry = load < 1.0
+        packed = []
         for tile, sector, mask in pieces:
-            # Keep the sample lattice anchored to brush space across tile boundaries.
-            origin = (-mask[0].start % self.step, -mask[1].start % self.step)
-            self.native.oil_pickup(
-                tile.pixels[sector],
-                self.footprint[mask],
-                across[mask],
-                along[mask],
-                self.radius,
-                self.forward,
-                self.step,
-                origin,
-                sums,
+            if dry and tile.tooth is None:
+                tile.tooth = self._tooth(tile)
+            rows, columns = mask
+            packed.append(
+                (
+                    tile.pixels,
+                    tile.grain,
+                    tile.tooth if dry else None,
+                    sector[0].start,
+                    sector[1].start,
+                    rows.start,
+                    columns.start,
+                    rows.stop - rows.start,
+                    columns.stop - columns.start,
+                )
             )
-        return sums
+        self.native.oil_dab(
+            packed,
+            self.footprint,
+            self.stroke.x,
+            self.stroke.y,
+            self.direction,
+            self.radius,
+            self.forward,
+            self.length,
+            distance,
+            self.step,
+            load,
+            self.loads,
+            self.ink,
+            self.uptake,
+            self.replenishment,
+            self.left,
+            self.fade,
+            self.bristles,
+            self._first_tip,
+            self._SAMPLES_PER_PIXEL,
+            self._across,
+            self._bend,
+            self._picked,
+            self._table,
+            _DRY,
+            _MATHS,
+        )
 
-    def _lay_down(self, pieces, index, palette):
-        load_factor = 0.6 + 0.4 * self.stroke.load
-        # The dry-brush terms are prepared as in the reference; the kernel multiplies
-        # them in the same order.
-        bristles = self._dry_bristles()
-        for tile, sector, mask in pieces:
-            self.native.oil_deposit(
-                tile.pixels[sector],
-                tile.grain[sector],
-                self._catching(self.footprint[mask], tile, sector),
-                index[mask],
-                bristles,
-                palette,
-                load_factor,
-            )
+    def _tooth(self, tile):
+        layer = self.stroke.layer
+        sheet = tile.rect.translated(int(layer.offset_x), int(layer.offset_y))
+        # Kept in units of the soft edge, as OilBrush._catching keeps it.
+        return sample_tooth(sheet, self.stroke.paper, tile.grain) / np.float32(_DRY_EDGE)

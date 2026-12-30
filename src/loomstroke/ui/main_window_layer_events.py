@@ -3,10 +3,30 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Mapping
 from typing import Any, cast
 
 logger = logging.getLogger(__name__)
+
+_LAYER_NAME = re.compile(r"Layer (\d+)")
+
+
+def next_layer_number(layers: Any) -> int:
+    """Return one more than the highest "Layer N" anywhere in the tree.
+
+    Counting layers reused a name after a deletion ("Layer 3" twice) and
+    ignored layers inside groups.
+    """
+    highest = 0
+    pending = list(layers or [])
+    while pending:
+        layer = pending.pop()
+        match = _LAYER_NAME.fullmatch(str(getattr(layer, "name", "") or ""))
+        if match:
+            highest = max(highest, int(match.group(1)))
+        pending.extend(getattr(layer, "children", None) or [])
+    return highest + 1
 
 
 class MainWindowLayerEventCoordinator:
@@ -134,7 +154,7 @@ class MainWindowLayerEventCoordinator:
         canvas = self._canvas()
         if canvas is None:
             return
-        count = len(getattr(canvas, "_layers", []))
+        count = next_layer_number(getattr(canvas, "_layers", []))
         canvas_any = cast(Any, canvas)
         from loomstroke.core.commands import AddLayerCommand  # noqa: PLC0415
 

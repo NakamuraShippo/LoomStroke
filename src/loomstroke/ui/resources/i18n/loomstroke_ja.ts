@@ -6389,6 +6389,10 @@ Do you want to save them?</source>
 <context>
     <name>BasicFillBucket</name>
     <message>
+        <source>Anti-alias</source>
+        <translation>アンチエイリアス</translation>
+    </message>
+    <message>
         <source>Fill Mode</source>
         <translation>塗りつぶし方式</translation>
     </message>
@@ -7765,6 +7769,18 @@ Use "Edit Filters" to add.</source>
 <context>
     <name>BasicEraser</name>
     <message>
+        <source>Flow</source>
+        <translation>流量</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>丸</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>ブラシ先端</translation>
+    </message>
+    <message>
         <source>Stays clean</source>
         <translation>汚れにくさ</translation>
     </message>
@@ -8274,6 +8290,26 @@ Use "Edit Filters" to add.</source>
     <message>
         <source>Mask Ops</source>
         <translation>マスク操作</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>補間</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>ケージの写像</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>反転なし</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>平均値座標</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>反転なしの写像ではこのケージの形にできません。ケージの変形を弱めるか、「ケージの写像」を「平均値座標」にしてください。</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -10987,6 +11023,14 @@ Use "Edit Filters" to add.</source>
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>1チャンネルのビット数:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16bitの文書はまだCMYKへ変換できません。</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>CMYK ICCプロファイルを使い、すべてのページを編集可能なCMYKへ変換します。</translation>
     </message>
@@ -11095,6 +11139,82 @@ Use "Edit Filters" to add.</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8ビット</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16ビット</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>この操作は16ビットの文書ではまだ使えません。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32ビットの画像は、見ることと書き出すことだけができます。編集はできません。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32ビットの画像は LoomStroke プロジェクトとして保存できません。書き出しを使ってください。</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32ビット画像 (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>露出</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>0 に戻す</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>画像の見える明るさだけを、段の単位で変えます。画像そのものは変わりません。</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>GPUの表示が使われていないため、露出を変えられません。</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32ビットのまま (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32ビットのまま (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32ビットのまま (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>見えているとおり・16ビット (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>見えているとおり・8ビット (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>1.0 を超える値も含めて、すべての値をそのまま残します。露出は反映しません。</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>1.0 を超える値も残しますが、精度が下がり、透明度は残りません。露出は反映しません。</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>今見えているとおりに書き出します。露出は {exposure} EV です。</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR 画像 (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR 画像 (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -13214,6 +13334,18 @@ GPU合成処理を初期化できませんでした。グラフィックスド�
 </context>
 <context>
     <name>DocumentModeDialog</name>
+    <message>
+        <source>Convert to CMYK</source>
+        <translation>CMYKへの変換</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8bit / 16bitの変換</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>モードの一覧と見積もり (文書は変わりません)</translation>
+    </message>
     <message>
         <source>Close</source>
         <translation>閉じる</translation>
@@ -16505,6 +16637,94 @@ Select a file to recover.</source>
 </context>
 <context>
     <name>__shared__</name>
+    <message>
+        <source>Convert to CMYK</source>
+        <translation>CMYKへの変換</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8bit / 16bitの変換</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>モードの一覧と見積もり (文書は変わりません)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>1チャンネルのビット数:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>すべてのページを、1チャンネルあたり8bitと16bitの間で変換します。</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>文書を16bitへ変換</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>文書を8bitへ変換</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYKの文書は16bitへ変換できません。</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>文書を変換できませんでした。</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>変換を準備中...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>次のレイヤーは、まだ16bitにできません:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>ほか{count}件</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>16bitへ変換しました。元に戻す操作で8bitに戻せます。</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>8bitへ変換しました。元に戻す操作で16bitに戻せます。</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>CMYKのレイヤーです。</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>レイヤーマスクがあります。</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>フィルターか効果があります。</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>16bitにできるのは、ラスターレイヤーとグループだけです。</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>移動か変形がされています。</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>ページと同じ大きさではありません。</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16bitの文書はまだCMYKへ変換できません。</translation>
+    </message>
     <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>16 ビット CMYK の出力には原稿と同じ ICC プロファイルが必要です。</translation>
@@ -20814,6 +21034,10 @@ Click to show as panel</source>
         <translation>キャッシュサイズ:</translation>
     </message>
     <message>
+        <source>Cage Mapping</source>
+        <translation>ケージの写像</translation>
+    </message>
+    <message>
         <source>Cancel failed: {error}</source>
         <translation>キャンセルに失敗しました: {error}</translation>
     </message>
@@ -23642,6 +23866,10 @@ Click to show as panel</source>
         <translation>集中線</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>反転なし</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>出力先:</translation>
     </message>
@@ -25384,6 +25612,10 @@ Click to show as panel</source>
     <message>
         <source>Maximum expansion</source>
         <translation>伸ばし量の上限</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>平均値座標</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -27200,6 +27432,82 @@ Type: {type}</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8ビット</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16ビット</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>この操作は16ビットの文書ではまだ使えません。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32ビットの画像は、見ることと書き出すことだけができます。編集はできません。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32ビットの画像は LoomStroke プロジェクトとして保存できません。書き出しを使ってください。</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32ビット画像 (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>露出</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>0 に戻す</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>画像の見える明るさだけを、段の単位で変えます。画像そのものは変わりません。</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>GPUの表示が使われていないため、露出を変えられません。</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32ビットのまま (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32ビットのまま (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32ビットのまま (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>見えているとおり・16ビット (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>見えているとおり・8ビット (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>1.0 を超える値も含めて、すべての値をそのまま残します。露出は反映しません。</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>1.0 を超える値も残しますが、精度が下がり、透明度は残りません。露出は反映しません。</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>今見えているとおりに書き出します。露出は {exposure} EV です。</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR 画像 (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR 画像 (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -29948,6 +30256,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>フィルター描画に失敗しました。確定済みの画素は保持されています。</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>反転なしの写像ではこのケージの形にできません。ケージの変形を弱めるか、「ケージの写像」を「平均値座標」にしてください。</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -32926,6 +33238,190 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Replace Smart Object Contents</source>
         <translation>スマートオブジェクトの内容の置き換え</translation>
+    </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>リモートのクライアントがペアリングコードを入力し、LoomStroke への接続を求めています。
+
+クライアント: {name}
+戻り先: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>許可範囲</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>リモート接続を追加</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>許可</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>リモートからの MCP 接続を許可しますか?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>クライアントに許可する操作:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>クライアント ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>クライアントを登録しました</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>クライアントシークレット</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>接続済みのクライアント</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>コネクタの URL</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>拒否</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>開いている原稿の編集</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>リモート接続を有効にする (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>これをクライアントの OAuth の設定に入力してください。シークレットは今だけ表示されます(LoomStroke はハッシュしか保存しません)。</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>最終利用</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>クライアントの自己登録を受け付ける</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>ローカルのポート</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>トンネルの転送先になる 127.0.0.1 のポート。</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>クライアント一覧に表示する名前:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>クライアント ID とシークレットの入力欄がないクライアントで必要です。どの接続にも、ペアリングコードとあなたの許可が必要なことは変わりません。</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>まだ呼び出しはありません。</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>未許可</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>利用できません</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>ペアリングコード: {code}
+残り {minutes}:{seconds} 以内に接続ページで入力してください。コードは 1 回だけ使えます。</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>公開 URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>クライアントを登録</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>クライアントを登録…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>リモート接続 (上級者向け)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>トンネル (Tailscale Funnel など) の設定によっては、リモート接続はインターネットから到達できます。使わないときは無効にし、トンネルも止めてください。</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>リモートからの呼び出し記録</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>リモートからの呼び出しはリモート用の許可フォルダーを使い、外部サービスを使う前には必ず確認します。クライアントは後から環境設定で削除できます。</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>リモート用の許可フォルダー</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>クライアントを削除</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name} を削除しますか? 接続はすぐに切れ、使うには新しいペアリングコードで接続し直す必要があります。</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>リモート用の許可フォルダーを選択</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>リモートのクライアントが読み書きできるフォルダー (セミコロン区切り)。空のときはファイルを読み書きできません。ローカル用の許可フォルダーとは別です。</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>呼び出し記録を表示</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>停止中: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>トンネルが公開する HTTPS のアドレス。リモートのクライアントは、この末尾に /mcp を付けたアドレスへ接続します。</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>ペアリングコードの期限が切れました。</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>このクライアントはインターネット経由で自分で登録しました。いまご自身で接続を始めた場合だけ許可してください。</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>外部サービス (ComfyUI、LLM) の利用と接続先の変更</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>原稿・レイヤー・設定の閲覧</translation>
     </message>
 </context>
 <context>
@@ -36163,6 +36659,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>追加の確認ダイアログを省略する</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>許可範囲</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>リモート接続を追加</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>クライアント ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>クライアントを登録しました</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>クライアントシークレット</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>接続済みのクライアント</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>コネクタの URL</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>リモート接続を有効にする (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>これをクライアントの OAuth の設定に入力してください。シークレットは今だけ表示されます(LoomStroke はハッシュしか保存しません)。</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>外部サービス</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>最終利用</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>クライアントの自己登録を受け付ける</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>ローカルのポート</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>トンネルの転送先になる 127.0.0.1 のポート。</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>クライアント一覧に表示する名前:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>クライアント ID とシークレットの入力欄がないクライアントで必要です。どの接続にも、ペアリングコードとあなたの許可が必要なことは変わりません。</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>まだ呼び出しはありません。</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>未許可</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>利用できません</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>停止中</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>ペアリングコード: {code}
+残り {minutes}:{seconds} 以内に接続ページで入力してください。コードは 1 回だけ使えます。</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>公開 URL</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>クライアントを登録</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>クライアントを登録…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>リモート接続 (上級者向け)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>トンネル (Tailscale Funnel など) の設定によっては、リモート接続はインターネットから到達できます。使わないときは無効にし、トンネルも止めてください。</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>リモートからの呼び出し記録</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>リモート用の許可フォルダー</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>クライアントを削除</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name} を削除しますか? 接続はすぐに切れ、使うには新しいペアリングコードで接続し直す必要があります。</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>実行中</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>リモート用の許可フォルダーを選択</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>リモートのクライアントが読み書きできるフォルダー (セミコロン区切り)。空のときはファイルを読み書きできません。ローカル用の許可フォルダーとは別です。</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>呼び出し記録を表示</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>状態</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>停止中: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>トンネルが公開する HTTPS のアドレス。リモートのクライアントは、この末尾に /mcp を付けたアドレスへ接続します。</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>ペアリングコードの期限が切れました。</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>表示</translation>
+    </message>
 </context>
 <context>
     <name>MainWindowAIPresetMenuCoordinator</name>
@@ -36409,6 +37091,10 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>1チャンネルのビット数:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>文書をCMYKへ変換</translation>
@@ -39923,6 +40609,261 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Remove</source>
         <translation>削除</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>リモートのクライアントがペアリングコードを入力し、LoomStroke への接続を求めています。
+
+クライアント: {name}
+戻り先: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>許可</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>リモートからの MCP 接続を許可しますか?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>クライアントに許可する操作:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>拒否</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>開いている原稿の編集</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>リモートからの呼び出しはリモート用の許可フォルダーを使い、外部サービスを使う前には必ず確認します。クライアントは後から環境設定で削除できます。</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>このクライアントはインターネット経由で自分で登録しました。いまご自身で接続を始めた場合だけ許可してください。</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>外部サービス (ComfyUI、LLM) の利用と接続先の変更</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>原稿・レイヤー・設定の閲覧</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>許可範囲</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>接続済みのクライアント</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>コネクタの URL</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>最終利用</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>ローカルのポート</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>クライアント一覧に表示する名前:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>まだ呼び出しはありません。</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>未許可</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>利用できません</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>停止中</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>ペアリングコード: {code}
+残り {minutes}:{seconds} 以内に接続ページで入力してください。コードは 1 回だけ使えます。</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>公開 URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>クライアントを登録</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>リモート接続 (上級者向け)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>リモートからの呼び出し記録</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>リモート用の許可フォルダー</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>クライアントを削除</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name} を削除しますか? 接続はすぐに切れ、使うには新しいペアリングコードで接続し直す必要があります。</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>実行中</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>リモート用の許可フォルダーを選択</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>状態</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>停止中: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>ペアリングコードの期限が切れました。</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>クライアント ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>クライアントを登録しました</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>クライアントシークレット</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>これをクライアントの OAuth の設定に入力してください。シークレットは今だけ表示されます(LoomStroke はハッシュしか保存しません)。</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>すべてのページを、1チャンネルあたり8bitと16bitの間で変換します。</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>文書を16bitへ変換</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>文書を8bitへ変換</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYKの文書は16bitへ変換できません。</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>文書を変換できませんでした。</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>変換を準備中...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>次のレイヤーは、まだ16bitにできません:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>ほか{count}件</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>16bitへ変換しました。元に戻す操作で8bitに戻せます。</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>8bitへ変換しました。元に戻す操作で16bitに戻せます。</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>CMYKのレイヤーです。</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>レイヤーマスクがあります。</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>フィルターか効果があります。</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>16bitにできるのは、ラスターレイヤーとグループだけです。</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>移動か変形がされています。</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>ページと同じ大きさではありません。</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>すべてのページを、1チャンネルあたり8bitと16bitの間で変換します。</translation>
     </message>
 </context>
 </TS>

@@ -16,6 +16,9 @@ from .abr_extraction_budget import (
 
 logger = logging.getLogger(__name__)
 
+# The whole file is read into memory, so refuse oversized input before reading.
+MAX_ABR_FILE_BYTES = 512 * 1024 * 1024
+
 
 class ABRParseError(RuntimeError):
     """Raised when ABR parsing fails or encounters unsupported data."""
@@ -293,6 +296,13 @@ def _extract_tip_v6_record(
     return best_tip
 
 
+def _read_abr_bytes(path: Path) -> bytes:
+    size = path.stat().st_size
+    if size > MAX_ABR_FILE_BYTES:
+        raise ABRParseError(f"ABR file size {size:,} bytes exceeds limit {MAX_ABR_FILE_BYTES:,}")
+    return path.read_bytes()
+
+
 class ABRImporter:
     """Extract brush tip PNGs from Photoshop ABR files (v1/v2/v6)."""
 
@@ -303,8 +313,7 @@ class ABRImporter:
         if not abr_path.exists():
             raise ABRParseError(f"ABR file not found: {abr_file}")
 
-        data = abr_path.read_bytes()
-        reader = _BinaryReader(data)
+        reader = _BinaryReader(_read_abr_bytes(abr_path))
         version = reader.read_u16()
         tips: list[_BrushTip] = []
         budget_state = ExtractionBudgetState(budget) if budget is not None else None

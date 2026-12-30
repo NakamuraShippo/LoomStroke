@@ -86,7 +86,8 @@ async def probe_comfyui_url(
                     error="empty or non-dict /object_info response",
                 )
             return ProbeResult(url=url, ok=True)
-    except (TimeoutError, aiohttp.ClientError, OSError) as exc:
+    # ValueError covers a non-JSON body (json.JSONDecodeError).
+    except (TimeoutError, aiohttp.ClientError, OSError, ValueError) as exc:
         logger.debug("ComfyUI probe %s failed: %s", target, exc)
         return ProbeResult(url=url, ok=False, error=str(exc))
 

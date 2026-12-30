@@ -428,6 +428,9 @@ class InputHandler(QObject):
             self.state.tilt_x, self.state.tilt_y = x_tilt, y_tilt
         self._update_modifiers(event.modifiers())
         if not paint:
+            if event.type() == QTabletEvent.Type.TabletPress:
+                # Hover packets report zero pressure; they must not dilute the first contact.
+                self._pressure_history.clear()
             self._smooth_pressure()
         return self._create_stroke_point()
 

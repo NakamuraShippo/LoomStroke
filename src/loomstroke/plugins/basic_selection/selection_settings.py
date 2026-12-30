@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from ...core.selection_cage import DEFAULT_CAGE_MAPPING
+from ...core.transform_resample_kernel import DEFAULT_KERNEL
 from ..sdk.tool import ToolSettings
 
 
@@ -27,3 +29,7 @@ class SelectionSettings(ToolSettings):
     depth_wrap_tile: bool = False
     liquify_radius: int = 80
     liquify_strength: int = 50
+    # The kernel that samples a committed raster transform; the drag preview stays bilinear.
+    resampling: str = DEFAULT_KERNEL.value
+    # How the inside of a cage warp follows its edges.
+    cage_mapping: str = DEFAULT_CAGE_MAPPING.value

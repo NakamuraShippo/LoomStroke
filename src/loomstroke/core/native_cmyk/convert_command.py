@@ -32,6 +32,8 @@ class ConvertNativeCmykCommand(Command):
             self._original_profile = getattr(canvas, "color_profile", None)
             for layer in layers:
                 NativeCmykCapabilities.validate_layer(layer)
+                if getattr(layer, "deep_color", None) is not None:
+                    raise ValueError("16-bit documents cannot be converted to CMYK")
                 if layer.native_cmyk is not None:
                     raise ValueError("The document is already CMYK")
             states = []

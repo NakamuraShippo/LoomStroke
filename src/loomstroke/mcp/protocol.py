@@ -12,6 +12,7 @@ from .types import (
     PROTOCOL_VERSION,
     SERVER_NAME,
     SERVER_VERSION,
+    SUPPORTED_PROTOCOL_VERSIONS,
     McpStructuredError,
     ReasonCode,
 )
@@ -23,6 +24,7 @@ class McpProtocolRouter:
     def __init__(self, service: Any) -> None:
         self.service = service
         self.initialized = False
+        self.protocol_version = PROTOCOL_VERSION
         self._initialize_received = False
 
     async def handle_json(self, payload: str | bytes | Mapping[str, Any] | list[Any]) -> Any:
@@ -108,11 +110,14 @@ class McpProtocolRouter:
                 raise _invalid_params("initialize params must be an object.")
             if self._initialize_received:
                 raise _invalid_params("This connection has already received initialize.")
-            # A client requesting another revision must receive one we support.
-            # Empty params remain accepted for existing LoomStroke clients.
+            # A supported revision is echoed back; any other request receives
+            # PROTOCOL_VERSION. Empty params remain accepted for existing clients.
+            requested = params.get("protocolVersion")
+            if requested in SUPPORTED_PROTOCOL_VERSIONS:
+                self.protocol_version = requested
             self._initialize_received = True
             return {
-                "protocolVersion": PROTOCOL_VERSION,
+                "protocolVersion": self.protocol_version,
                 "capabilities": {
                     "resources": {"subscribe": False, "listChanged": False},
                     "tools": {"listChanged": False},

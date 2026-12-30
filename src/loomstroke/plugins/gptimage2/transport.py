@@ -28,6 +28,15 @@ OPENAI_IMAGE_GENERATIONS_ENDPOINT = "https://api.openai.com/v1/images/generation
 OPENAI_IMAGE_EDITS_ENDPOINT = "https://api.openai.com/v1/images/edits"
 _OPENAI_API_KEY_TOKEN_RE = re.compile(r"\bsk-[A-Za-z0-9_*\-=]{6,}")
 
+# 429 codes that a retry cannot fix (account credit / billing limits).
+_NON_RETRYABLE_429_CODES = frozenset({"insufficient_quota", "billing_hard_limit_reached"})
+
+
+class OpenAIImageRequestRejectedError(ImageGenerationAuthenticationError):
+    """A paid request OpenAI rejects until the request or the account changes."""
+
+    retryable = False
+
 
 class IGPTImage2Transport(Protocol):
     async def health(self) -> bool: ...
@@ -52,6 +61,17 @@ class IGPTImage2Transport(Protocol):
         api_key: str,
         input_pngs: Sequence[bytes] | None = None,
     ) -> bytes: ...
+
+
+def _openai_error_code(text: str) -> str:
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return ""
+    error = payload.get("error") if isinstance(payload, Mapping) else None
+    if not isinstance(error, Mapping):
+        return ""
+    return str(error.get("code") or error.get("type") or "").strip()
 
 
 def _extract_openai_error(status: int, text: str) -> str:
@@ -82,6 +102,8 @@ async def _read_image_response(response: aiohttp.ClientResponse) -> Any:
             f"OpenAI image generation failed with HTTP {status}."
         )
     text = await response.text()
+    if status == 400 or (status == 429 and _openai_error_code(text) in _NON_RETRYABLE_429_CODES):
+        raise OpenAIImageRequestRejectedError(_extract_openai_error(status, text))
     if status >= 400:
         raise RuntimeError(_extract_openai_error(status, text))
     try:

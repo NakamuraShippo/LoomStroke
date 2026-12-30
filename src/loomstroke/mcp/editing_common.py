@@ -11,6 +11,8 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication, QThread
 
+from loomstroke.core.deep_color.edit_guard import is_deep_color_document, is_view_only_document
+
 from .types import McpStructuredError, ReasonCode
 
 
@@ -110,6 +112,16 @@ async def edit_operation(
         if canvas is not None and getattr(canvas, "_in_transaction", False):
             raise McpStructuredError(
                 ReasonCode.CONFLICT, "Finish the current canvas transaction before editing."
+            )
+        # Document tools (open, new, save) pass require_canvas=False and stay available.
+        if require_canvas and is_deep_color_document(canvas):
+            raise McpStructuredError(
+                ReasonCode.CAPABILITY_UNAVAILABLE,
+                (
+                    "32-bit documents can only be viewed and exported."
+                    if is_view_only_document(canvas)
+                    else "16-bit documents cannot be edited yet."
+                ),
             )
         _check_revision(service, expected)
         before_revision = current_revision(service)

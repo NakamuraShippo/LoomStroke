@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from functools import cache
 from importlib import import_module
 from types import ModuleType
+from typing import Any
 
 from .native_oil import RustOilBrush
 from .native_watercolor import RustWatercolorBrush
@@ -14,7 +16,7 @@ from .stroke import MediaStroke
 _EXTENSION = "_loomstroke_paint"
 # Raise this together with KERNEL_VERSION in native/paint_media/src/lib.rs whenever a kernel's
 # signature or arithmetic changes, so updated sources never drive an older binary.
-KERNEL_VERSION = 2
+KERNEL_VERSION = 15
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -52,6 +54,12 @@ def native_module() -> ModuleType:
             "Build the paint extension with the project Python: scripts/build_paint_extension.py"
         )
     return module
+
+
+def native_kernel(name: str) -> Callable[..., Any] | None:
+    """Return one packaged kernel, or None so that the caller keeps its Python code."""
+    kernel = getattr(_available_module(), name, None)
+    return kernel if callable(kernel) else None
 
 
 class RustMediaStroke(MediaStroke):

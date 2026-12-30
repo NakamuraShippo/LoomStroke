@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 from PySide6.QtCore import QRect
 
+from .channels.channel_pixel_policy import ChannelPixelPolicy
 from .rgb_eraser_coverage import (
     is_standard_zero_rgb_erase,
     paint_rgb_erase_coverage,
     supports_rgb_erase_coverage,
 )
+from .stroke_coverage import flow_brush, rgb_coverage, rgb_patch, stroke_opacity
 
 
 class CanvasStrokePixelCommitService:
@@ -154,40 +157,43 @@ class CanvasStrokePixelCommitService:
         channels = owner.channels() if hasattr(owner, "channels") else None
         channel_before = channels.capture(layer, local_bounds) if channels else None
 
+        opacity = stroke_opacity(brush)
+        stroke = rgb_coverage(owner, layer, "paint", opacity)
+        patch = rgb_patch(layer, local_bounds)
+        coverage, original = stroke.read(bounds, patch)
+        target = SimpleNamespace(image=ChannelPixelPolicy.image(coverage))
+        pigment = flow_brush(brush)
         if depth_field is not None:
             from .depth_surface_paint import paint_depth_surface_stroke  # noqa: PLC0415
 
             paint_depth_surface_stroke(
                 owner=owner,
-                layer=layer,
+                layer=target,
                 field=depth_field,
                 points=points,
-                brush=brush,
+                brush=pigment,
                 color=color,
                 bounds=bounds,
-                local_bounds=local_bounds,
-                selection_mask=selection_mask if selection_bounds is not None else None,
+                local_bounds=target.image.rect(),
                 ref_height=ref_height,
-            )
-        elif selection_mask is not None and selection_bounds is not None:
-            owner._paint_into_selection(
-                layer=layer,
-                points=points,
-                brush=brush,
-                color=color,
-                bounds=bounds,
-                local_bounds=local_bounds,
             )
         else:
             owner._paint_into_layer(
-                layer=layer,
+                layer=target,
                 points=points,
-                brush=brush,
+                brush=pigment,
                 color=color,
-                offset_x=offset_x,
-                offset_y=offset_y,
+                offset_x=bounds.x(),
+                offset_y=bounds.y(),
             )
-
+        mask = (
+            selection_mask.copy(bounds)
+            if selection_mask is not None and selection_bounds is not None
+            else None
+        )
+        patch[:] = stroke.finish(
+            bounds, ChannelPixelPolicy.pixels(target.image), original, opacity, mask=mask
+        )
         owner._restore_alpha(layer, local_bounds, saved_alpha)
         if channels:
             channels.finish(layer, local_bounds, channel_before)

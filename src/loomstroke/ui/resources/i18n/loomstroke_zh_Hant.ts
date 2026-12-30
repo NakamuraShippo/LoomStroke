@@ -1461,6 +1461,10 @@
 </context>
     <context>
         <name>BasicFillBucket</name>
+    <message>
+        <source>Anti-alias</source>
+        <translation>反鋸齒</translation>
+    </message>
         <message>
             <source>Fill Mode</source>
             <translation>填充模式</translation>
@@ -1575,6 +1579,18 @@
 </context>
     <context>
         <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>流量</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>圓形</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>畫筆尖端</translation>
+    </message>
         <message>
             <source>Stays clean</source>
             <translation>不易變髒</translation>
@@ -3410,6 +3426,26 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Flip V</source>
         <translation>垂直翻轉</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>插值</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>籠形映射</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>無翻轉</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>均值座標</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>無翻轉映射無法達到此籠形。請減弱籠形變形，或將「籠形映射」設為「均值座標」。</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -7326,6 +7362,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>每色版位元數：</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16 位元文件目前還無法轉換為 CMYK。</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>將所有頁面轉換爲可編輯的 CMYK 模式，並使用 CMYK ICC 配置文件。</translation>
     </message>
@@ -7434,6 +7478,82 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8位</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16位</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>此操作尚不適用於 16 位元文件。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32 位元影像只能檢視和匯出，無法編輯。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32 位元影像無法儲存為 LoomStroke 專案。請改用匯出。</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32 位元影像 (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>曝光</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>重設為 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>僅改變影像顯示的亮度，以級為單位。影像本身不變。</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>未使用 GPU 顯示，因此無法變更曝光。</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>保留 32 位元數值 (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>保留 32 位元數值 (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>保留 32 位元數值 (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>依顯示效果，16 位元 (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>依顯示效果，8 位元 (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>保留所有數值，包括大於 1.0 的數值。不套用曝光。</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>保留大於 1.0 的數值，但精確度較低，且不保留透明度。不套用曝光。</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>依目前顯示效果寫入影像（曝光 {exposure} EV）。</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR 影像 (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR 影像 (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -11741,6 +11861,18 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>轉換為 CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8 位元 / 16 位元轉換</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>模式表與估算（不會變更文件）</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>位數</translation>
     </message>
@@ -15184,6 +15316,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>跳過額外的確認對話框</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>權限</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>新增遠端連線</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>瀏覽…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>用戶端 ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>用戶端已註冊</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>用戶端密鑰</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>已連線的用戶端</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>連接器 URL</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>編輯</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>啟用遠端存取 (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>請將這些填入用戶端的 OAuth 設定。密鑰只在此時顯示一次；LoomStroke 只保存其雜湊值。</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>外部服務</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>上次使用</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>允許用戶端自行註冊</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>本機連接埠</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>通道轉送到的 127.0.0.1 本機連接埠。</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>在用戶端清單中顯示的名稱：</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>當用戶端沒有填寫用戶端 ID 與密鑰的欄位時需要啟用。每次連線仍需要配對碼與你的核准。</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>尚無呼叫。</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>尚未核准</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>無法使用</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>未運行</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>配對碼：{code}
+請在 {minutes}:{seconds} 內於連線頁面輸入。此代碼只能使用一次。</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>公開 URL</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>重新整理</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>註冊用戶端</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>註冊用戶端…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>遠端存取（進階）</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>依你的通道設定（例如 Tailscale Funnel），遠端存取可能會從網際網路被連線。不使用時請關閉它並停止通道。</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>遠端呼叫記錄</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>遠端檔案根目錄</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>移除用戶端</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>要移除 {name} 嗎？它的連線會立即結束，之後必須用新的配對碼重新連線。</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>執行中</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>選擇遠端檔案根目錄</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>遠端用戶端可讀寫的資料夾，以分號分隔。留空表示不允許存取檔案。與本機檔案根目錄分開。</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>顯示呼叫記錄</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>狀態</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>已停止：{error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>通道公開的 HTTPS 位址。遠端用戶端連線到此位址後加上 /mcp。</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>配對碼已過期。</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>檢視</translation>
+    </message>
 </context>
 <context>
     <name>MainWindowAIPresetMenuCoordinator</name>
@@ -16090,6 +16408,10 @@ Operation: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>每色版位元數：</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>將文檔轉換爲CMYK</translation>
@@ -21927,6 +22249,94 @@ Do you want to save them?</source>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>轉換為 CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8 位元 / 16 位元轉換</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>模式表與估算（不會變更文件）</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>每色版位元數：</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>將所有頁面在每色版 8 位元與 16 位元之間轉換。</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>將文件轉換為 16 位元</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>將文件轉換為 8 位元</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK 文件無法轉換為 16 位元。</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>無法轉換文件。</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>正在準備轉換...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>以下圖層目前還無法設為 16 位元:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>以及另外 {count} 個</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>已轉換為 16 位元。復原可回到 8 位元。</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>已轉換為 8 位元。復原可回到 16 位元。</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>這是 CMYK 圖層。</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>它有圖層遮色片。</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>它有濾鏡或效果。</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>只有點陣圖層和群組可以設為 16 位元。</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>它已被移動或變形。</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>它與頁面大小不同。</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16 位元文件目前還無法轉換為 CMYK。</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>16 位元 CMYK 輸出必須使用文件的 ICC 描述檔。</translation>
     </message>
@@ -24571,6 +24981,10 @@ Select a file to recover.</source>
     <message>
         <source>Cache entries per layer</source>
         <translation>每圖層緩存條目數</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>籠形映射</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27905,6 +28319,10 @@ Select a file to recover.</source>
         <translation>集中線</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>無翻轉</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>文件夾:</translation>
     </message>
@@ -29843,6 +30261,10 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
     <message>
         <source>Maximum expansion</source>
         <translation>最大擴展</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>均值座標</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31961,6 +32383,82 @@ Type: {type}</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8位</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16位</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>此操作尚不適用於 16 位元文件。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32 位元影像只能檢視和匯出，無法編輯。</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32 位元影像無法儲存為 LoomStroke 專案。請改用匯出。</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32 位元影像 (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>曝光</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>重設為 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>僅改變影像顯示的亮度，以級為單位。影像本身不變。</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>未使用 GPU 顯示，因此無法變更曝光。</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>保留 32 位元數值 (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>保留 32 位元數值 (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>保留 32 位元數值 (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>依顯示效果，16 位元 (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>依顯示效果，8 位元 (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>保留所有數值，包括大於 1.0 的數值。不套用曝光。</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>保留大於 1.0 的數值，但精確度較低，且不保留透明度。不套用曝光。</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>依目前顯示效果寫入影像（曝光 {exposure} EV）。</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR 影像 (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR 影像 (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35099,6 +35597,10 @@ Do you want to save them?</source>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>濾鏡筆畫失敗。之前提交的像素已保留。</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>無翻轉映射無法達到此籠形。請減弱籠形變形，或將「籠形映射」設為「均值座標」。</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38348,6 +38850,190 @@ Click to show as panel</source>
         <source>Replace Smart Object Contents</source>
         <translation>取代智慧型物件內容</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>一個遠端用戶端輸入了配對碼，要求連線到 LoomStroke。
+
+用戶端：{name}
+返回位址：{host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>權限</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>新增遠端連線</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>允許</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>允許遠端 MCP 連線嗎？</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>允許用戶端：</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>用戶端 ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>用戶端已註冊</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>用戶端密鑰</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>已連線的用戶端</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>連接器 URL</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>拒絕</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>編輯已開啟的文稿</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>啟用遠端存取 (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>請將這些填入用戶端的 OAuth 設定。密鑰只在此時顯示一次；LoomStroke 只保存其雜湊值。</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>上次使用</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>允許用戶端自行註冊</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>本機連接埠</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>通道轉送到的 127.0.0.1 本機連接埠。</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>在用戶端清單中顯示的名稱：</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>當用戶端沒有填寫用戶端 ID 與密鑰的欄位時需要啟用。每次連線仍需要配對碼與你的核准。</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>尚無呼叫。</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>尚未核准</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>無法使用</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>配對碼：{code}
+請在 {minutes}:{seconds} 內於連線頁面輸入。此代碼只能使用一次。</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>公開 URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>註冊用戶端</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>註冊用戶端…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>遠端存取（進階）</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>依你的通道設定（例如 Tailscale Funnel），遠端存取可能會從網際網路被連線。不使用時請關閉它並停止通道。</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>遠端呼叫記錄</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>遠端呼叫使用遠端檔案根目錄，並且在使用外部服務前一定會詢問。之後可以在偏好設定中移除該用戶端。</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>遠端檔案根目錄</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>移除用戶端</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>要移除 {name} 嗎？它的連線會立即結束，之後必須用新的配對碼重新連線。</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>選擇遠端檔案根目錄</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>遠端用戶端可讀寫的資料夾，以分號分隔。留空表示不允許存取檔案。與本機檔案根目錄分開。</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>顯示呼叫記錄</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>已停止：{error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>通道公開的 HTTPS 位址。遠端用戶端連線到此位址後加上 /mcp。</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>配對碼已過期。</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>此用戶端是透過網際網路自行註冊的。只有在你剛剛親自發起此連線時才允許。</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>使用外部服務（ComfyUI、LLM）並變更其連線</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>檢視文稿、圖層與設定</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40573,6 +41259,261 @@ Click to show as panel</source>
     <message>
         <source>Remove</source>
         <translation>移除</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>一個遠端用戶端輸入了配對碼，要求連線到 LoomStroke。
+
+用戶端：{name}
+返回位址：{host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>允許</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>允許遠端 MCP 連線嗎？</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>允許用戶端：</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>拒絕</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>編輯已開啟的文稿</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>遠端呼叫使用遠端檔案根目錄，並且在使用外部服務前一定會詢問。之後可以在偏好設定中移除該用戶端。</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>此用戶端是透過網際網路自行註冊的。只有在你剛剛親自發起此連線時才允許。</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>使用外部服務（ComfyUI、LLM）並變更其連線</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>檢視文稿、圖層與設定</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>權限</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>已連線的用戶端</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>連接器 URL</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>上次使用</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>本機連接埠</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>在用戶端清單中顯示的名稱：</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>尚無呼叫。</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>尚未核准</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>無法使用</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>未運行</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>配對碼：{code}
+請在 {minutes}:{seconds} 內於連線頁面輸入。此代碼只能使用一次。</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>公開 URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>註冊用戶端</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>遠端存取（進階）</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>遠端呼叫記錄</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>遠端檔案根目錄</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>移除用戶端</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>要移除 {name} 嗎？它的連線會立即結束，之後必須用新的配對碼重新連線。</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>執行中</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>選擇遠端檔案根目錄</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>狀態</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>已停止：{error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>配對碼已過期。</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>用戶端 ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>用戶端已註冊</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>用戶端密鑰</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>請將這些填入用戶端的 OAuth 設定。密鑰只在此時顯示一次；LoomStroke 只保存其雜湊值。</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>將所有頁面在每色版 8 位元與 16 位元之間轉換。</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>將文件轉換為 16 位元</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>將文件轉換為 8 位元</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK 文件無法轉換為 16 位元。</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>無法轉換文件。</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>正在準備轉換...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>以下圖層目前還無法設為 16 位元:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>以及另外 {count} 個</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>已轉換為 16 位元。復原可回到 8 位元。</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>已轉換為 8 位元。復原可回到 16 位元。</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>這是 CMYK 圖層。</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>它有圖層遮色片。</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>它有濾鏡或效果。</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>只有點陣圖層和群組可以設為 16 位元。</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>它已被移動或變形。</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>它與頁面大小不同。</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>將所有頁面在每色版 8 位元與 16 位元之間轉換。</translation>
     </message>
 </context>
 </TS>

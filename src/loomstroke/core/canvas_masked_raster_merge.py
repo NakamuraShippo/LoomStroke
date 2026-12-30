@@ -265,7 +265,8 @@ def blend_merge_images(canvas: Any, source: Any, target: Any, image: QImage) -> 
             painter.drawImage(dx, dy, source.image)
         finally:
             painter.end()
-        canvas._custom_blend(image, overlay, source.blend_mode, source.opacity)
+        origin = (int(getattr(target, "offset_x", 0)), int(getattr(target, "offset_y", 0)))
+        canvas._custom_blend(image, overlay, source.blend_mode, source.opacity, origin)
         return
     painter = QPainter(image)
     try:

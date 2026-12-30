@@ -43,12 +43,17 @@ def stroke_region(layer: Any, bounds: QRect) -> QRect:
 
 
 def local_paint(
-    layer: Any, bounds: QRect, color: Any, coverage: NDArray[Any]
+    layer: Any,
+    bounds: QRect,
+    color: Any,
+    coverage: NDArray[Any],
+    *,
+    target: QRect | None = None,
 ) -> tuple[QRect, Any, NDArray[Any]]:
     if not is_placed(layer):
         return bounds.translated(-layer.offset_x, -layer.offset_y), color, coverage
     native = layer.native_cmyk
-    rect = source_rect(native, bounds, placement(layer))
+    rect = source_rect(native, bounds, placement(layer)) if target is None else target
     if rect.isEmpty():
         return rect, color, np.zeros((0, 0), np.uint8)
     inverse = placement(layer).inverse()

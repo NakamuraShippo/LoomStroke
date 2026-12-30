@@ -1,7 +1,7 @@
 """Prepare bounded, undoable local repairs for ordinary RGBA raster layers.
 
 The inpaint pen captures and commits through this module; ``telea_pixels`` is
-its fallback kernel when numba is unavailable.
+its fallback kernel when the native paint extension cannot fill.
 """
 
 from __future__ import annotations

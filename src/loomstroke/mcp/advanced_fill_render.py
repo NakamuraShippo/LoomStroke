@@ -13,10 +13,10 @@ from loomstroke.core.fill.commands_fill import (
     _SelectionClip,
 )
 from loomstroke.core.fill.flood_fill import (
-    _apply_gap_close,
     _bounds_from_spans,
-    _similarity_mask,
+    _close_gaps,
     flood_fill_spans,
+    photoshop_similarity,
 )
 
 
@@ -96,9 +96,11 @@ def render_fill(  # noqa: PLR0912, PLR0915 - detached span rendering
         )
         spans, bounds = filled.spans, filled.bounds
     else:
-        fillable = _similarity_mask(reference, reference[seed_y, seed_x], arguments["tolerance"])
+        fillable = photoshop_similarity(
+            reference, reference[seed_y, seed_x], arguments["tolerance"]
+        )
         if arguments["gapClose"]:
-            fillable = _apply_gap_close(fillable, arguments["gapClose"])
+            fillable = _close_gaps(fillable, arguments["gapClose"])
         spans = _four_connected(fillable, seed_x, seed_y)
         bounds = _bounds_from_spans(spans)
     if not spans or bounds is None:
@@ -147,6 +149,7 @@ def render_fill(  # noqa: PLR0912, PLR0915 - detached span rendering
             arguments["color"],
             arguments["tolerance"],
             arguments["gapClose"],
+            connectivity=arguments["connectivity"],
         )
     else:
         pattern = _rotate_pattern(pattern, arguments["rotation"], arguments["scale"])
@@ -158,6 +161,7 @@ def render_fill(  # noqa: PLR0912, PLR0915 - detached span rendering
             arguments["tolerance"],
             arguments["gapClose"],
             pattern_offset=arguments["offset"],
+            connectivity=arguments["connectivity"],
         )
     command._spans, command._bounds = spans, bounds
     if selection is not None:

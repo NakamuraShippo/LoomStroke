@@ -66,9 +66,14 @@ class AsyncWsClient:
 
     async def _connect(self) -> None:
         """Connect to WebSocket."""
+        if not await self._open() and self._running:
+            await self._schedule_reconnect()
+
+    async def _open(self) -> bool:
+        """Make one connection attempt, re-checking consent first."""
         if not ensure_network_services_consent(self._settings, service_name="External API"):
             self._running = False
-            return
+            return False
         session = self._session
         if session is None:
             raise RuntimeError("WebSocket client session was not started")
@@ -76,11 +81,11 @@ class AsyncWsClient:
         try:
             self._ws = await session.ws_connect(self.url, heartbeat=self.heartbeat)
             logger.info(f"WebSocket connected to {self.url}")
+            return True
 
         except Exception as e:
             logger.error(f"WebSocket connection failed: {e}")
-            if self._running:
-                await self._schedule_reconnect()
+            return False
 
     async def _schedule_reconnect(self) -> None:
         """Schedule reconnection attempt."""
@@ -88,12 +93,14 @@ class AsyncWsClient:
             self._reconnect_task = asyncio.create_task(self._reconnect())
 
     async def _reconnect(self) -> None:
-        """Reconnect after delay."""
-        await asyncio.sleep(self.reconnect_interval)
-
-        if self._running:
+        """Retry after each delay until connected, stopped, or consent is revoked."""
+        while self._running:
+            await asyncio.sleep(self.reconnect_interval)
+            if not self._running:
+                return
             logger.info("Attempting WebSocket reconnection...")
-            await self._connect()
+            if await self._open():
+                return
 
     async def stop(self) -> None:
         """Stop WebSocket connection."""

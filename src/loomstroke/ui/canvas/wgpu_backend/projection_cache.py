@@ -83,6 +83,7 @@ class WgpuProjectionCache:
         invalidation: RenderInvalidation | None = None,
         screen_space_vector_layer_id: str | None = None,
         view: Any | None = None,
+        float_intermediates: bool = False,
     ) -> WgpuProjectionCacheResult:
         base_signature = None
         if self._style_preparation is not None:
@@ -124,12 +125,15 @@ class WgpuProjectionCache:
                 reused=True,
             )
 
+        # Passed only when set so duck-typed compositors keep working.
+        float_kwargs = {"float_intermediates": True} if float_intermediates else {}
         try:
             target, warnings, metrics = self._compositor.render(
                 scene,
                 invalidation=invalidation,
                 screen_space_vector_layer_id=screen_space_vector_layer_id,
                 view=view,
+                **float_kwargs,
             )
         except Exception:
             self._tracker.reset()

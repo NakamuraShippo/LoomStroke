@@ -25,6 +25,8 @@ from loomstroke.core.canvas_history_entry_outcome import (
 from loomstroke.core.canvas_history_group_restore import restore_history_group
 from loomstroke.core.canvas_history_restore_state import HistoryRestoreOwner
 from loomstroke.core.channels.channel_command_policy import ChannelCommandPolicy
+from loomstroke.core.deep_color.command_dispatcher import DeepColorCommandDispatcher
+from loomstroke.core.deep_color.tile_edit import DeepColorTileCommand
 from loomstroke.core.gradient_preview_boundary import (
     close_gradient_preview_before_edit,
     dispatch_with_gradient_preview,
@@ -55,6 +57,9 @@ class CanvasCommandDispatcher:
     def _submit_original(self, cmd: Any, *, merge_key: str | None = None) -> bool:
         if not _close_opacity_before_edit(self._canvas, cmd):
             return False
+        deep_result = DeepColorCommandDispatcher.submit(self._canvas, cmd)
+        if deep_result is not None:
+            return deep_result
         native_result = NativeCmykCommandDispatcher.submit(self._canvas, cmd)
         if native_result is not None:
             return native_result
@@ -272,6 +277,7 @@ class CanvasHistoryTransactionService:
         self._bookkeeping = bookkeeping
 
     def begin_transaction(self, label: str) -> None:
+        self._canvas._stroke_coverage = None
         if self._canvas._in_transaction:
             logger.warning(
                 "begin_transaction(%r) called while already in transaction %r; "
@@ -295,6 +301,7 @@ class CanvasHistoryTransactionService:
         logger.debug("Transaction started: %s", label)
 
     def end_transaction(self) -> None:
+        self._canvas._stroke_coverage = None
         if not self._canvas._in_transaction:
             logger.debug("end_transaction called outside transaction; ignoring")
             return
@@ -313,6 +320,15 @@ class CanvasHistoryTransactionService:
         panel_paint = deferred_dirty is not None and panel_paint_history_only(
             self._canvas, deferred_layer_id, self._history_patch_type
         )
+        from .paint_history_region import stroke_release_region  # noqa: PLC0415
+
+        paint_region = (
+            None
+            if panel_paint
+            else stroke_release_region(
+                self._canvas, deferred_layer_id, deferred_dirty, self._history_patch_type
+            )
+        )
         native_owner, native_damage = self._push_transaction_group()
         if native_owner is not None and not native_owner.is_current():
             return
@@ -321,6 +337,9 @@ class CanvasHistoryTransactionService:
         self._canvas._stroke_painting_active = False
         if panel_paint:
             self._canvas._recompose_region(deferred_dirty)
+        elif paint_region is not None:
+            # Only this layer's stroke pixels changed: upload them as the live frames did.
+            self._canvas._recompose_region(paint_region)
         else:
             self._canvas._recompose()
         if native_owner is not None and not native_owner.is_current():
@@ -353,7 +372,10 @@ class CanvasHistoryTransactionService:
         # Retain the original layers before history subscribers can change the canvas.
         for entry in group.entries:
             command = getattr(entry, "command", None)
-            if not isinstance(command, NativeCmykPatchCommand) or command.dirty_region is None:
+            if (
+                not isinstance(command, (NativeCmykPatchCommand, DeepColorTileCommand))
+                or command.dirty_region is None
+            ):
                 continue
             dirty = command.dirty_region
             rect = QRect(dirty.x, dirty.y, dirty.width, dirty.height)

@@ -83,6 +83,12 @@ class FillPreparationController(QObject):
                 and session.has_copies
                 else ()
             ),
+            # The pattern fill tool shares this controller and has no anti-aliasing.
+            anti_alias=(
+                getattr(tool.settings, "anti_alias", False)
+                and tool.settings.fill_mode == "Bucket"
+                and not snapshot.native_cmyk
+            ),
         )
         worker = (
             FillRegionWorker(request, enclosure_paths=enclosure_paths, size=snapshot.size)
@@ -106,12 +112,16 @@ class FillPreparationController(QObject):
         if page_context(host) != self._page_context or not snapshot.matches(host.canvas):
             self._notify("The document changed. The prepared fill was cancelled.")
             return
-        spans, bounds = result
+        spans, bounds = result[:2]
         if not spans or bounds is None:
             return
         command_type = PreparedFillToNewLayerCommand if self._new_layer else PreparedFillCommand
         factory = self._command_factory or command_type
-        command = factory(snapshot, spans, bounds, color)
+        command = (
+            factory(snapshot, spans, bounds, color, coverage=result[2])
+            if len(result) > 2
+            else factory(snapshot, spans, bounds, color)
+        )
         if not host.canvas.submit(command):
             self._notify("The fill could not be applied. The original pixels were preserved.")
 

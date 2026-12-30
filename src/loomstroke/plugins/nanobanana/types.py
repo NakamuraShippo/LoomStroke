@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, cast
 
 try:  # pragma: no cover - fallback for type checkers
@@ -175,8 +175,8 @@ class NanoBananaParams:
     """Resolved parameters for job submission."""
 
     prompt: str
-    input_layer_ids: list[str]
     options: NanoBananaOptions
+    input_layer_ids: list[str] = field(default_factory=list)
 
     @classmethod
     def from_mapping(cls, payload: Mapping[str, Any]) -> NanoBananaParams:

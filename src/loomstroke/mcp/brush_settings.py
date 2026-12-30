@@ -6,6 +6,8 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from loomstroke.plugins.basic_eraser.eraser_tip_source import find_tip, pen_tips
+
 from .editing_common import check_gui_thread, finite_number, invalid
 from .types import McpStructuredError, ReasonCode
 
@@ -32,8 +34,19 @@ PEN_STROKE_KEYS = {
     "pressure_sensitive",
     "tilt_angle",
 }
-ERASER_STROKE_KEYS = {"size", "pressure_sensitive"}
-ERASER_KEYS = {"size", "opacity", "hardness", "spacing", "anti_alias"}
+# The eraser's opacity is its strength. A tip (a swatch ID of the pen) or a flow below 1
+# erases with dabs every size * spacing; the round eraser at full flow draws its line.
+ERASER_STROKE_KEYS = {
+    "size",
+    "pressure_sensitive",
+    "opacity",
+    "hardness",
+    "spacing",
+    "flow",
+    "tip_id",
+}
+ERASER_KEYS = {"size", "opacity", "hardness", "spacing", "anti_alias", "flow", "tip_id"}
+ERASER_MIN_FLOW = 0.01
 
 
 def brush_id(arguments: Mapping[str, Any]) -> str:
@@ -71,8 +84,12 @@ def validate_settings(value: Any, tool_id: str, *, stroke: bool = False) -> dict
     for key, item in value.items():
         if key not in allowed:
             raise invalid(f"Unsupported brush setting: {key}.", f"settings.{key}")
-        if key in NUMBER_LIMITS:
+        if key == "tip_id":
+            result[key] = eraser_tip_id(item)
+        elif key in NUMBER_LIMITS:
             low, high = NUMBER_LIMITS[key]
+            if key == "flow" and tool_id == "basic_eraser":
+                low = ERASER_MIN_FLOW
             result[key] = finite_number(item, f"settings.{key}", minimum=low, maximum=high)
         elif key in BOOLEAN_KEYS:
             if not isinstance(item, bool):
@@ -84,6 +101,23 @@ def validate_settings(value: Any, tool_id: str, *, stroke: bool = False) -> dict
     if "stamp_density" in result and "spacing" in result:
         raise invalid("Use either stamp_density or spacing, not both.", "settings")
     return result
+
+
+def eraser_tip_id(value: Any) -> str:
+    """A pen swatch ID that has a tip image, or "" for the round tip."""
+    if not isinstance(value, str) or len(value) > 256:
+        raise invalid("'tip_id' must be a pen swatch ID or an empty string.", "settings.tip_id")
+    if value and find_tip(value) is None:
+        raise McpStructuredError(
+            ReasonCode.NOT_FOUND,
+            "The requested eraser tip was not found in the pen's brush list.",
+            details={"tip_id": value},
+        )
+    return value
+
+
+def eraser_tips() -> list[dict[str, str]]:
+    return [{"tip_id": tip.id, "name": tip.label} for tip in pen_tips()]
 
 
 def manager_for(service: Any, tool_id: str | None = None) -> Any:
@@ -112,17 +146,18 @@ def list_brushes(service: Any, arguments: Mapping[str, Any]) -> dict[str, Any]:
     for descriptor in manager.get_registered_tools():
         if descriptor.id not in BRUSH_IDS or (selected and selected != descriptor.id):
             continue
-        brushes.append(
-            {
-                "toolId": descriptor.id,
-                "name": descriptor.display_name,
-                "settings": manager.get_tool_settings(descriptor.id),
-                "presets": [
-                    {"name": preset.name, "settings": dict(preset.values)}
-                    for preset in manager.get_tool_presets(descriptor.id)
-                ],
-            }
-        )
+        entry = {
+            "toolId": descriptor.id,
+            "name": descriptor.display_name,
+            "settings": manager.get_tool_settings(descriptor.id),
+            "presets": [
+                {"name": preset.name, "settings": dict(preset.values)}
+                for preset in manager.get_tool_presets(descriptor.id)
+            ],
+        }
+        if descriptor.id == "basic_eraser":
+            entry["tips"] = eraser_tips()
+        brushes.append(entry)
     return {"brushes": brushes, "library": "tool_presets", "customTipLibraryAvailable": False}
 
 

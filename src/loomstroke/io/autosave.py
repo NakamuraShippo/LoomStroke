@@ -41,7 +41,11 @@ from loomstroke.io.autosave_attempt import (
     recovery_original_path,
     release_autosave_attempt,
 )
-from loomstroke.io.autosave_capture_guard import capture_is_blocked, consume_deferred_autosave
+from loomstroke.io.autosave_capture_guard import (
+    capture_is_blocked,
+    consume_deferred_autosave,
+    save_is_unsupported,
+)
 from loomstroke.io.autosave_revision_tracker import AutosaveRevisionTracker, AutosaveToken
 from loomstroke.io.recovery_archive_validation import readable_candidates, recovery_layer_io
 from loomstroke.io.recovery_process_leases import (
@@ -309,7 +313,8 @@ class AutosaveManager(QObject):
             else:
                 logger.debug("Autosave deferred until the current edit is finished or cancelled")
             return False
-        token = self._claim_autosave_token(force=force)
+        unsupported = save_is_unsupported(self._document_service)
+        token = None if unsupported else self._claim_autosave_token(force=force)
         if token is None:
             return False
 

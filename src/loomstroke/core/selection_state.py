@@ -14,6 +14,7 @@ from loomstroke.core.selection_clipboard import SelectionPayload
 from loomstroke.host_api import Selection
 
 from .events import Events
+from .nonzero_checks import nonzero_lines
 
 
 class SelectionStateService:
@@ -113,6 +114,27 @@ class SelectionStateService:
         bounds: tuple[int, int, int, int] | QRect | None,
     ) -> None:
         """Update selection mask state without mutating layer data."""
+        self._store_selection_mask(mask, bounds, owned=False)
+
+    def adopt_selection_mask(
+        self,
+        mask: QImage | None,
+        bounds: tuple[int, int, int, int] | QRect | None,
+    ) -> None:
+        """Like `set_selection_mask`, sharing the pixels of *mask* instead of copying them.
+
+        Only for an image that owns its pixels and that the caller never writes through
+        an array it already holds (see `selection_mask_sharing`).
+        """
+        self._store_selection_mask(mask, bounds, owned=True)
+
+    def _store_selection_mask(
+        self,
+        mask: QImage | None,
+        bounds: tuple[int, int, int, int] | QRect | None,
+        *,
+        owned: bool,
+    ) -> None:
         if mask is None or (isinstance(mask, QImage) and mask.isNull()):
             self._canvas._selection_mask = None
             self._canvas._selection_bounds = None
@@ -120,7 +142,7 @@ class SelectionStateService:
             return
         if mask.format() != QImage.Format.Format_Alpha8:
             mask = mask.convertToFormat(QImage.Format.Format_Alpha8)
-        self._canvas._selection_mask = mask.copy()
+        self._canvas._selection_mask = QImage(mask) if owned else mask.copy()
         if isinstance(bounds, QRect):
             self._canvas._selection_bounds = QRect(bounds)
         elif bounds is None:
@@ -206,8 +228,8 @@ class SelectionStateService:
         if mask is None or mask.isNull():
             return None
         arr = SelectionStateService.selection_mask_to_numpy(mask)
-        ys = np.flatnonzero(np.any(arr, axis=1))
-        xs = np.flatnonzero(np.any(arr, axis=0))
+        ys = np.flatnonzero(nonzero_lines(arr, 1))
+        xs = np.flatnonzero(nonzero_lines(arr, 0))
         if xs.size == 0 or ys.size == 0:
             return None
         min_x = int(xs.min())

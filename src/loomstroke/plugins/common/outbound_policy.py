@@ -109,7 +109,7 @@ def build_and_validate_comfyui_base_url(
         raise ValueError(f"{service_name}: host cannot be empty")
     if "://" in normalized_host:
         raise ValueError(f"{service_name}: host must not include URL scheme")
-    if "\n" in normalized_host or "\r" in normalized_host:
+    if any(ch.isspace() or ch in "/\\@?#" for ch in normalized_host):
         raise ValueError(f"{service_name}: invalid host characters")
 
     try:

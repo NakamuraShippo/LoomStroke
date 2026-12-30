@@ -32,6 +32,14 @@ SETTING_PROPERTIES["color"] = {
         },
     ],
 }
+SETTING_PROPERTIES["tip_id"] = {
+    "type": "string",
+    "maxLength": 256,
+    "description": (
+        "Eraser only: a tip_id from loomstroke_list_brushes (the pen's brush list), "
+        "or an empty string for the round tip."
+    ),
+}
 SETTINGS = {"type": "object", "additionalProperties": False, "properties": SETTING_PROPERTIES}
 POINT = {
     "type": "object",
@@ -87,6 +95,19 @@ def _stroke_variants(*, standalone: bool) -> dict[str, Any]:
             **settings["size"],
             "description": "Brush size in canvas pixels at full pressure.",
         }
+        if tool_id == "basic_eraser":
+            settings["opacity"] = {
+                **settings["opacity"],
+                "description": "Eraser strength: the most one stroke erases.",
+            }
+            settings["flow"] = {
+                **settings["flow"],
+                "minimum": brush_settings.ERASER_MIN_FLOW,
+                "description": (
+                    "How much each dab erases. Below 1, or with a tip_id, the eraser presses "
+                    "dabs every size * spacing that build up within the stroke."
+                ),
+            }
         variants.append(
             schema(
                 {

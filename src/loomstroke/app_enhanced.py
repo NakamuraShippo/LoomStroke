@@ -29,6 +29,7 @@ except ImportError:
 
 from . import __version__
 from .core.event_bus_extensions import get_extended_event_bus
+from .engine import load_engine
 from .host_api import HostAPI
 from .platform import get_settings_manager
 from .platform.async_manager_enhanced import get_enhanced_async_manager
@@ -730,6 +731,8 @@ class LoomStrokeAppEnhanced:
         try:
             # Create Qt application and event loop
             app = self.create_qt_app()
+            # The engine is required: without it the failure is shown here and nothing starts.
+            load_engine()
             loop = self.create_event_loop()
 
             # Configure cleanup

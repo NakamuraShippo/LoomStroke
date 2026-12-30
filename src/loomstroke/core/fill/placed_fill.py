@@ -33,8 +33,11 @@ def prepare_placed_spans(command: Any, canvas: Any, layer: Any) -> bool:
         gap_close_px=command.gap_close_px,
         connectivity=command.connectivity,
         allowed=allowed,
+        anti_alias=command.anti_alias,
     )
     command._spans, command._bounds = result.spans, result.bounds
+    if result.coverage is not None and result.bounds is not None:
+        command._coverage = (result.coverage, result.bounds[0], result.bounds[1])
     return bool(result.spans)
 
 
@@ -56,12 +59,17 @@ def apply_placed_fill(  # noqa: PLR0911 - reject distinct invalid/empty edits be
         return False
     # Spans live in document coordinates. Pull only their covered region back
     # into the source, with the same phase for a document-anchored pattern.
+    from .commands_fill import _coverage_for_segment  # noqa: PLC0415
+
     mask = np.zeros((bounds.height(), bounds.width()), dtype=np.uint8)
     for y, left, right in command._spans:
         if bounds.top() <= y <= bounds.bottom():
             lo, hi = max(left, bounds.left()), min(right, bounds.right())
             if hi >= lo:
-                mask[y - bounds.y(), lo - bounds.x() : hi - bounds.x() + 1] = 255
+                part = _coverage_for_segment(command, y, lo, hi)
+                mask[y - bounds.y(), lo - bounds.x() : hi - bounds.x() + 1] = (
+                    255 if part is None else part
+                )
     x, y = geometry.document_grid(local)
     ix, iy = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
     inside = (

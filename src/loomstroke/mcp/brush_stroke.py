@@ -16,8 +16,11 @@ from loomstroke.core.commands import (
     PaintCommand,
     StrokePoint,
 )
+from loomstroke.core.eraser_tip import dab_places
 from loomstroke.core.native_cmyk.tool_space import document_bounds, is_placed, stroke_region
 from loomstroke.core.raster_edit_geometry import RasterEditGeometry
+from loomstroke.plugins.basic_eraser.eraser_tip_source import find_tip
+from loomstroke.plugins.basic_eraser.tip_stroke import tip_brush
 
 from .brush_settings import brush_id, color_rgba, validate_settings
 from .editing_common import edit_operation, finite_number, invalid
@@ -135,6 +138,7 @@ def _submit_stroke_transaction(
         layer.image = before
         layer.offset_x, layer.offset_y = offsets
         canvas._txn_preimage_capture.reset()
+        canvas._stroke_coverage = None
         canvas._active_history_group = None
         canvas._in_transaction = False
         canvas._stroke_painting_active = False
@@ -201,7 +205,7 @@ def _prepare_stroke(
 ) -> tuple[PaintCommand | EraseCommand | None, int, float]:
     width, height = canvas.get_canvas_size()
     points = _points(point_values, width, height, settings)
-    brush_keys = {"size", "opacity", "tone_range", "tone_gamma"}
+    brush_keys = {"size", "opacity", "hardness", "spacing", "flow", "tone_range", "tone_gamma"}
     brush_values = {key: value for key, value in settings.items() if key in brush_keys}
     if "color" in settings:
         color = color_rgba(settings["color"])
@@ -209,6 +213,17 @@ def _prepare_stroke(
             color = (*color[:3], round(color[3] * settings.get("opacity", 1)))
         brush_values["color"] = color
     brush = BrushSettings(**brush_values)
+    if tool_id == "basic_eraser" and (settings.get("tip_id") or brush.flow < 1.0):
+        brush = tip_brush(
+            brush.size,
+            brush.opacity,
+            brush.hardness,
+            brush.spacing,
+            brush.flow,
+            brush.anti_alias,
+            find_tip(settings["tip_id"]) if settings.get("tip_id") else None,
+        )
+        points = dab_places(points, brush.size * brush.spacing)
     xs, ys = [point.x for point in points], [point.y for point in points]
     region = min(width, max(xs) - min(xs) + 2 * brush.size + 4) * min(
         height, max(ys) - min(ys) + 2 * brush.size + 4

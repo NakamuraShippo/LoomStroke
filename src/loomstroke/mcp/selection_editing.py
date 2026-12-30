@@ -78,7 +78,9 @@ def wand_mask(reference, x, y, tolerance, contiguous, gap):
             axis=2
         )
         return (difference <= tolerance).astype(np.uint8) * 255
-    result = flood_fill_spans(reference, x, y, tolerance=tolerance, gap_close_px=gap)
+    result = flood_fill_spans(
+        reference, x, y, tolerance=tolerance, gap_close_px=gap, photoshop=False
+    )
     mask = np.zeros((height, width), dtype=np.uint8)
     for row, left, right in result.spans:
         mask[row, left : right + 1] = 255

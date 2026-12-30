@@ -7,6 +7,7 @@ from typing import Any
 
 from PySide6.QtGui import QColor
 
+from loomstroke.core.deep_color.edit_guard import replacing_document
 from loomstroke.host_api import CanvasSpec
 
 from .canvas_composited_pixmap_state_service import CanvasCompositedPixmapStateService
@@ -22,7 +23,8 @@ def _install_page_canvas_geometry(canvas: Any, spec: CanvasSpec) -> None:
     """
     background = QColor(*spec.background_color)
     if getattr_static(canvas, "update_canvas_config", None) is not _DEFAULT_UPDATE_CANVAS_CONFIG:
-        canvas.update_canvas_config(width=spec.width, height=spec.height, dpi=int(spec.dpi[0]))
+        with replacing_document(canvas):
+            canvas.update_canvas_config(width=spec.width, height=spec.height, dpi=int(spec.dpi[0]))
         canvas._background = background
         return
 

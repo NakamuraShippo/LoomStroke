@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import math
-import time
 from collections.abc import Callable, Sequence
 from typing import Any, cast
 
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtCore import QRect
+from PySide6.QtGui import QColor, QImage
 
-from loomstroke.core.canvas_blend_service import CanvasBlendService
+from loomstroke.core import canvas_merge_plan, canvas_merge_worker
 from loomstroke.core.canvas_layer_query_service import CanvasLayerQueryService
 from loomstroke.core.canvas_masked_raster_merge import (
     blend_merge_images,
@@ -19,12 +18,13 @@ from loomstroke.core.canvas_masked_raster_merge import (
     supports_masked_raster_merge,
 )
 from loomstroke.core.command_image_utils import _affine_bounds
-from loomstroke.core.commands import BlendMode
+from loomstroke.core.deep_color import merge as deep_color_merge
+from loomstroke.core.deep_color.edit_guard import is_deep_color_document
 from loomstroke.core.geometry import Affine2D
 from loomstroke.core.layer_3d_rendering import refresh_3d_layer_preview, render_3d_layer
-from loomstroke.core.mask_coverage import mask_coverage_alpha8
 from loomstroke.core.native_cmyk.merge_service import NativeCmykMergeService
-from loomstroke.core.raster_affine_sampling import sample_affine_region
+
+from .unique_time import unique_time_ns
 
 
 def _layer_affine(layer: Any) -> tuple[float, float, float, float, float, float] | None:
@@ -306,7 +306,12 @@ class CanvasMergeFlattenService:
     def merge_visible_layers(self) -> str | None:
         """Stamp visible layers into a new raster layer."""
 
+        return self._merging(self._merge_visible_layers)
+
+    def _merge_visible_layers(self) -> str | None:
         owner = self._owner
+        if is_deep_color_document(owner):
+            return deep_color_merge.merge(owner, "stamp")
         if any(
             getattr(layer, "native_cmyk", None) is not None for layer in owner._flatten_layers()
         ):
@@ -315,11 +320,10 @@ class CanvasMergeFlattenService:
         if len(visible) < 2:
             return None
 
-        result_img = self.composite_visible(visible)
+        result_img, (r_data, rw, rh, rfmt) = self._merged_pixels(visible, paper=False)
         result_index = len(owner._layers)
-        result_id = f"layer-merged-{time.time_ns()}"
+        result_id = f"layer-merged-{unique_time_ns()}"
         result_name = "Merged"
-        r_data, rw, rh, rfmt = self._compress_qimage(result_img)
         entry = self._merge_visible_entry_type(
             result_id=result_id,
             result_name=result_name,
@@ -358,7 +362,12 @@ class CanvasMergeFlattenService:
     def flatten_all_layers(self) -> str | None:
         """Flatten all visible content layers into a new raster layer."""
 
+        return self._merging(self._flatten_all_layers)
+
+    def _flatten_all_layers(self) -> str | None:
         owner = self._owner
+        if is_deep_color_document(owner):
+            return deep_color_merge.merge(owner, "flatten")
         if any(
             getattr(layer, "native_cmyk", None) is not None for layer in owner._flatten_layers()
         ):
@@ -375,12 +384,11 @@ class CanvasMergeFlattenService:
         # A single layer goes through the same composite as the rest: the
         # flattened layer sits at offset 0, so its offset, transform, mask and
         # opacity have to be baked in rather than dropped.
-        result_img = self.composite_visible_over_background(visible)
+        result_img, (r_data, rw, rh, rfmt) = self._merged_pixels(visible, paper=True)
 
         result_index = len(owner._layers)
-        result_id = f"layer-flat-{time.time_ns()}"
+        result_id = f"layer-flat-{unique_time_ns()}"
         result_name = "Flattened"
-        r_data, rw, rh, rfmt = self._compress_qimage(result_img)
         hidden_layer_ids = [ly.id for _, ly in visible]
         entry = self._flatten_all_entry_type(
             result_id=result_id,
@@ -506,92 +514,110 @@ class CanvasMergeFlattenService:
             owner._push_history_group(group)
         return layer_ids
 
+    @staticmethod
+    def _merging(merge: Callable[[], str | None]) -> str | None:
+        """Run a merge whose pixels may be computed while the caller waits.
+
+        ``None`` when the user stopped it. When the canvas changed during the wait, the
+        merge runs again from what the layers are now, without waiting.
+        """
+
+        try:
+            return merge()
+        except canvas_merge_worker.Halted:
+            return None
+        except canvas_merge_worker.Stale:
+            with canvas_merge_worker.waiting_with(None):
+                return merge()
+
+    def _merged_pixels(
+        self, visible: list[tuple[int, Any]], *, paper: bool
+    ) -> tuple[QImage, tuple[bytes, int, int, QImage.Format]]:
+        """The composite of *visible* and its history bytes.
+
+        The layers are read here, on the calling thread. The pixels and the bytes are
+        computed from that reading alone, off the GUI thread when a waiter is installed
+        (``canvas_merge_worker``).
+        """
+
+        composite = canvas_merge_plan.plan(self, visible)
+        colour = self._paper() if paper else None
+        compress = self._compress_qimage
+
+        def work(
+            halted: Callable[[], bool] | None = None,
+        ) -> tuple[QImage, tuple[bytes, int, int, QImage.Format]]:
+            image = canvas_merge_plan.compose(composite, colour, halted)
+            if halted is not None and halted():
+                raise canvas_merge_worker.Halted
+            return image, compress(image)
+
+        if composite.gui_only:
+            return work()
+        return canvas_merge_worker.compute(work, len(composite.steps) + 1, self._merge_state)
+
+    def _merge_state(self) -> tuple[Any, ...]:
+        """What a merge depends on, to tell whether the canvas changed during a wait."""
+
+        owner = self._owner
+        undo = getattr(owner, "_undo_stack", None) or ()
+        redo = getattr(owner, "_redo_stack", None) or ()
+        paper = self._paper()
+        return (
+            self.canvas_extent(),
+            None if paper is None else paper.rgba(),
+            len(undo),
+            id(undo[-1]) if undo else None,
+            len(redo),
+            canvas_merge_worker.layers_state(owner._layers),
+        )
+
+    def _paper(self) -> QColor | None:
+        """The canvas background, when it shows."""
+
+        background = getattr(self._owner, "_background", None)
+        if background is None or background.alpha() <= 0:
+            return None
+        return QColor(background)
+
     def composite_visible(self, visible: list[tuple[int, Any]]) -> QImage:
         """Composite visible layers with clipping mask and effect support."""
 
-        return self._compose_sequence(self._blank_canvas(), visible)
+        return canvas_merge_plan.compose(canvas_merge_plan.plan(self, visible))
 
     def composite_visible_over_background(self, visible: list[tuple[int, Any]]) -> QImage:
-        """Composite *visible* onto the canvas background, as the canvas does.
+        """Composite *visible* onto the canvas background, as the canvas does."""
 
-        The paper is not a layer — the compositor clears its target to
-        ``canvas_state.background`` before drawing anything — so a stack
-        composited onto transparency does not reproduce what the user sees.
-        Anything blending with what is below it (multiply, overlay, screen,
-        difference, ...) lands on a different colour entirely.
-        """
-
-        result = self._blank_canvas()
-        background = getattr(self._owner, "_background", None)
-        if background is not None and background.alpha() > 0:
-            painter = QPainter(result)
-            painter.fillRect(0, 0, self._owner._width, self._owner._height, background)
-            painter.end()
-        return self._compose_sequence(result, visible)
+        return canvas_merge_plan.compose(canvas_merge_plan.plan(self, visible), self._paper())
 
     def _compose_sequence(self, result: QImage, visible: list[tuple[int, Any]]) -> QImage:
         """Composite one sibling list onto *result* and return the outcome.
 
         Shared by the top-level stack and each group's children so both obey
-        the same clipping, effect, and blend rules.
+        the same clipping, effect, and blend rules (``canvas_merge_plan``).
         """
 
-        owner = self._owner
-        i = 0
-        while i < len(visible):
-            idx, layer = visible[i]
+        return canvas_merge_plan.plan(self, visible).run(result)
 
-            if layer.layer_type == "effect" and layer.filter_type:
-                result = self.apply_filter_to_image(result, layer)
-                i += 1
-                continue
+    def canvas_extent(self) -> tuple[int, int]:
+        return self._owner._width, self._owner._height
 
-            group: list[tuple[int, Any]] = [(idx, layer)]
-            j = i + 1
-            while j < len(visible):
-                _next_idx, next_ly = visible[j]
-                if not next_ly.clipping:
-                    break
-                group.append((_next_idx, next_ly))
-                j += 1
+    @staticmethod
+    def placement(layer: Any) -> canvas_merge_plan.Placement:
+        """Where *layer*'s image lies: its offset, or its transform when it has one."""
 
-            if len(group) == 1:
-                self.paint_layer_onto(result, layer)
-            else:
-                temp = self._blank_canvas()
-                self.paint_layer_onto(temp, layer)
-                for _, clipped in group[1:]:
-                    clipped_img = self.layer_canvas_image(clipped)
-                    if clipped_img is None:
-                        continue
-                    clip_mode = CanvasBlendService.normalize_blend_mode(clipped.blend_mode)
-                    if clip_mode in (BlendMode.NORMAL, BlendMode.PASS_THROUGH):
-                        painter = QPainter(temp)
-                        painter.setCompositionMode(
-                            QPainter.CompositionMode.CompositionMode_SourceAtop
-                        )
-                        painter.setOpacity(clipped.opacity)
-                        painter.drawImage(0, 0, clipped_img)
-                        painter.end()
-                    else:
-                        # Blend-mode color math with clipping coverage kept:
-                        # the wgpu compositor's atop composite is the parity
-                        # counterpart.
-                        CanvasBlendService.custom_blend_atop(
-                            temp, clipped_img, clip_mode, clipped.opacity
-                        )
-                owner._custom_blend(result, temp, layer.blend_mode, 1.0)
-            i = j
-        return result
+        affine = _layer_affine(layer)
+        if affine is None:
+            return canvas_merge_plan.Placement((int(layer.offset_x), int(layer.offset_y)))
+        return canvas_merge_plan.Placement(transformed=True, inverse=_invert_affine(affine))
+
+    @staticmethod
+    def layer_mask_applies(layer: Any) -> bool:
+        mask = getattr(layer, "layer_mask", None)
+        return mask is not None and not mask.isNull() and bool(getattr(layer, "mask_enabled", True))
 
     def _blank_canvas(self, region: QRect | None = None) -> QImage:
-        if region is None:
-            width, height = self._owner._width, self._owner._height
-        else:
-            width, height = region.width(), region.height()
-        image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
-        image.fill(Qt.GlobalColor.transparent)
-        return image
+        return canvas_merge_plan.blank(self.canvas_extent(), region)
 
     def layer_canvas_image(self, layer: Any, region: QRect | None = None) -> QImage | None:
         """Return *layer*'s contribution in canvas space.
@@ -603,81 +629,15 @@ class CanvasMergeFlattenService:
         the whole group. Merge Down can request a raster's world-space extent.
         """
 
-        if not getattr(layer, "visible", True):
-            return None
-
-        if str(getattr(layer, "layer_type", "raster")) == "group":
-            children = CanvasLayerQueryService.collect_visible_content_layers(
-                getattr(layer, "children", []) or []
-            )
-            if not children:
-                return None
-            canvas_image = self._compose_sequence(self._blank_canvas(), children)
-        else:
-            source = self.get_filtered_image(layer)
-            if source is None:
-                return None
-            canvas_image = self._place_on_canvas(layer, source, region)
-
-        offset = (region.x(), region.y()) if region is not None else (0, 0)
-        self._apply_layer_mask(canvas_image, layer, offset)
-        return canvas_image
-
-    def _place_on_canvas(self, layer: Any, source: QImage, region: QRect | None) -> QImage:
-        """Draw a layer-local image into canvas space, honouring its transform."""
-
-        affine = _layer_affine(layer)
-        if affine is not None:
-            return self._place_with_affine(source, affine, region)
-        canvas_image = self._blank_canvas(region)
-        if canvas_image.isNull():
-            return canvas_image
-        x, y = (region.x(), region.y()) if region is not None else (0, 0)
-        painter = QPainter(canvas_image)
-        painter.drawImage(int(layer.offset_x) - x, int(layer.offset_y) - y, source)
-        painter.end()
-        return canvas_image
-
-    def _place_with_affine(
-        self,
-        source: QImage,
-        affine: tuple[float, float, float, float, float, float],
-        region: QRect | None,
-    ) -> QImage:
-        """Resample *source* through *affine* exactly the way the shader does.
-
-        Not ``QPainter.setTransform`` — Qt and the blend shader disagree about
-        which destination pixels a fractional offset covers, which shifts the
-        whole layer by one pixel.  The shader maps each destination pixel
-        *centre* back through the inverse affine and samples nearest (the
-        compositor's sampler is ``nearest``/``nearest``), so this walks the
-        same path: bilinear here would also merge a blurrier layer than the
-        one on screen.
-        """
-
-        inverse = _invert_affine(affine)
-        if inverse is None:
-            return self._blank_canvas(region)
-        if region is None:
-            region = QRect(0, 0, self._owner._width, self._owner._height)
-        return sample_affine_region(source, inverse, region)
+        content = canvas_merge_plan.content_of(self, layer)
+        return None if content is None else content.whole(region)
 
     @staticmethod
     def _apply_layer_mask(
         canvas_image: QImage, layer: Any, offset: tuple[int, int] = (0, 0)
     ) -> None:
-        mask = getattr(layer, "layer_mask", None)
-        if (
-            canvas_image.isNull()
-            or mask is None
-            or mask.isNull()
-            or not bool(getattr(layer, "mask_enabled", True))
-        ):
-            return
-        painter = QPainter(canvas_image)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-        painter.drawImage(-offset[0], -offset[1], mask_coverage_alpha8(mask))
-        painter.end()
+        if CanvasMergeFlattenService.layer_mask_applies(layer):
+            canvas_merge_plan.apply_mask(canvas_image, layer.layer_mask, offset)
 
     def get_filtered_image(self, layer: Any) -> QImage | None:
         """Return layer image with child effects applied."""
@@ -728,10 +688,11 @@ class CanvasMergeFlattenService:
     def paint_layer_onto(self, target: QImage, layer: Any) -> None:
         """Paint a single layer onto *target* respecting blend mode and effects."""
 
-        src = self.layer_canvas_image(layer)
-        if src is None:
-            return
-        self._owner._custom_blend(target, src, layer.blend_mode, layer.opacity)
+        content = canvas_merge_plan.content_of(self, layer)
+        if content is not None:
+            canvas_merge_plan.Paint(content, layer.blend_mode, layer.opacity).run(
+                target, self.canvas_extent()
+            )
 
     def restore_merge_visible(self, entry: Any, *, use_after: bool) -> None:
         if use_after:
@@ -871,7 +832,7 @@ class CanvasMergeFlattenService:
         owner = self._owner
         result_img = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         result_index = len(owner._layers)
-        result_id = f"layer-3d-bake-{time.time_ns()}"
+        result_id = f"layer-3d-bake-{unique_time_ns()}"
         r_data, rw, rh, rfmt = self._compress_qimage(result_img)
         entry = self._merge_visible_entry_type(
             result_id=result_id,

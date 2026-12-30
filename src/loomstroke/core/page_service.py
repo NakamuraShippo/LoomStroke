@@ -44,6 +44,7 @@ from .comic_metadata_codec import PAGE_METADATA_NAMESPACE
 from .comic_metadata_codec import merge_page_metadata as _codec_merge_page_metadata
 from .comic_metadata_codec import read_page_metadata as _codec_read_page_metadata
 from .commands import BlendMode
+from .deep_color.page_pixels import DeepColorPagePixels
 from .document_history_router import (
     DocumentHistoryRouter,
     HistoryPageContext,
@@ -476,6 +477,7 @@ class PageServiceImpl(PageService):
                 new_layer_id=self._new_layer_id,
             )
             NativeCmykPageInitializer.initialize(self._canvas, new_page)
+            DeepColorPagePixels.initialize(self._canvas, new_page)
         except Exception as exc:
             logger.exception("Failed to add page from template %s: %s", template_id, exc)
             self._emit_page_op_failed(
@@ -2139,6 +2141,7 @@ class PageServiceImpl(PageService):
                 gen_3d=copy.deepcopy(layer.gen_3d),
                 # The snapshot is immutable; applying it copies the live ink/alpha buffers.
                 native_cmyk=layer.native_cmyk if not blank else None,
+                deep_color=DeepColorPagePixels.copied(layer.deep_color, blank=blank),
             )
             if copied.metadata:
                 copies_with_metadata.append(copied)

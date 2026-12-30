@@ -9,6 +9,9 @@ from enum import Enum
 from typing import Any, Literal
 
 PROTOCOL_VERSION = "2025-06-18"
+# Revisions a client may request. PROTOCOL_VERSION stays the answer for clients
+# that request none or an unsupported revision, so existing clients see no change.
+SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", PROTOCOL_VERSION)
 SERVER_NAME = "loomstroke-mcp"
 SERVER_VERSION = "0.1.0"
 

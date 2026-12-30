@@ -134,7 +134,7 @@ class LiquifyController(QObject):
             self._notify("This transform requires an RGB raster selection.")
             return False
         original = SelectionLayerFrame.capture(layer) if _is_qimage_layer(layer) else None
-        if not tool._ensure_transform_session(preview=False, fast_cut=True):
+        if not tool._ensure_transform_session(preview=False):
             return False
         payload = tool._transform_payload
         if payload is None or not self.begin(payload, mode, original):

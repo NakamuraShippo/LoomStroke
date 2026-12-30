@@ -37,6 +37,10 @@ def _ts(text: str) -> str:
     return translated_literal_domain("PaintTool", text, use_fallback=True)
 
 
+# Smallest distance between two dabs of a paint medium, as a share of the brush size.
+MEDIUM_STEP = 0.1
+
+
 class PenMediaStroke:
     """The pen's medium settings and the provisional stroke painted with them.
 
@@ -71,6 +75,17 @@ class PenMediaStroke:
     @property
     def enabled(self) -> bool:
         return self.medium in ENGINES
+
+    def stamp_step(self) -> float:
+        """Document pixels between two stamps of the pen.
+
+        A paint medium never stamps closer than MEDIUM_STEP of the brush size, however
+        dense the pen is set: each dab picks up and lays down paint over the whole
+        footprint, so a fast stroke with closer dabs cannot be painted as it is drawn.
+        """
+        settings = self.tool.settings
+        step = max(1.0, float(settings.size) * float(settings.spacing))
+        return max(step, float(settings.size) * MEDIUM_STEP) if self.enabled else step
 
     @property
     def active(self) -> bool:
@@ -270,7 +285,7 @@ class PenMediaStroke:
         if not committed:
             self._send(PaintToolCommand("cancel", token))
             self._notify("The paint stroke could not be completed.")
-        step = max(1.0, float(settings.size) * float(settings.spacing))
+        step = self.stamp_step()
         self._outline = (
             (token, self._begin, painted, paths, step) if committed and painted else None
         )

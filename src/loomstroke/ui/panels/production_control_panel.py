@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -34,7 +35,7 @@ class ProductionControlPanel(QWidget):
     def __init__(self, service: Any | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._service = service
-        self._summary_labels: dict[str, QLabel] = {}
+        self._summary_labels: dict[str, QLabel | QLineEdit] = {}
         self._tables: dict[str, QTableWidget] = {}
         self._status_label = QLabel(self)
         self._refresh_button = QPushButton(self)
@@ -144,8 +145,16 @@ class ProductionControlPanel(QWidget):
             ("external_services", self.tr("External services")),
         )
         for key, title in rows:
-            label = QLabel("-", tab)
-            label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            label: QLabel | QLineEdit
+            if key == "store_root":
+                # A label is as wide as its text, so a deep path would widen the
+                # dock and squeeze the canvas. A field scrolls and copies in full.
+                label = QLineEdit("-", tab)
+                label.setReadOnly(True)
+                label.setFrame(False)
+            else:
+                label = QLabel("-", tab)
+                label.setTextInteractionFlags(Qt.TextSelectableByMouse)
             self._summary_labels[key] = label
             form.addRow(title, label)
         return tab
@@ -273,6 +282,9 @@ class ProductionControlPanel(QWidget):
         }
         for key, label in self._summary_labels.items():
             label.setText(summary.get(key, "-"))
+            if isinstance(label, QLineEdit):
+                label.setToolTip(label.text())
+                label.setCursorPosition(0)
 
     def _populate_catalog(self, data: Mapping[str, Any]) -> None:
         catalog = _mapping(data.get("catalog"))

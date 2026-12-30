@@ -57,6 +57,13 @@ class WgpuTextureHandle:
     offset_y: int = 0
     image_key: int | None = field(default=None, kw_only=True)
     paint_display: bool = field(default=False, kw_only=True)
+    # ``rgba16float`` for a 16-bit layer of the display (``deep_texture_upload``);
+    # ``engine_pixels`` tells that its texels came from the 16-bit pixels.
+    texture_format: str = field(default="rgba8unorm", kw_only=True)
+    engine_pixels: bool = field(default=False, kw_only=True)
+    # Texels of linear light that may pass 1.0 (a 32-bit layer): the blend shader of the
+    # float targets multiplies them by the exposure and applies the sRGB curve.
+    linear_light: bool = field(default=False, kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)

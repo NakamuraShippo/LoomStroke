@@ -13,7 +13,12 @@ from aiohttp import web
 
 from ..protocol import McpProtocolRouter
 from ..safety import McpSafetyPolicy, validate_local_bind_host, validate_session_token
-from ..types import JSON_RPC_VERSION, PROTOCOL_VERSION, McpStructuredError, ReasonCode
+from ..types import (
+    JSON_RPC_VERSION,
+    SUPPORTED_PROTOCOL_VERSIONS,
+    McpStructuredError,
+    ReasonCode,
+)
 
 _MAX_SESSIONS = 128
 
@@ -168,7 +173,7 @@ class StreamableHttpTransport:
                 self._notify_active_state()
             if response is None:
                 return web.Response(status=202)
-            headers = {"MCP-Protocol-Version": PROTOCOL_VERSION}
+            headers = {"MCP-Protocol-Version": router.protocol_version}
             if creating and "result" in response:
                 session_id = secrets.token_urlsafe(32)
                 self._sessions[session_id] = router
@@ -193,11 +198,11 @@ class StreamableHttpTransport:
     @staticmethod
     def _validate_protocol_version(request: web.Request) -> None:
         version = request.headers.get("MCP-Protocol-Version")
-        if version is not None and version != PROTOCOL_VERSION:
+        if version is not None and version not in SUPPORTED_PROTOCOL_VERSIONS:
             raise McpStructuredError(
                 ReasonCode.INVALID_ARGUMENT,
                 "Unsupported MCP-Protocol-Version.",
-                details={"supported": [PROTOCOL_VERSION]},
+                details={"supported": list(SUPPORTED_PROTOCOL_VERSIONS)},
             )
 
     def _validate_request(self, request: web.Request) -> None:

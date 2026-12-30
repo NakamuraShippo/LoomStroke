@@ -1461,6 +1461,10 @@
 </context>
     <context>
         <name>BasicFillBucket</name>
+    <message>
+        <source>Anti-alias</source>
+        <translation>안티앨리어싱</translation>
+    </message>
         <message>
             <source>Fill Mode</source>
             <translation>채우기 모드</translation>
@@ -1575,6 +1579,18 @@
 </context>
     <context>
         <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>흐름</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>라운드</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>브러시 끝</translation>
+    </message>
         <message>
             <source>Stays clean</source>
             <translation>쉽게 더러워지지 않음</translation>
@@ -3410,6 +3426,26 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Flip V</source>
         <translation>상하 뒤집기</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>보간</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>케이지 매핑</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>접힘 없음</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>평균값 좌표</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>접힘 없는 매핑으로는 이 케이지 모양을 만들 수 없습니다. 케이지 변형을 줄이거나 케이지 매핑을 평균값 좌표로 설정하세요.</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -7326,6 +7362,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>채널당 비트:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16비트 문서는 아직 CMYK로 변환할 수 없습니다.</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>모든 페이지를 편집 가능한 CMYK로 변환하고 CMYK ICC 프로파일을 사용하세요.</translation>
     </message>
@@ -7434,6 +7478,82 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8비트</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16비트</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>이 작업은 16비트 문서에서는 아직 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32비트 이미지는 보기와 내보내기만 할 수 있습니다. 편집할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32비트 이미지는 LoomStroke 프로젝트로 저장할 수 없습니다. 대신 내보내기를 사용하세요.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32비트 이미지 (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>노출</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>0으로 재설정</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>이미지가 표시되는 밝기만 스톱 단위로 바꿉니다. 이미지 자체는 바뀌지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>GPU 표시를 사용하고 있지 않아 노출을 바꿀 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32비트 값 그대로 (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32비트 값 그대로 (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32비트 값 그대로 (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>보이는 대로, 16비트 (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>보이는 대로, 8비트 (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>1.0을 넘는 값도 포함하여 모든 값을 유지합니다. 노출은 적용되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>1.0을 넘는 값도 유지하지만 정밀도가 낮아지고 투명도는 유지되지 않습니다. 노출은 적용되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>지금 보이는 대로 이미지를 저장합니다 (노출 {exposure} EV).</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR 이미지 (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR 이미지 (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -11740,6 +11860,18 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>CMYK로 변환</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8비트 / 16비트 변환</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>모드 표와 추정 (문서는 바뀌지 않음)</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>비트</translation>
     </message>
@@ -15183,6 +15315,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>추가 확인 대화상자를 건너뜁니다</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>권한</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>원격 연결 추가</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>찾아보기…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>클라이언트 ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>클라이언트가 등록되었습니다</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>클라이언트 시크릿</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>연결된 클라이언트</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>커넥터 URL</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>편집</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>원격 접근 사용 (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>이 값을 클라이언트의 OAuth 설정에 입력하세요. 시크릿은 지금만 표시되며, LoomStroke는 해시만 보관합니다.</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>외부 서비스</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>마지막 사용</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>클라이언트의 자체 등록 허용</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>로컬 포트</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>터널이 전달하는 127.0.0.1의 로컬 포트입니다.</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>클라이언트 목록에 표시할 이름:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>클라이언트에 클라이언트 ID와 시크릿 입력란이 없을 때 필요합니다. 모든 연결에는 여전히 페어링 코드와 사용자의 승인이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>아직 호출이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>아직 승인되지 않음</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>실행 중 아님</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>페어링 코드: {code}
+{minutes}:{seconds} 안에 연결 페이지에 입력하세요. 코드는 한 번만 사용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>공개 URL</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>새로고침</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>클라이언트 등록</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>클라이언트 등록…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>원격 접근 (고급)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>터널 설정(예: Tailscale Funnel)에 따라 원격 접근은 인터넷에서 접속될 수 있습니다. 사용하지 않을 때는 끄고 터널도 중지하세요.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>원격 호출 기록</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>원격 파일 루트</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>제거</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>클라이언트 제거</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name}을(를) 제거할까요? 연결이 즉시 끊기며, 새 페어링 코드로 다시 연결해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>실행 중</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>원격 파일 루트 선택</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>원격 클라이언트가 읽고 쓸 수 있는 폴더(세미콜론으로 구분). 비워 두면 파일에 접근할 수 없습니다. 로컬 파일 루트와는 별개입니다.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>호출 기록 보기</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>상태</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>중지됨: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>터널이 공개하는 HTTPS 주소입니다. 원격 클라이언트는 이 주소 뒤에 /mcp를 붙인 주소로 연결합니다.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>페어링 코드가 만료되었습니다.</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>보기</translation>
+    </message>
 </context>
 <context>
     <name>MainWindowAIPresetMenuCoordinator</name>
@@ -16089,6 +16407,10 @@ Operation: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>채널당 비트:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>문서를 CMYK로 변환</translation>
@@ -21926,6 +22248,94 @@ Do you want to save them?</source>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>CMYK로 변환</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8비트 / 16비트 변환</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>모드 표와 추정 (문서는 바뀌지 않음)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>채널당 비트:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>모든 페이지를 채널당 8비트와 16비트 사이에서 변환합니다.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>문서를 16비트로 변환</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>문서를 8비트로 변환</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK 문서는 16비트로 변환할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>문서를 변환하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>변환을 준비하는 중...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>다음 레이어는 아직 16비트로 만들 수 없습니다:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>외 {count}개</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>16비트로 변환했습니다. 실행 취소하면 8비트로 돌아갑니다.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>8비트로 변환했습니다. 실행 취소하면 16비트로 돌아갑니다.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>CMYK 레이어입니다.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>레이어 마스크가 있습니다.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>필터나 효과가 있습니다.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>16비트로 만들 수 있는 것은 래스터 레이어와 그룹뿐입니다.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>이동되었거나 변형되었습니다.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>페이지와 크기가 다릅니다.</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16비트 문서는 아직 CMYK로 변환할 수 없습니다.</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>16비트 CMYK 출력에는 문서의 ICC 프로파일이 필요합니다.</translation>
     </message>
@@ -24570,6 +24980,10 @@ Select a file to recover.</source>
     <message>
         <source>Cache entries per layer</source>
         <translation>레이어당 캐시 항목 수</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>케이지 매핑</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27904,6 +28318,10 @@ Select a file to recover.</source>
         <translation>집중선</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>접힘 없음</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>폴더:</translation>
     </message>
@@ -29842,6 +30260,10 @@ GPU 콤플리터 초기화에 실패했습니다. 그래픽 드라이버를 업�
     <message>
         <source>Maximum expansion</source>
         <translation>최대 확장</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>평균값 좌표</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31960,6 +32382,82 @@ Type: {type}</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8비트</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16비트</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>이 작업은 16비트 문서에서는 아직 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>32비트 이미지는 보기와 내보내기만 할 수 있습니다. 편집할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>32비트 이미지는 LoomStroke 프로젝트로 저장할 수 없습니다. 대신 내보내기를 사용하세요.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32비트 이미지 (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>노출</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>0으로 재설정</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>이미지가 표시되는 밝기만 스톱 단위로 바꿉니다. 이미지 자체는 바뀌지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>GPU 표시를 사용하고 있지 않아 노출을 바꿀 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32비트 값 그대로 (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32비트 값 그대로 (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32비트 값 그대로 (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>보이는 대로, 16비트 (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>보이는 대로, 8비트 (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>1.0을 넘는 값도 포함하여 모든 값을 유지합니다. 노출은 적용되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>1.0을 넘는 값도 유지하지만 정밀도가 낮아지고 투명도는 유지되지 않습니다. 노출은 적용되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>지금 보이는 대로 이미지를 저장합니다 (노출 {exposure} EV).</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR 이미지 (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR 이미지 (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35098,6 +35596,10 @@ Do you want to save them?</source>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>필터 획이 실패했습니다. 이전에 커밋된 픽셀은 보존되었습니다.</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>접힘 없는 매핑으로는 이 케이지 모양을 만들 수 없습니다. 케이지 변형을 줄이거나 케이지 매핑을 평균값 좌표로 설정하세요.</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38346,6 +38848,190 @@ Click to show as panel</source>
         <source>Replace Smart Object Contents</source>
         <translation>스마트 오브젝트 내용 바꾸기</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>원격 클라이언트가 페어링 코드를 입력하고 LoomStroke에 연결을 요청했습니다.
+
+클라이언트: {name}
+돌아갈 주소: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>권한</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>원격 연결 추가</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>허용</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>원격 MCP 연결을 허용할까요?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>클라이언트에 허용할 작업:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>클라이언트 ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>클라이언트가 등록되었습니다</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>클라이언트 시크릿</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>연결된 클라이언트</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>커넥터 URL</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>거부</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>열려 있는 문서 편집</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>원격 접근 사용 (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>이 값을 클라이언트의 OAuth 설정에 입력하세요. 시크릿은 지금만 표시되며, LoomStroke는 해시만 보관합니다.</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>마지막 사용</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>클라이언트의 자체 등록 허용</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>로컬 포트</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>터널이 전달하는 127.0.0.1의 로컬 포트입니다.</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>클라이언트 목록에 표시할 이름:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>클라이언트에 클라이언트 ID와 시크릿 입력란이 없을 때 필요합니다. 모든 연결에는 여전히 페어링 코드와 사용자의 승인이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>아직 호출이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>아직 승인되지 않음</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>페어링 코드: {code}
+{minutes}:{seconds} 안에 연결 페이지에 입력하세요. 코드는 한 번만 사용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>공개 URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>클라이언트 등록</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>클라이언트 등록…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>원격 접근 (고급)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>터널 설정(예: Tailscale Funnel)에 따라 원격 접근은 인터넷에서 접속될 수 있습니다. 사용하지 않을 때는 끄고 터널도 중지하세요.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>원격 호출 기록</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>원격 호출은 원격 파일 루트를 사용하며 외부 서비스를 사용하기 전에 항상 확인합니다. 클라이언트는 나중에 환경설정에서 제거할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>원격 파일 루트</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>클라이언트 제거</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name}을(를) 제거할까요? 연결이 즉시 끊기며, 새 페어링 코드로 다시 연결해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>원격 파일 루트 선택</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>원격 클라이언트가 읽고 쓸 수 있는 폴더(세미콜론으로 구분). 비워 두면 파일에 접근할 수 없습니다. 로컬 파일 루트와는 별개입니다.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>호출 기록 보기</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>중지됨: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>터널이 공개하는 HTTPS 주소입니다. 원격 클라이언트는 이 주소 뒤에 /mcp를 붙인 주소로 연결합니다.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>페어링 코드가 만료되었습니다.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>이 클라이언트는 인터넷을 통해 스스로 등록했습니다. 방금 직접 이 연결을 시작한 경우에만 허용하세요.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>외부 서비스(ComfyUI, LLM) 사용 및 연결 변경</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>문서, 레이어, 설정 보기</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40571,6 +41257,261 @@ Click to show as panel</source>
     <message>
         <source>Remove</source>
         <translation>제거</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>원격 클라이언트가 페어링 코드를 입력하고 LoomStroke에 연결을 요청했습니다.
+
+클라이언트: {name}
+돌아갈 주소: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>허용</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>원격 MCP 연결을 허용할까요?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>클라이언트에 허용할 작업:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>거부</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>열려 있는 문서 편집</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>원격 호출은 원격 파일 루트를 사용하며 외부 서비스를 사용하기 전에 항상 확인합니다. 클라이언트는 나중에 환경설정에서 제거할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>이 클라이언트는 인터넷을 통해 스스로 등록했습니다. 방금 직접 이 연결을 시작한 경우에만 허용하세요.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>외부 서비스(ComfyUI, LLM) 사용 및 연결 변경</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>문서, 레이어, 설정 보기</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>권한</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>연결된 클라이언트</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>커넥터 URL</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>마지막 사용</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>로컬 포트</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>클라이언트 목록에 표시할 이름:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>아직 호출이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>아직 승인되지 않음</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>실행 중 아님</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>페어링 코드: {code}
+{minutes}:{seconds} 안에 연결 페이지에 입력하세요. 코드는 한 번만 사용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>공개 URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>클라이언트 등록</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>원격 접근 (고급)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>원격 호출 기록</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>원격 파일 루트</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>클라이언트 제거</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>{name}을(를) 제거할까요? 연결이 즉시 끊기며, 새 페어링 코드로 다시 연결해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>실행 중</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>원격 파일 루트 선택</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>상태</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>중지됨: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>페어링 코드가 만료되었습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>클라이언트 ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>클라이언트가 등록되었습니다</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>클라이언트 시크릿</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>이 값을 클라이언트의 OAuth 설정에 입력하세요. 시크릿은 지금만 표시되며, LoomStroke는 해시만 보관합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>모든 페이지를 채널당 8비트와 16비트 사이에서 변환합니다.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>문서를 16비트로 변환</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>문서를 8비트로 변환</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK 문서는 16비트로 변환할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>문서를 변환하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>변환을 준비하는 중...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>다음 레이어는 아직 16비트로 만들 수 없습니다:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>외 {count}개</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>16비트로 변환했습니다. 실행 취소하면 8비트로 돌아갑니다.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>8비트로 변환했습니다. 실행 취소하면 16비트로 돌아갑니다.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>CMYK 레이어입니다.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>레이어 마스크가 있습니다.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>필터나 효과가 있습니다.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>16비트로 만들 수 있는 것은 래스터 레이어와 그룹뿐입니다.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>이동되었거나 변형되었습니다.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>페이지와 크기가 다릅니다.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>모든 페이지를 채널당 8비트와 16비트 사이에서 변환합니다.</translation>
     </message>
 </context>
 </TS>

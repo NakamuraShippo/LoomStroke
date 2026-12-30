@@ -15,6 +15,7 @@ from loomstroke.core.commands import (
 )
 from loomstroke.core.commands_layer_image_replace import ReplaceLayerImageCommand
 from loomstroke.core.commands_layer_rename import RenameLayerCommand
+from loomstroke.core.deep_color.edit_guard import refused
 from loomstroke.core.mask_coverage import mask_coverage_alpha8
 from loomstroke.core.native_cmyk.channel_image import NativeCmykChannelImage
 
@@ -180,6 +181,21 @@ class CanvasChannelsService:
             QImage.Format.Format_ARGB32_Premultiplied
         )
 
+    def _thumbnail(self, image: QImage, max_extent: int) -> QImage:
+        # A panel refresh asks for every channel of one image: scale it once.
+        key = (image.cacheKey(), max_extent)
+        cached = getattr(self, "_thumbnail_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        scaled = image.scaled(
+            max_extent,
+            max_extent,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        self._thumbnail_cache = (key, scaled)
+        return scaled
+
     def channel_image(self, channel: str, *, max_extent: int | None = None) -> QImage:
         layer = self._canvas._get_layer_by_id(channel)
         if layer is not None and self.is_alpha(layer) and layer.image is not None:
@@ -204,12 +220,7 @@ class CanvasChannelsService:
                 raise ValueError("Unknown channel")
         image = layer.image
         if max_extent is not None:
-            image = image.scaled(
-                max_extent,
-                max_extent,
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
+            image = self._thumbnail(image, max_extent)
         if channel == "rgb":
             return image.copy()
         values = ChannelPixelPolicy.pixels(image, straight=True)[:, :, index]
@@ -261,6 +272,8 @@ class CanvasChannelsService:
         )
 
     def invert(self) -> bool:
+        if refused(self._canvas, "Invert"):
+            return False
         layer = self._canvas._get_active_layer()
         if getattr(layer, "native_cmyk", None) is not None:
             return self._canvas.native_cmyk().invert()

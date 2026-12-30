@@ -32,6 +32,7 @@ from .validator import (
 )
 
 logger = logging.getLogger(__name__)
+_ZIP_COPY_CHUNK_BYTES = 64 * 1024
 _MANAGED_PACKAGE_DIRECTORY = re.compile(
     r"\..+\.(?:backup|install_staging|rollback_staging|remove_staging)\.[0-9a-f]{32}"
 )
@@ -361,6 +362,7 @@ class PluginLoader:
 
                 total_size = 0
                 seen_members: set[str] = set()
+                members: list[tuple[zipfile.ZipInfo, str]] = []
                 for info in entries:
                     member = info.filename
                     normalized_member = member.replace("\\", "/")
@@ -377,9 +379,12 @@ class PluginLoader:
                     if ".." in normalized_parts:
                         raise PluginLoadError(f"Zip contains unsafe path: {member}")
                     safe_member = "/".join(normalized_parts)
-                    if safe_member in seen_members:
+                    # Windows and macOS file systems are case-insensitive: two
+                    # names differing only by case would overwrite each other.
+                    member_key = safe_member.casefold()
+                    if member_key in seen_members:
                         raise PluginLoadError(f"Zip contains duplicate entry: {member}")
-                    seen_members.add(safe_member)
+                    seen_members.add(member_key)
 
                     if info.file_size > self._zip_max_member_bytes:
                         raise PluginLoadError(
@@ -399,12 +404,42 @@ class PluginLoader:
                         )
 
                     validate_zip_entry(info)
+                    members.append((info, safe_member))
 
-                zf.extractall(extract_root)
+                for info, safe_member in members:
+                    self._extract_zip_member(zf, info, extract_root / safe_member)
         except Exception as e:
             raise PluginLoadError(f"Failed to extract zip: {e}") from e
 
         return extract_root
+
+    def _extract_zip_member(self, zf: zipfile.ZipFile, info: zipfile.ZipInfo, target: Path) -> None:
+        """Stream one member, counting the bytes actually decompressed.
+
+        The declared sizes in the zip headers can be forged, so the limit is
+        enforced on the real payload instead of trusting ``extractall``.
+        """
+        if info.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        written = 0
+        try:
+            with zf.open(info) as source, target.open("wb") as sink:
+                while chunk := source.read(_ZIP_COPY_CHUNK_BYTES):
+                    written += len(chunk)
+                    if written > self._zip_max_member_bytes:
+                        raise PluginLoadError(
+                            f"Zip entry too large: {info.filename} "
+                            f"(max {self._zip_max_member_bytes} bytes)"
+                        )
+                    sink.write(chunk)
+        except ValueError as exc:
+            # Raised by the bounded reader when the payload exceeds the
+            # declared size or the archive-wide read budget.
+            raise PluginLoadError(
+                f"Zip entry too large or malformed: {info.filename} ({exc})"
+            ) from exc
 
     def _find_plugin_manifest(self, root: Path) -> Path:
         direct = root / "plugin.toml"

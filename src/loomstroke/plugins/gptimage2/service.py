@@ -161,6 +161,13 @@ class GPTImage2Service:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        state.input_pngs.clear()
+        if state.result is None:
+            # A coroutine cancelled before its first step cannot run its own cleanup.
+            state.result = JobResult(job_id=job_id, success=False, error="cancelled")
+            state.queue.put_nowait(
+                ProgressEvent(job_id=job_id, step=4, total=4, message="cancelled")
+            )
         return True
 
     async def result(self, job_id: str) -> JobResult:
@@ -188,6 +195,8 @@ class GPTImage2Service:
 
     def deactivate(self) -> None:  # type: ignore[override]
         for state in list(self._jobs.values()):
+            state.cancel_event.set()
+            state.input_pngs.clear()
             if state.task and not state.task.done():
                 state.task.cancel()
         self._jobs.clear()
@@ -361,6 +370,7 @@ class GPTImage2Service:
             state.result = JobResult(job_id=job_id, success=False, error=str(exc))
             await queue.put(ProgressEvent(job_id=job_id, step=4, total=4, message=f"error: {exc}"))
         finally:
+            state.input_pngs.clear()
             state.task = None
 
 

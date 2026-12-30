@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections import deque
+from collections.abc import Callable
 from math import ceil, isfinite
 from time import perf_counter
 from weakref import ref
@@ -30,6 +31,15 @@ logger = logging.getLogger(__name__)
 # large page needs beyond this is painted a moment later, behind the pen.
 PAINT_BUDGET = 0.009
 PAINT_WINDOW = 0.014
+
+# Painting what still waits when the pen lifts happens in one go. Past BACKLOG_QUIET seconds
+# it is done in slices of BACKLOG_SLICE seconds, and after each one ``backlog_progress``
+# (set by the UI; None without one) is called with the dabs done and their total. It may
+# run the event loop to show the progress, and returns False to stop and keep what is
+# painted so far. A last call with done == total ends the report.
+BACKLOG_QUIET = 0.25
+BACKLOG_SLICE = 0.05
+backlog_progress: Callable[[int, int], bool] | None = None
 
 
 def cancel_pending_paint(canvas, *, commit=False):
@@ -204,9 +214,36 @@ class PaintToolSession:
                 self.stroke._tile(*key)
             self.pending.clear()
         self.pending.extend(points)
-        self._advance(everything=replay, whole=replay)
+        if replay:
+            self._drain(whole=True)
+        else:
+            self._advance()
 
-    def _advance(self, *, everything=False, whole=False):
+    def _drain(self, *, whole=False):
+        """Paint everything that waits; a long wait is reported and can be stopped."""
+        report = backlog_progress
+        if report is None:
+            self._advance(everything=True, whole=whole)
+            return
+        self._advance(until=perf_counter() + BACKLOG_QUIET)
+        if self.pending:
+            total = len(self.pending)
+            # While the report runs the event loop, the timer must not paint these dabs too.
+            applying, self.applying = self.applying, True
+            try:
+                while self.pending:
+                    self._advance(until=perf_counter() + BACKLOG_SLICE)
+                    if self.pending and not report(total - len(self.pending), total):
+                        self.pending.clear()
+            finally:
+                try:
+                    report(total, total)
+                finally:
+                    self.applying = applying
+        if whole:
+            self._advance(everything=True, whole=True)
+
+    def _advance(self, *, everything=False, whole=False, until=None):
         """Paint waiting dabs. Unless everything is asked for, stop when this window's share
         of time is used, so a fast stroke on a large page cannot hold up pen input and
         display; the rest follows from the timer, the next packet, or the end of the stroke.
@@ -216,13 +253,19 @@ class PaintToolSession:
         start = perf_counter()
         if start - self._window >= PAINT_WINDOW:
             self._window, self._used = start, 0.0
-        deadline = None if everything else start + PAINT_BUDGET - self._used
+        if until is not None:
+            deadline = until
+        else:
+            deadline = None if everything else start + PAINT_BUDGET - self._used
         pending, stroke = self.pending, self.stroke
         origins = set()
         ox, oy = self.origin
         depth_field = getattr(stroke, "_depth_field", None)
         depth_ref_holder = getattr(stroke, "_depth_ref_holder", None)
-        while pending and (deadline is None or perf_counter() < deadline):
+        # A slice of the end-of-stroke backlog paints at least one dab, so it always ends.
+        first = until is not None
+        while pending and (first or deadline is None or perf_counter() < deadline):
+            first = False
             x, y, *contact = pending.popleft()
             if depth_field is not None and depth_ref_holder is not None:
                 h = depth_field.height_at(float(x), float(y))
@@ -246,6 +289,8 @@ class PaintToolSession:
             else [stroke.tiles[x // TILE, y // TILE] for x, y in origins]
         )
         self.preview.update(self, tiles)
+        if until is not None:
+            return
         if pending:
             self._resume_later()
         elif self._timer is not None:
@@ -294,7 +339,7 @@ class PaintToolSession:
 
     def finish(self):
         if self.pending:
-            self._advance(everything=True)
+            self._drain()
         cmd = self.stroke.prepare_command()
         if cmd is None:
             self.close()

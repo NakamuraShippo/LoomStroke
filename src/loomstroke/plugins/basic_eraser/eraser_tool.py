@@ -22,7 +22,6 @@ import contextlib
 from ...core.commands import BrushSettings as CommandBrushSettings
 from ...core.commands import EraseCommand
 from ...core.commands import StrokePoint as CommandStrokePoint
-from ...platform import get_settings_manager
 from ...plugins.sdk.base import PluginMetadata, PluginType
 from ...plugins.sdk.drawing_assist import ToolAssistBridge
 from ...plugins.sdk.tool import (
@@ -34,9 +33,10 @@ from ...plugins.sdk.tool import (
     ToolPreset,
     ToolSettings,
 )
-from .eraser_options_panel import EraserOptionsPanel
 from .eraser_settings import EraserSettings as EraserSettings  # noqa: PLC0414
+from .eraser_tip_picker import EraserTipPicker
 from .kneaded_stroke import KneadedStroke
+from .tip_stroke import EraserTipStroke
 from .vector_eraser_controller import VectorEraserController
 
 logger = logging.getLogger(__name__)
@@ -59,6 +59,10 @@ class BasicEraserPlugin:
     for the canvas. It does not directly manipulate pixels.
     """
 
+    # The tip picker sits below the generic fields in the tool settings.
+    options_widget_in_properties = True
+    options_widget_property_keys = ()
+
     def __init__(self):
         """Initialize the eraser plugin."""
         self.host_api: HostAPI | None = None
@@ -75,6 +79,9 @@ class BasicEraserPlugin:
         self._end_generation: int = 0
         self._vector_eraser = VectorEraserController(self)
         self._kneaded = KneadedStroke(self)
+        self._tip_stroke = EraserTipStroke(self)
+        # This stroke presses tip dabs (a tip or a flow below 100%), fixed at pointer down.
+        self._tip_mode = False
 
         # Metadata for registry
         self.metadata = PluginMetadata(
@@ -145,6 +152,16 @@ class BasicEraserPlugin:
                     min_value=0.0,
                     max_value=1.0,
                     default_value=self.settings.opacity,
+                    step=0.05,
+                    is_common=True,
+                ),
+                PropertySpec(
+                    key="flow",
+                    display_name=_ts("Flow"),
+                    type=PropertyType.FLOAT,
+                    min_value=0.01,
+                    max_value=1.0,
+                    default_value=self.settings.flow,
                     step=0.05,
                     is_common=True,
                 ),
@@ -402,6 +419,11 @@ class BasicEraserPlugin:
         self._last_submitted_index = len(self.stroke_points)
         self._last_submit_time = time.monotonic()
         self.stroke_id += 1
+        self._tip_mode = self._tip_stroke.active()
+        if self._tip_mode:
+            # Every dab is sent once: the first one waits for the first command.
+            self._tip_stroke.begin(pt)
+            self._last_submitted_index = 0
 
         self._begin_transaction()
         self.host_api.input.pointer_capture("basic_eraser")
@@ -424,7 +446,10 @@ class BasicEraserPlugin:
 
         pts = self._assist.points(pts)
         for pt in pts:
-            if self._should_add_point(pt):
+            if self._tip_mode:
+                self.stroke_points.extend(self._tip_stroke.add(pt))
+                self.last_point = pt
+            elif self._should_add_point(pt):
                 self.stroke_points.append(pt)
                 self.last_point = pt
         self._trim_stroke_points()
@@ -450,7 +475,9 @@ class BasicEraserPlugin:
             return
 
         pt = self._assist.point(pt)
-        if self._should_add_point(pt):
+        if self._tip_mode:
+            self.stroke_points.extend(self._tip_stroke.add(pt))
+        elif self._should_add_point(pt):
             self.stroke_points.append(pt)
 
         self._finish_stroke()
@@ -559,11 +586,14 @@ class BasicEraserPlugin:
                 self.settings.spacing = float(settings["spacing"])
             if "anti_alias" in settings:
                 self.settings.anti_alias = bool(settings["anti_alias"])
+            for key in ("flow", "tip_id"):
+                if key in settings:
+                    self.set_setting(key, settings[key])
             return
         if isinstance(settings, EraserSettings):
             self.settings = settings
 
-    def set_setting(self, key: str, value: Any) -> None:
+    def set_setting(self, key: str, value: Any) -> None:  # noqa: PLR0912 - a branch per key
         """Update a single tool setting."""
         if key == "vector_erase_mode":
             if value in {"Touched Area", "Whole Stroke", "To Intersection"}:
@@ -593,6 +623,8 @@ class BasicEraserPlugin:
             self.settings.spacing = float(value)
         elif key == "anti_alias":
             self.settings.anti_alias = bool(value)
+        else:
+            self._tip_stroke.set_setting(key, value)
 
     def _trim_stroke_points(self) -> None:
         max_points = 2048
@@ -615,22 +647,10 @@ class BasicEraserPlugin:
         self._last_submitted_index = min(self._last_submitted_index, len(self.stroke_points))
 
     def create_options_widget(self) -> Any:
-        """Create options widget for the eraser tool."""
-
-        settings_manager = get_settings_manager()
-        panel = EraserOptionsPanel(settings_manager)
-
-        # Connect panel changes to update our settings
-        def update_settings(data: dict) -> None:
-            if "size" in data:
-                self.settings.size = float(data["size"])
-            if "opacity" in data:
-                self.settings.opacity = float(data["opacity"])
-            if "hardness" in data:
-                self.settings.hardness = float(data["hardness"])
-
-        panel.changed.connect(update_settings)
-        return panel
+        """The tip picker: the pen's brushes, or the round tip."""
+        picker = EraserTipPicker(self.settings.tip_id)
+        picker.tip_selected.connect(lambda tip_id: self.set_setting("tip_id", tip_id))
+        return picker
 
     # ---- Private methods ----
 
@@ -661,6 +681,12 @@ class BasicEraserPlugin:
         self._pending_commands.clear()
         return all_ok
 
+    def _segment_start(self) -> int:
+        """A line repeats the last sent point to join; dabs are never sent twice."""
+        if self._tip_mode:
+            return self._last_submitted_index
+        return max(self._last_submitted_index - 1, 0)
+
     def _downsample_points(
         self,
         points: list[StrokePoint],
@@ -682,9 +708,14 @@ class BasicEraserPlugin:
         merge_key: str | None = None,
         max_points: int = 2048,
     ) -> Command | None:
-        if len(points) < 2:
+        if len(points) < (1 if self._tip_mode else 2):
             return None
-        sampled = self._downsample_points(points, max_points=max_points)
+        # Dropping dabs would leave gaps, so a dab command keeps all of them.
+        sampled = (
+            list(points)
+            if self._tip_mode
+            else self._downsample_points(points, max_points=max_points)
+        )
         cmd_points = [
             CommandStrokePoint(
                 x=pt.pos[0],
@@ -696,14 +727,18 @@ class BasicEraserPlugin:
             )
             for pt in sampled
         ]
-        brush = CommandBrushSettings(
-            size=self.settings.size,
-            opacity=self.settings.opacity,
-            hardness=self.settings.hardness,
-            spacing=self.settings.spacing,
-            flow=1.0,
-            color=(255, 255, 255),
-            anti_alias=self.settings.anti_alias,
+        brush = (
+            self._tip_stroke.brush()
+            if self._tip_mode
+            else CommandBrushSettings(
+                size=self.settings.size,
+                opacity=self.settings.opacity,
+                hardness=self.settings.hardness,
+                spacing=self.settings.spacing,
+                flow=1.0,
+                color=(255, 255, 255),
+                anti_alias=self.settings.anti_alias,
+            )
         )
         layer_id = None
         try:
@@ -737,8 +772,8 @@ class BasicEraserPlugin:
         if now - self._last_submit_time < 0.01:
             return
 
-        start_index = max(self._last_submitted_index - 1, 0)
-        if start_index >= len(self.stroke_points) - 1:
+        start_index = self._segment_start()
+        if start_index >= len(self.stroke_points) - (0 if self._tip_mode else 1):
             return
 
         segment = self.stroke_points[start_index:]
@@ -763,8 +798,7 @@ class BasicEraserPlugin:
 
         commands: list[Command] = []
         if self._last_submitted_index < len(self.stroke_points):
-            start_index = max(self._last_submitted_index - 1, 0)
-            segment = self.stroke_points[start_index:]
+            segment = self.stroke_points[self._segment_start() :]
             commands.extend(
                 self._assist.commands(
                     segment,
@@ -798,6 +832,8 @@ class BasicEraserPlugin:
             "anti_alias": self.settings.anti_alias,
             "eraser_type": self.settings.eraser_type,
             "durability": self.settings.durability,
+            "flow": self.settings.flow,
+            "tip_id": self.settings.tip_id,
         }
 
     def _load_settings(self, data: dict[str, Any]) -> None:
@@ -810,6 +846,8 @@ class BasicEraserPlugin:
         self.set_setting("vector_erase_mode", data.get("vector_erase_mode", "Touched Area"))
         self.set_setting("eraser_type", data.get("eraser_type", "Normal"))
         self.set_setting("durability", data.get("durability", 50.0))
+        self.set_setting("flow", data.get("flow", 1.0))
+        self.set_setting("tip_id", data.get("tip_id", ""))
 
     def _migrate_legacy_settings(self, host: HostAPI) -> dict[str, Any] | None:
         """One-shot migration: eraser/size, eraser/strength, eraser/hardness → dict."""

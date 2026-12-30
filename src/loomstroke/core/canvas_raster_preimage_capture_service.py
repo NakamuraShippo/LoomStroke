@@ -11,7 +11,10 @@ begins:
   pixels, only the not-yet-covered part of the segment's image-local rect is
   copied.  Fragments are non-overlapping, so the first-touch value of every
   pixel is kept and never re-captured or overwritten.  Captured bytes scale
-  with the edited region, not the layer.
+  with the edited region, not the layer.  A 256 px grid indexes the fragments,
+  so a segment is checked only against fragments near it, and a segment over
+  fully captured cells costs nothing; a long stroke no longer slows down with
+  every fragment it has captured.
 - ``MASK_DENSE`` (mask edit strokes): the legacy full-image snapshot is kept
   deliberately, because ``mask_edit_swap`` normalizes the *whole* mask after
   every segment (13/256 grayscale values are not stable under the float32
@@ -32,6 +35,9 @@ from enum import Enum
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage, QPainter
 
+# Cell side of the fragment index (image-local); the history tile size.
+_INDEX_CELL = 256
+
 
 class PreimageCaptureMode(Enum):
     """Explicit capture policy fixed at capture begin."""
@@ -46,6 +52,23 @@ class _PreimageFragment:
 
     rect: QRect
     image: QImage
+
+
+class _FragmentList(list):
+    """Fragments in capture order, carrying their 256 px cell index.
+
+    The index lives on the list so that code saving and restoring the
+    service's fields by reference keeps fragments and index together.
+    ``cells`` maps a cell to the positions of the fragments overlapping it,
+    ``covered`` to its captured pixel count (fragments never overlap).
+    """
+
+    __slots__ = ("cells", "covered")
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.cells: dict[tuple[int, int], list[int]] = {}
+        self.covered: dict[tuple[int, int], int] = {}
 
 
 @dataclass(slots=True)
@@ -106,7 +129,7 @@ class CanvasRasterPreimageCaptureService:
         self._dirty: QRect | None = None
         self._source: QImage | None = None
         self._dense_before: QImage | None = None
-        self._fragments: list[_PreimageFragment] = []
+        self._fragments: list[_PreimageFragment] = _FragmentList()
         self._captured_logical_bytes = 0
         self._dense_snapshot_count = 0
 
@@ -226,7 +249,7 @@ class CanvasRasterPreimageCaptureService:
         self._dirty = None
         self._source = None
         self._dense_before = None
-        self._fragments = []
+        self._fragments = _FragmentList()
         self._captured_logical_bytes = 0
         self._dense_snapshot_count = 0
 
@@ -263,15 +286,65 @@ class CanvasRasterPreimageCaptureService:
         if local.isEmpty():
             return
         for sub in self._subtract_covered(local):
+            if isinstance(self._fragments, _FragmentList):
+                self._index(self._fragments, len(self._fragments), sub)
             self._fragments.append(_PreimageFragment(rect=QRect(sub), image=image.copy(sub)))
             self._captured_logical_bytes += sub.width() * sub.height() * 4
 
-    def _subtract_covered(self, rect: QRect) -> list[QRect]:
-        """Split ``rect`` into sub-rects not covered by existing fragments."""
+    @staticmethod
+    def _cells(rect: QRect) -> list[tuple[int, int, QRect]]:
+        """Index cells ``rect`` overlaps, each with its rect (not clipped to the image)."""
 
+        size = _INDEX_CELL
+        return [
+            (cx, cy, QRect(cx * size, cy * size, size, size))
+            for cy in range(rect.top() // size, rect.bottom() // size + 1)
+            for cx in range(rect.left() // size, rect.right() // size + 1)
+        ]
+
+    @classmethod
+    def _index(cls, fragments: _FragmentList, position: int, rect: QRect) -> None:
+        for cx, cy, cell in cls._cells(rect):
+            overlap = cell.intersected(rect)
+            fragments.cells.setdefault((cx, cy), []).append(position)
+            fragments.covered[cx, cy] = (
+                fragments.covered.get((cx, cy), 0) + overlap.width() * overlap.height()
+            )
+
+    def _nearby(self, rect: QRect) -> list[int] | None:
+        """Positions of the fragments that may overlap ``rect``, in capture order.
+
+        ``None`` when every cell ``rect`` overlaps is fully captured.  A plain
+        list put in place of the indexed one is scanned in full.
+        """
+
+        fragments = self._fragments
+        if not isinstance(fragments, _FragmentList):
+            return list(range(len(fragments)))
+        image = QRect(0, 0, self._img_key[0], self._img_key[1])
+        positions: set[int] = set()
+        open_cells = False
+        for cx, cy, cell in self._cells(rect):
+            visible = cell.intersected(image)
+            if fragments.covered.get((cx, cy), 0) < visible.width() * visible.height():
+                open_cells = True
+            positions.update(fragments.cells.get((cx, cy), ()))
+        return sorted(positions) if open_cells else None
+
+    def _subtract_covered(self, rect: QRect) -> list[QRect]:
+        """Split ``rect`` into sub-rects not covered by existing fragments.
+
+        Same result as checking every fragment in capture order: a fragment that does
+        not overlap ``rect`` leaves every candidate unchanged, so only the indexed
+        fragments near ``rect`` are checked, in that same order.
+        """
+
+        positions = self._nearby(rect)
+        if positions is None:
+            return []
         pending = [QRect(rect)]
-        for fragment in self._fragments:
-            covered = fragment.rect
+        for position in positions:
+            covered = self._fragments[position].rect
             next_pending: list[QRect] = []
             for cand in pending:
                 if not cand.intersects(covered):

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import copy
 import hashlib
 import io
 import json
+import sys
 import zipfile
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
@@ -15,6 +17,7 @@ import aiohttp
 from PIL import Image
 
 from loomstroke.config.secret_provider import SecretProvider
+from loomstroke.plugins.common.image_generation_auth import ImageGenerationAuthenticationError
 from loomstroke.plugins.common.layer_bridge import LayerTransferBridge
 from loomstroke.plugins.common.outbound_policy import ensure_network_services_consent
 
@@ -71,6 +74,15 @@ _ADVANCED_PARAMETERS = frozenset(
 )
 
 
+def _raise_for_auth_status(status: int) -> None:
+    """Report a rejected API token as an authentication failure, not a retryable error."""
+    if status in {401, 403}:
+        raise ImageGenerationAuthenticationError(
+            f"NovelAI rejected the API token (HTTP {status}). "
+            "Check the NovelAI token in Preferences."
+        )
+
+
 async def _read_limited_response(response: aiohttp.ClientResponse, too_large_message: str) -> bytes:
     """Read the entire streamed body without exceeding the response cap."""
     data = bytearray()
@@ -105,8 +117,28 @@ def _first_image(data: bytes, content_type: str) -> bytes:
                 raise ValueError("NovelAI returned no image")
             if members[0].file_size > _MAX_RESPONSE_BYTES:
                 raise ValueError("NovelAI image is too large")
-            data = archive.read(members[0])
+            data = _read_zip_member(archive, members[0], _MAX_RESPONSE_BYTES)
     return _normalize_image(data)
+
+
+def _read_zip_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, budget: int) -> bytes:
+    """Decompress one member in chunks, capping the bytes actually produced.
+
+    The declared ``file_size`` can be spoofed, so it is not used as the limit:
+    reading stops with an error once the real output exceeds ``budget``.
+    """
+    unbounded = copy.copy(info)
+    # The end of the member comes from the compressed stream instead, and the
+    # CRC is still verified there; zipfile would otherwise truncate at the
+    # spoofed size and fail the CRC before the cap is observed.
+    unbounded.file_size = sys.maxsize
+    data = bytearray()
+    with archive.open(unbounded) as member:
+        while chunk := member.read(min(64 * 1024, budget + 1 - len(data))):
+            data.extend(chunk)
+            if len(data) > budget:
+                raise ValueError("NovelAI image is too large")
+    return bytes(data)
 
 
 def _images(data: bytes, content_type: str) -> list[bytes]:
@@ -115,9 +147,10 @@ def _images(data: bytes, content_type: str) -> list[bytes]:
 
 def _normalize_image(data: bytes) -> bytes:
     with Image.open(io.BytesIO(data)) as image:
-        image.load()
+        # Check the header dimensions before decoding any pixel data.
         if image.width * image.height > 64_000_000:
             raise ValueError("NovelAI image is too large")
+        image.load()
         output = io.BytesIO()
         image.convert("RGBA").save(output, format="PNG")
         return output.getvalue()
@@ -148,10 +181,13 @@ def _image_payloads(data: bytes, content_type: str) -> list[bytes]:
             if len(members) > 4 or sum(info.file_size for info in members) > _MAX_RESPONSE_BYTES:
                 raise ValueError("NovelAI images are too large")
             images = []
+            remaining = _MAX_RESPONSE_BYTES
             for info in members:
                 if info.file_size > _MAX_RESPONSE_BYTES:
                     raise ValueError("NovelAI image is too large")
-                images.append(archive.read(info))
+                image = _read_zip_member(archive, info, remaining)
+                remaining -= len(image)
+                images.append(image)
     else:
         images = [data]
     if len(images) > 4:
@@ -291,6 +327,7 @@ class NovelAIService:
                     headers=headers,
                 ) as response,
             ):
+                _raise_for_auth_status(response.status)
                 if response.status != 200:
                     raise RuntimeError(f"NovelAI tag lookup failed (HTTP {response.status})")
                 body = await response.json()
@@ -538,6 +575,7 @@ class NovelAIService:
                                 json=vibe_payload,
                                 headers={**headers, "Accept": "application/binary"},
                             ) as vibe_response:
+                                _raise_for_auth_status(vibe_response.status)
                                 if vibe_response.status not in (200, 201):
                                     raise RuntimeError(
                                         "NovelAI Vibe encoding failed "
@@ -564,6 +602,7 @@ class NovelAIService:
                 ) as response:
                     # The image endpoint can return 200 in practice even
                     # though its published success response is 201.
+                    _raise_for_auth_status(response.status)
                     if response.status not in (200, 201):
                         raise RuntimeError(f"NovelAI request failed (HTTP {response.status})")
                     data = await _read_limited_response(response, "NovelAI response is too large")

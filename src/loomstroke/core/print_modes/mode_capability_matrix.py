@@ -55,13 +55,17 @@ class ModeCapabilityMatrix:
             16,
             ("r", "g", "b", "a"),
             True,
+            True,
+            True,
             False,
             False,
             False,
-            False,
-            False,
-            "rgba16unorm",
-            "D3: no 16-bit storage / upload",
+            "rgba16float",
+            "Engine tile layers, saved as .lstroke 2.1.0; pen, eraser, layer structure, opacity,"
+            " blend mode, clipping, bucket and pattern fills, gradients, clear, cut, copy,"
+            " paste and whole-pixel move of the selection, merges and 16-bit PNG export"
+            " composited in 16 bits; whole-document conversion to and from 8 bits;"
+            " 8-bit display copy",
         ),
         ModeCapability(
             "cmyk8",

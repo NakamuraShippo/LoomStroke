@@ -139,7 +139,54 @@ def _place_mask_on_canvas(
     return full, bounds, src_bounds
 
 
+def _native_selection_kernel(name: str) -> Any | None:
+    """The packaged kernel ``name``, or None so that the caller runs its reference."""
+    # Imported here: the module loads the stroke engines with the extension.
+    from .paint_media.native import native_kernel  # noqa: PLC0415
+
+    return native_kernel(name)
+
+
+def _uint8_arrays(*arrays: Any) -> bool:
+    return all(isinstance(a, np.ndarray) and a.dtype == np.uint8 for a in arrays)
+
+
+def _erase_by_mask(region: NDArray[Any], mask: NDArray[Any]) -> None:
+    """Cut a selection out of premultiplied ``region``: every channel times ``(255 - mask) / 255``.
+
+    The native kernel leaves the bytes of ``_erase_by_mask_reference``.
+    """
+    kernel = _native_selection_kernel("erase_by_mask") if _uint8_arrays(region, mask) else None
+    if kernel is None or not kernel(region, mask):
+        _erase_by_mask_reference(region, mask)
+
+
+def _erase_by_mask_reference(region: NDArray[Any], mask: NDArray[Any]) -> None:
+    factor = (255.0 - mask.astype(np.float32)) / 255.0
+    region[:] = np.clip(region.astype(np.float32) * factor[..., None], 0.0, 255.0)
+
+
 def _composite_premultiplied(
+    dest: NDArray[Any],
+    src: NDArray[Any],
+    mask: NDArray[Any],
+) -> None:
+    """Composite premultiplied ``src`` through ``mask`` over ``dest``.
+
+    The native kernel leaves the bytes of ``_composite_premultiplied_reference``.
+    """
+    if dest.size == 0 or src.size == 0:
+        return
+    kernel = (
+        _native_selection_kernel("composite_premultiplied")
+        if _uint8_arrays(dest, src, mask)
+        else None
+    )
+    if kernel is None or not kernel(dest, src, mask):
+        _composite_premultiplied_reference(dest, src, mask)
+
+
+def _composite_premultiplied_reference(
     dest: NDArray[Any],
     src: NDArray[Any],
     mask: NDArray[Any],

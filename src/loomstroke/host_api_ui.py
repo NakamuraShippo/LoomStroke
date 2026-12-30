@@ -146,6 +146,16 @@ class HostAPIUIFacade:
 
             # GPU readback is the sole source of composited pixels.
             widget = getattr(self._host, "_canvas_widget", None)
+            pick = getattr(widget, "pick_gpu_composited_color", None)
+            if callable(pick):
+                # A small tile around the pixel instead of the whole document.
+                handled, picked = pick(x, y)
+                if handled:
+                    if picked is None:
+                        return None
+                    return ColorDescriptor(
+                        rgba=(picked.redF(), picked.greenF(), picked.blueF(), picked.alphaF())
+                    )
             gpu_pixmap = getattr(widget, "get_gpu_composited_pixmap", None)
             pixmap = gpu_pixmap() if callable(gpu_pixmap) else None
 

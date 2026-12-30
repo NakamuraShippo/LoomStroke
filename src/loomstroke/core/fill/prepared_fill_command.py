@@ -17,11 +17,15 @@ class PreparedFillCommand(FloodFillCommand):
         spans: list[tuple[int, int, int]],
         bounds: tuple[int, int, int, int],
         color: tuple[float, float, float, float],
+        coverage: Any = None,
     ) -> None:
         super().__init__(snapshot.target_id, 0, 0, color, 0, 0)
         self._snapshot: FillContextSnapshot | None = snapshot
         self._spans = list(spans)
         self._bounds = bounds
+        if coverage is not None:
+            # The anti-aliased coverage of the bounds, from the worker.
+            self._coverage = (coverage, bounds[0], bounds[1])
         self._published = False
         if snapshot.selection is not None:
             selection_bounds = SelectionMaskBounds.find(snapshot.selection)

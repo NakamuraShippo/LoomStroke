@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 
 from loomstroke.core.canvas_filter_layer_service import _filter_identifier
 from loomstroke.core.canvas_layer_model import _Layer
+from loomstroke.core.deep_color.edit_guard import refused, view_only_refused
 from loomstroke.host_api import LayerRef
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,8 @@ class CanvasServiceFilterApiMixin(_CanvasServiceFilterApiBase):
         if any(getattr(layer, "native_cmyk", None) is not None for layer in self._flatten_layers()):
             logger.warning("Live RGB filters cannot be attached to a native CMYK document")
             return None
+        if refused(self, "Add Filter Layer"):
+            return None
         return _filter_layer_service(self).add_filter_layer(
             parent_layer_id,
             filter_type,
@@ -137,6 +140,8 @@ class CanvasServiceFilterApiMixin(_CanvasServiceFilterApiBase):
         """
         if any(getattr(layer, "native_cmyk", None) is not None for layer in self._flatten_layers()):
             logger.warning("AI Effect layers require an RGB document")
+            return None
+        if refused(self, "Add AI Effect Layer"):
             return None
         return self._ai_effect_state().add_ai_effect_layer(
             state,
@@ -228,6 +233,8 @@ class CanvasServiceFilterApiMixin(_CanvasServiceFilterApiBase):
         deliberately one event rather than one per ID so bulk Undo /
         Redo does not flood the event bus.
         """
+        if view_only_refused(self, "Delete Layers"):
+            return False
         return self._layer_tree().remove_layers(layer_ids)
 
     def add_ai_effect_output_layers(

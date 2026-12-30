@@ -29,6 +29,9 @@ from loomstroke.core.canvas_history_entries import (
 )
 from loomstroke.core.command_layer_access import _set_layer_transform
 from loomstroke.core.command_types import LayerTransform
+from loomstroke.core.deep_color.edit_guard import DeepColorEditRefused, view_only_refused
+from loomstroke.core.deep_color.geometry import DeepColorGeometry, require_plain_layers
+from loomstroke.core.deep_color.placement import settle
 from loomstroke.core.events import DocumentChangeEvent
 from loomstroke.core.native_cmyk.geometry import NativeCmykGeometry
 
@@ -44,6 +47,15 @@ logger = logging.getLogger(__name__)
 
 #: ``(width, height, dpi, interpolation)`` after validation.
 _Request = tuple[int, int, int, InterpolationMode]
+
+
+def _deep_color_allows(canvas: Any) -> bool:
+    """A 16-bit document scales when every layer lies on the page by whole pixels."""
+    try:
+        require_plain_layers(canvas, "Image Size")
+    except DeepColorEditRefused:
+        return False
+    return True
 
 
 def _filter_mask_attribute(layer: Any) -> str:
@@ -101,6 +113,10 @@ class CanvasResampleService:
         dpi_changed = new_dpi != old_dpi
         if not size_changed and not dpi_changed:
             return True
+        if size_changed and not _deep_color_allows(canvas):
+            return False
+        if view_only_refused(canvas, "Image Size"):
+            return False
 
         if size_changed:
             scale_x, scale_y = self._planner.scale_factors((old_width, old_height), (width, height))
@@ -214,6 +230,7 @@ class CanvasResampleService:
                 layer.id: copy.deepcopy(getattr(layer, "metadata", None)) for layer in layers
             },
             native_layers=NativeCmykGeometry.capture(layers),
+            deep_layers=DeepColorGeometry.capture(layers),
         )
 
     def restore_snapshot(self, snapshot: ResampleSnapshot) -> None:
@@ -233,6 +250,7 @@ class CanvasResampleService:
         for layer in self._canvas._flatten_layers():
             image_entry = images.get(layer.id)
             NativeCmykGeometry.restore(layer, snapshot)
+            DeepColorGeometry.restore(layer, snapshot)
             if layer.id in snapshot.layer_metadata:
                 layer.metadata = copy.deepcopy(snapshot.layer_metadata[layer.id])
             if image_entry is not None:
@@ -373,8 +391,11 @@ class CanvasResampleService:
                 scale_x=scale_x,
                 scale_y=scale_y,
             )
-            layer.image = self._raster.resample_premultiplied(image, target_w, target_h, mode)
-            NativeCmykGeometry.resample(layer, target_w, target_h, mode)
+            if getattr(layer, "deep_color", None) is not None:
+                DeepColorGeometry.resample(layer, target_w, target_h, mode)
+            else:
+                layer.image = self._raster.resample_premultiplied(image, target_w, target_h, mode)
+                NativeCmykGeometry.resample(layer, target_w, target_h, mode)
         if rotated is None and ((image is not None and not image.isNull()) or layer.vector_objects):
             layer.offset_x = self._planner.round_half_up(offset_x * scale_x)
             layer.offset_y = self._planner.round_half_up(offset_y * scale_y)
@@ -424,6 +445,8 @@ class CanvasResampleService:
                 origin_y=float(transform.origin_y) * scale_y,
             )
             self._bump_transform_version(layer)
+        if getattr(layer, "deep_color", None) is not None:
+            settle(layer, new_size)
 
         self._clear_filter_cache(layer)
         layer.texture_version += 1

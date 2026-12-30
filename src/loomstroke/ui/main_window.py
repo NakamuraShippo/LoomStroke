@@ -1182,6 +1182,11 @@ class MainWindow(QMainWindow):
 
         return _mcp_runtime_for(self).refresh_session_token()
 
+    def mcp_runtime_remote_manager(self) -> Any:
+        """Return the remote MCP access manager for Preferences."""
+
+        return _mcp_runtime_for(self).remote_manager()
+
     def _populate_ai_presets_submenu(self, menu: QMenu) -> None:
         """Attach the "Installed AI Presets" submenu to the Filter menu.
 

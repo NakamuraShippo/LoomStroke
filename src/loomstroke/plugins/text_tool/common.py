@@ -14,6 +14,7 @@ from PySide6.QtGui import QFontDatabase
 from loomstroke.core.japanese_text.annotations import ANNOTATION_KEYS, shift_annotation_ranges
 from loomstroke.core.japanese_text.typography import normalize_typography
 from loomstroke.core.text_edit_delta import changed_text_span
+from loomstroke.core.unique_time import unique_time_ns
 from loomstroke.plugins.vector_tools.common import (
     Anchor,
     VectorObject,
@@ -609,7 +610,7 @@ def ensure_text_vector_object(  # noqa: PLR0912, PLR0915 - preserve optional lay
     prior[TEXT_META_KEY] = marker_payload
 
     return VectorObject(
-        id=object_id or f"text-{time.time_ns()}",
+        id=object_id or f"text-{unique_time_ns()}",
         paths=[path],
         style=style,
         meta=prior,

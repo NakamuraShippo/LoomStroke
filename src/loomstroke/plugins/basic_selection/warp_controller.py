@@ -24,19 +24,24 @@ from loomstroke.core.depth_surface import (
 from loomstroke.core.events import Events
 from loomstroke.core.geometry import Affine2D
 from loomstroke.core.raster_edit_geometry import RasterEditGeometry
-from loomstroke.core.selection_cage import Cage
+from loomstroke.core.selection_cage import Cage, parse_cage_mapping
 from loomstroke.core.selection_clipboard import SelectionPayload
 from loomstroke.core.selection_depth_wrap import DepthWrap
 from loomstroke.core.selection_polar import PolarWarp
 from loomstroke.core.selection_projective import read_selection_pixels
 from loomstroke.core.selection_spine import Spine, straight_spine
+from loomstroke.core.transform_resample import prepare_gpu_resampling
+from loomstroke.core.transform_resample_kernel import ResampleKernel
 from loomstroke.ui.translations import translated_literal_domain
 
 from ..common.page_context import page_context
 from .depth_wrap_draft_history import DepthWrapDraftHistory, DepthWrapStep
 from .depth_wrap_source import resolve_depth_wrap_field
-from .projective_preview import publish_warped_selection
+from .projective_gpu_display import create_gpu_display
+from .projective_preview import publish_warped_selection, update_preview_mask
 from .selection_layer_preview import SelectionLayerFrame, SelectionLayerPreview
+from .surface_gpu_display import SurfaceGpuDisplay
+from .warp_gpu_display import CageGpuDisplay
 from .warp_handles import (
     WarpShape,
     dragged_shape,
@@ -52,6 +57,13 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 WARP_MODES = {"ribbon", "polar_wrap", "polar_unwrap", "cage", "depth_wrap"}
+# Modes whose drag positions the GPU can draw; a depth wrap samples on the CPU.
+_GPU_DISPLAYS = {
+    "cage": CageGpuDisplay,
+    "ribbon": SurfaceGpuDisplay,
+    "polar_wrap": SurfaceGpuDisplay,
+    "polar_unwrap": SurfaceGpuDisplay,
+}
 _POSITION_ERRORS = {
     "cage": (
         "Cage Warp requires an RGB raster layer at integer coordinates, "
@@ -95,6 +107,8 @@ class WarpController(QObject):
         self.drag_origin: WarpShape | None = None
         self.geometry = None
         self.result = None
+        # The kernel that sampled ``result``; a commit needs the tool's commit kernel.
+        self._result_kernel = ResampleKernel.BILINEAR
         self.failed = False
         self._warned = False
         self._warned_cages: set[Cage] = set()
@@ -103,6 +117,10 @@ class WarpController(QObject):
         self._worker: WarpPreviewWorker | None = None
         self._worker_drag = None
         self._display: SelectionLayerPreview | None = None
+        # While set, cage drags are drawn by wgpu and only the release samples on the CPU.
+        self._gpu: CageGpuDisplay | None = None
+        # The GPU display has cut its base: an unchanged shape is drawn by it too.
+        self._gpu_prepared = False
         self._canvas = None
         self._page = None
         self._source_state = None
@@ -247,9 +265,34 @@ class WarpController(QObject):
             with read_selection_pixels(payload, premultiplied=True) as (_, mask):
                 if mask is not None and np.any((mask != 0) & (mask != 255)):
                     tool._transform_mask_mode = "soft"
+        factory = _GPU_DISPLAYS.get(mode)
+        original = self._display.original
+        self._gpu = (
+            None if factory is None else create_gpu_display(tool, self._canvas, original, factory)
+        )
         self._display.publish(self._canvas, self._display.original)
+        self._gpu_prepared = False
         tool._transform_mode_override = mode
         self._start_shape(mode, payload, matrix, depth_field)
+        self._prepare_gpu()
+
+    def _prepare_gpu(self) -> None:
+        """Cut the base and seed the outline now rather than on the first drag move."""
+        prepare_gpu_resampling(self.tool._commit_kernel())
+        gpu, shape = self._gpu, self.shape
+        if gpu is None or shape is None or not gpu.draws(shape):
+            return
+        try:
+            gpu.prepare(shape, duplicate=self.tool._transform_duplicate_latched)
+        except RuntimeError:
+            logger.warning("GPU warp preview failed; using CPU frames", exc_info=True)
+            self._gpu = None
+            return
+        gpu.outline(shape)
+        self._gpu_prepared = True
+        if self.identity:
+            # Upload the inputs with the mode, not on the first drag move.
+            self._show_identity()
 
     def _start_shape(
         self,
@@ -262,7 +305,8 @@ class WarpController(QObject):
             self._start_ribbon()
         elif mode == "cage":
             warm_cage_kernel()
-            self._set_shape(placed_cage(payload.bounds, matrix))
+            mapping = parse_cage_mapping(self.tool.settings.cage_mapping)
+            self._set_shape(replace(placed_cage(payload.bounds, matrix), mapping=mapping))
         elif depth_field is not None:
             self._start_depth_wrap(depth_field, payload, matrix)
         else:
@@ -332,6 +376,14 @@ class WarpController(QObject):
         set_default_depth_source(host.canvas, layer.id)
         self._notify("Depth source set to the active layer.")
 
+    def set_cage_mapping(self, value) -> None:
+        mapping = parse_cage_mapping(value)
+        self.tool.settings.cage_mapping = mapping.value
+        if isinstance(self.shape, Cage) and self.shape.mapping != mapping:
+            if self.tool._transform_drag is not None:
+                self.tool._finish_transform_drag()
+            self._set_shape(replace(self.shape, mapping=mapping))
+
     def set_depth_wrap_strength(self, value: int) -> None:
         strength = max(0, min(500, int(value)))
         self.tool.settings.depth_wrap_strength = strength
@@ -375,6 +427,17 @@ class WarpController(QObject):
     def finish_drag(self) -> None:
         self.drag_origin = None
         self._record_depth_step()
+        if (self._gpu is not None and self.result is None) or self._stale_result():
+            # GPU frames, or a sample taken during the drag, showed the released shape;
+            # sample it with the commit kernel. A running sample does so when it ends.
+            self._launch()
+
+    def _stale_result(self) -> bool:
+        return (
+            self.result is not None
+            and self.tool._transform_drag is None
+            and self._result_kernel is not self.tool._commit_kernel()
+        )
 
     def _record_depth_step(self) -> None:
         if isinstance(self.shape, DepthWrap):
@@ -448,13 +511,55 @@ class WarpController(QObject):
             return
         if self.identity:
             self._warned = False
-            self._display.publish(self._canvas, self._display.original)
+            self._show_identity()
             self.tool._restore_transform_base_selection()
         elif isinstance(self.shape, Cage) and not self.shape.valid:
             self.failed = True
             self._warn_cage(self.shape, "Cage edges must not cross or collapse.")
+        elif self._show_gpu() and self.tool._transform_drag is not None:
+            # The shader already shows this shape. Sample it once the drag ends.
+            self.tool._selection_overlay.refresh()
+            return
         self._launch()
         self.tool._selection_overlay.refresh()
+
+    def _show_identity(self) -> None:
+        """Show the unchanged shape: drawn by the GPU display once it is prepared.
+
+        Drawing it there from the start of the mode moves the uploads of the layer and
+        the selection, and their release, out of the first drag frame (as the affine
+        display does). Without a prepared GPU display, the original pixels show.
+        """
+        frame = None
+        gpu, shape = self._gpu, self.shape
+        if self._gpu_prepared and gpu is not None and shape is not None and gpu.draws(shape):
+            try:
+                frame = gpu.frame(shape, duplicate=self.tool._transform_duplicate_latched)
+            except RuntimeError:
+                logger.warning("GPU warp preview failed; using CPU frames", exc_info=True)
+                self._gpu = None
+        self._display.outline = None
+        self._display.publish(self._canvas, self._display.original if frame is None else frame)
+        if frame is not None:
+            self.tool._recompose_canvas()
+
+    def _show_gpu(self) -> bool:
+        gpu, shape = self._gpu, self.shape
+        if gpu is None or shape is None or self._display is None or not gpu.draws(shape):
+            return False
+        try:
+            frame = gpu.frame(shape, duplicate=self.tool._transform_duplicate_latched)
+        except RuntimeError:
+            logger.warning("GPU warp preview failed; using CPU frames", exc_info=True)
+            self._gpu = None
+            return False
+        if frame is None:
+            # A cage beyond the sampler's limits keeps the last frame on screen.
+            return True
+        self._display.publish(self._canvas, frame)
+        self._display.outline = gpu.outline(shape)
+        self.tool._recompose_canvas()
+        return True
 
     def _launch(self) -> None:
         if self._worker is not None or self.shape is None or self._display is None:
@@ -477,6 +582,9 @@ class WarpController(QObject):
             self.tool._transform_mask_mode,
             self.tool._transform_duplicate_latched,
             guides_only=identity,
+            # A shape the GPU does not draw, such as a folded ribbon, composes on the CPU.
+            compose=self._gpu is None or not self._gpu.draws(self.shape),
+            kernel=self.tool._sampling_kernel(),
         )
         self._worker = worker
         self._worker_drag = self.tool._transform_drag
@@ -506,6 +614,21 @@ class WarpController(QObject):
             self._warned_cages.add(shape)
             self._notify(text)
 
+    def _report_failure(self, error) -> None:
+        self._commit = False
+        self.failed = True
+        if error:
+            logger.warning("Selection warp failed: %s", error)
+        if getattr(self.geometry, "unsolved", False):
+            self._warn_cage(
+                self.shape,
+                "The fold-free map cannot reach this cage. "
+                "Ease the cage, or set Cage Mapping to Mean Value.",
+            )
+        else:
+            self._notify("Unable to apply selection.")
+        self.tool._selection_overlay.refresh()
+
     @Slot(object, object)
     def _finished(self, result, error) -> None:
         worker, self._worker = self._worker, None
@@ -516,6 +639,11 @@ class WarpController(QObject):
             self.tool._cancel_transform_session()
             return
         if worker.generation != self._generation:
+            if self._gpu is not None and not worker.compose:
+                # GPU frames show the drag; sample only the shape it ends on.
+                if self.tool._transform_drag is None:
+                    self._launch()
+                return
             if (
                 not self.identity
                 and not self.failed
@@ -534,17 +662,14 @@ class WarpController(QObject):
         if worker.guides_only:
             return
         if result is None:
-            self._commit = False
-            self.failed = True
-            if error:
-                logger.warning("Selection warp failed: %s", error)
-            self._notify("Unable to apply selection.")
-            self.tool._selection_overlay.refresh()
+            self._report_failure(error)
             return
-        self.result = result
+        self.result, self._result_kernel = result, worker.kernel
         self._publish(result, worker)
         if self._commit:
             self.apply()
+        elif self._stale_result():
+            self._launch()
 
     def apply(self) -> None:
         command = self.tool._build_transform_commit_command()
@@ -553,6 +678,20 @@ class WarpController(QObject):
         self.tool._submit_ready_transform_command(command)
 
     def _publish(self, result, worker: WarpPreviewWorker) -> None:
+        if self._gpu is not None and worker.frame is None:
+            # Keep the GPU frame; replace its mapped outline with the sampled selection.
+            self._display.outline = None
+            update_preview_mask(
+                self._canvas,
+                result[1],
+                result[2],
+                *UpdateSelectionMaskCommand._canvas_size(self._canvas),
+            )
+            self.tool._recompose_canvas()
+            return
+        if worker.frame is not None:
+            # A CPU frame replaces any GPU frame together with its mapped outline.
+            self._display.outline = None
         if publish_warped_selection(self._canvas, result, self._display, worker.frame):
             self.tool._recompose_canvas()
 
@@ -560,8 +699,13 @@ class WarpController(QObject):
         if not self._context_valid() or self.identity:
             self.tool._cancel_transform_session()
             return None
-        self._commit = self.result is None and not self.failed
-        return self.result
+        stale = self._stale_result()
+        self._commit = (self.result is None or stale) and not self.failed
+        if self._commit:
+            # A GPU-drawn drag samples only after it ends, and a drag samples bilinearly;
+            # start the commit's sample now.
+            self._launch()
+        return None if stale else self.result
 
     def cancel(self) -> None:
         depth_active = self.depth_active
@@ -573,6 +717,8 @@ class WarpController(QObject):
         self._warned_cages.clear()
         if self._display is not None:
             self._display.clear(self._canvas)
+        self._gpu = None
+        self._gpu_prepared = False
         self._display = self._canvas = self._page = self._source_state = None
         self.result = self.geometry = None
         self.shape = self.drag_origin = self._identity = None

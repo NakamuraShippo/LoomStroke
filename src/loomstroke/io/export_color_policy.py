@@ -106,7 +106,8 @@ class ExportColorPolicy:
             )
         info = self._register(document_profile)
         if info is None:
-            return ResolvedColorPolicy(icc_bytes=srgb_bytes, issues=(self._invalid_issue(),))
+            # The pixels' colour space is unknown, so tagging them as sRGB would be a guess.
+            return ResolvedColorPolicy(icc_bytes=None, issues=(self._invalid_issue(),))
         if info.colorspace.strip().upper() != "RGB":
             return ResolvedColorPolicy(
                 icc_bytes=None,

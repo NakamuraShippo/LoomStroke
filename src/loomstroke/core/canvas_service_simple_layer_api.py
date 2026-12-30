@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-import time
 from collections.abc import Callable, Mapping, Sequence
 from inspect import getattr_static
 from pathlib import Path
@@ -29,11 +28,18 @@ from loomstroke.core.commands import (
     LayerVisibilityCommand,
     SetLayer3DSceneCommand,
 )
+from loomstroke.core.deep_color.edit_guard import (
+    require_editable,
+    require_not_view_only,
+    view_only_refused,
+)
 from loomstroke.core.imported_3d_layer import try_add_3d_layer_with_history
 from loomstroke.core.selection_clipboard import SelectionPayload
 from loomstroke.core.selection_edit_boundary import interrupt_selection_edit
 from loomstroke.core.selection_state import SelectionStateService
 from loomstroke.host_api import DocumentRef, LayerRef, Selection
+
+from .unique_time import unique_time_ns
 
 logger = logging.getLogger(__name__)
 _PEN_LAG_DIAG = os.environ.get("LOOMSTROKE_PEN_LAG_DIAG", "").lower() in {
@@ -157,11 +163,12 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Returns:
             Reference to the created group layer.
         """
+        require_not_view_only(self, "Add Group")
         return self._layer_tree().add_group_layer(name)
 
     def _create_group_layer_for_tree_service(self, group_name: str) -> _Layer:
         return _Layer(
-            id=f"group-{len(self._layers)}-{time.time_ns()}",
+            id=f"group-{len(self._layers)}-{unique_time_ns()}",
             name=group_name,
             layer_type="group",
             blend_mode=BlendMode.PASS_THROUGH,
@@ -177,6 +184,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Returns:
             The group layer ID, or ``None`` on failure.
         """
+        if view_only_refused(self, "Group Layers"):
+            return None
         return self._layer_tree().group_layers(layer_ids, name=name)
 
     def ungroup_layer(self, group_id: str) -> bool:
@@ -185,6 +194,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Returns:
             ``True`` if the group was dissolved successfully.
         """
+        if view_only_refused(self, "Ungroup Layer"):
+            return False
         return self._layer_tree().ungroup_layer(group_id)
 
     def reparent_layer(self, layer_id: str, new_parent_id: str | None, position: int = -1) -> bool:
@@ -198,10 +209,14 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Returns:
             ``True`` on success.
         """
+        if view_only_refused(self, "Move Layer in Stack"):
+            return False
         return self._layer_tree().reparent_layer(layer_id, new_parent_id, position=position)
 
     def set_clipping(self, layer_id: str, enabled: bool) -> bool:
         """Enable or disable clipping on a layer."""
+        if view_only_refused(self, "Clipping"):
+            return False
         return self._layer_property().set_clipping(layer_id, enabled)
 
     def add_layer_mask(self, layer_id: str) -> bool:
@@ -257,6 +272,14 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
     ) -> None:
         """Update selection mask state without mutating layer data."""
         self._selection_state().set_selection_mask(mask, bounds)
+
+    def _adopt_selection_mask(
+        self,
+        mask: QImage | None,
+        bounds: tuple[int, int, int, int] | QRect | None,
+    ) -> None:
+        """Take a mask the caller owns without copying it (selection commands only)."""
+        self._selection_state().adopt_selection_mask(mask, bounds)
 
     def _selection_bounds_from_mask(self, mask: QImage | None) -> QRect | None:
         return SelectionStateService.selection_bounds_from_mask(mask)
@@ -350,6 +373,7 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
 
     def add_mask_layer(self, name: str | None = None) -> LayerRef:
         """Add a mask layer."""
+        require_editable(self, "Add Mask Layer")
         return self._layer_tree().add_mask_layer(name)
 
     def add_vector_layer(
@@ -375,6 +399,7 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         """Add a 3D layer and return its reference."""
         if any(getattr(layer, "native_cmyk", None) is not None for layer in self._flatten_layers()):
             raise ValueError("3D layers require an RGB document")
+        require_editable(self, "Add 3D Layer")
         return self._layer_tree().add_3d_layer(
             name,
             scene=scene,
@@ -559,10 +584,14 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
 
     def set_layer_locked(self, layer_id: str, locked: bool) -> None:
         """Set layer lock state."""
+        if view_only_refused(self, "Lock Layer"):
+            return None
         return self._layer_property().set_layer_locked(layer_id, locked)
 
     def set_layer_alpha_locked(self, layer_id: str, alpha_locked: bool) -> None:
         """Set layer alpha lock (transparency lock) state."""
+        if view_only_refused(self, "Lock Transparency"):
+            return None
         return self._layer_property().set_layer_alpha_locked(layer_id, alpha_locked)
 
     def set_layer_opacity(self, layer_id: str, opacity: float) -> None:
@@ -572,6 +601,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
             layer_id: ID of layer to modify
             opacity: Opacity value (0.0 to 1.0)
         """
+        if view_only_refused(self, "Layer Opacity"):
+            return None
         return self._layer_property().set_layer_opacity(layer_id, opacity)
 
     def set_layer_blend_mode(self, layer_id: str, mode: str) -> None:
@@ -581,6 +612,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
             layer_id: ID of layer to modify
             mode: Blend mode string (normal, multiply, screen, etc.)
         """
+        if view_only_refused(self, "Blend Mode"):
+            return None
         return self._layer_property().set_layer_blend_mode(layer_id, mode)
 
     def _publish_layer_event(
@@ -644,6 +677,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Returns:
             True if layer was removed successfully
         """
+        if view_only_refused(self, "Delete Layer"):
+            return False
         return self._layer_tree().remove_layer(layer_id)
 
     def remove_layer_by_index(self, index: int) -> bool:
@@ -655,6 +690,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
         Returns:
             True if layer was removed successfully
         """
+        if view_only_refused(self, "Delete Layer"):
+            return False
         return self._layer_tree().remove_layer_by_index(index)
 
     def _remove_created_layer_for_history(self, layer: _Layer) -> bool:
@@ -667,6 +704,8 @@ class CanvasServiceLayerApiMixin(_CanvasServiceLayerApiBase):
 
     def move_layer(self, from_index: int, to_index: int) -> bool:
         """Move a layer to a new stack position."""
+        if view_only_refused(self, "Move Layer in Stack"):
+            return False
         return self._layer_tree().move_layer(from_index, to_index)
 
     def ensure_layer_bounds(self, layer_id: str | None, bounds: tuple[int, int, int, int]) -> None:

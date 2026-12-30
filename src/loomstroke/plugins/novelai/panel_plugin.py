@@ -35,6 +35,7 @@ class NovelAIPanelPlugin(UIPanelPlugin):
         self._service: NovelAIService | None = None
         self._history_store = None
         self._tasks: set[asyncio.Task[None]] = set()
+        self._submit_task: asyncio.Task[None] | None = None
 
     def descriptor(self) -> PanelDescriptor:
         return PanelDescriptor(
@@ -76,6 +77,9 @@ class NovelAIPanelPlugin(UIPanelPlugin):
     def _submit(self, request: dict) -> None:
         if self._service is None or self._panel is None:
             return
+        if self._submit_task is not None and not self._submit_task.done():
+            # A paid request is already running; ignore re-entrant submits.
+            return
         panel = self._panel
         panel.set_busy(True)
 
@@ -112,6 +116,7 @@ class NovelAIPanelPlugin(UIPanelPlugin):
                 self._tasks.discard(asyncio.current_task())
 
         task = asyncio.create_task(runner())
+        self._submit_task = task
         self._tasks.add(task)
 
     async def _record_to_history(self, request: dict, image: bytes, index: int, count: int) -> None:

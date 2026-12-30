@@ -7,9 +7,12 @@ from typing import Any, ClassVar
 import numpy as np
 
 from .blend_binding_cache import BlendBindingCache
+from .display_minify_wgsl import DISPLAY_MINIFY_WGSL
+from .float_composite import BYTE_TARGET_FORMAT, float_target_wgsl
+from .sparse_tile_atlas import SparseStandIns, is_sparse, sparse_texel_wgsl
 from .types import WgpuShaderError
 
-BLEND_COMPOSITOR_WGSL = """
+BLEND_COMPOSITOR_WGSL_TEMPLATE = """
 struct BlendParams {
     canvas_size: vec2<f32>,
     dest_origin: vec2<f32>,
@@ -25,7 +28,9 @@ struct BlendParams {
     mask_enabled: f32,
     transform_enabled: f32,
     atop_enabled: f32,
-    _pad0: f32,
+    // Read by the variant for float targets only: 0, or the exposure factor of a source
+    // in linear light.
+    linear_scale: f32,
     _pad1: f32,
     // View-resolution compositing: maps target pixels back to canvas pixels
     // so all canvas-space placement/mask math stays untouched.
@@ -41,6 +46,11 @@ struct BlendParams {
     mask_in_source_space: f32,
     mask_origin: vec2<f32>,
     mask_source_size: vec2<f32>,
+    // Zoomed-out display: read src through its display mip chain.
+    minify_enabled: f32,
+    minify_levels: f32,
+    // Sparse source (sparse pipeline only): the layer's size in texels.
+    sparse_size: vec2<f32>,
 };
 
 @group(0) @binding(0) var tex_sampler: sampler;
@@ -48,6 +58,14 @@ struct BlendParams {
 @group(0) @binding(2) var src_tex: texture_2d<f32>;
 @group(0) @binding(3) var<uniform> params: BlendParams;
 @group(0) @binding(4) var mask_tex: texture_2d<f32>;
+@group(0) @binding(5) var mip_tex: texture_2d<f32>;
+@group(0) @binding(6) var mip_sampler: sampler;
+
+/*SPARSE_TEXEL*/
+
+/*SRC_ACCESS*/
+
+/*DISPLAY_MINIFY*/
 
 struct VertexOut {
     @builtin(position) position: vec4<f32>,
@@ -72,10 +90,22 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOut {
     return out;
 }
 
-fn hash21(p_in: vec2<f32>) -> f32 {
-    var p = fract((p_in + vec2<f32>(params.dissolve_seed, 0.0)) * vec2<f32>(123.34, 456.21));
-    p = p + dot(p, p + vec2<f32>(45.32, 45.32));
-    return fract(p.x * p.y);
+// lowbias32, the same steps as `CanvasBlendService.dissolve_noise` and the engine.
+fn dissolve_mix(value_in: u32) -> u32 {
+    var value = value_in;
+    value = value ^ (value >> 16u);
+    value = value * 0x7feb352du;
+    value = value ^ (value >> 15u);
+    value = value * 0x846ca68bu;
+    return value ^ (value >> 16u);
+}
+
+// The dissolve threshold of a canvas pixel: a fixed pattern of canvas positions, like
+// Photoshop's (the same every time, still when the layer or the view moves).
+fn dissolve_noise(canvas_pixel: vec2<f32>) -> f32 {
+    let cell = vec2<i32>(floor(canvas_pixel));
+    let hashed = dissolve_mix(bitcast<u32>(cell.x) ^ dissolve_mix(bitcast<u32>(cell.y)));
+    return f32(hashed >> 8u) * (1.0 / 16777216.0);
 }
 
 // Non-separable blend functions from W3C Compositing and Blending §10.2.
@@ -126,8 +156,8 @@ fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
         return clamp(s + d - vec3<f32>(1.0), vec3<f32>(0.0), vec3<f32>(1.0));
     }
     if (mode == 5) {
-        let ls = dot(s, vec3<f32>(0.299, 0.587, 0.114));
-        let ld = dot(d, vec3<f32>(0.299, 0.587, 0.114));
+        let ls = dot(s, vec3<f32>(0.3, 0.59, 0.11));
+        let ld = dot(d, vec3<f32>(0.3, 0.59, 0.11));
         return select(d, s, ls < ld);
     }
     if (mode == 6) {
@@ -143,8 +173,8 @@ fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
         return clamp(s + d, vec3<f32>(0.0), vec3<f32>(1.0));
     }
     if (mode == 10) {
-        let ls = dot(s, vec3<f32>(0.299, 0.587, 0.114));
-        let ld = dot(d, vec3<f32>(0.299, 0.587, 0.114));
+        let ls = dot(s, vec3<f32>(0.3, 0.59, 0.11));
+        let ld = dot(d, vec3<f32>(0.3, 0.59, 0.11));
         return select(d, s, ls > ld);
     }
     if (mode == 11) {
@@ -220,7 +250,8 @@ fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
         return set_blend_lum(d, blend_lum(s));
     }
     if (mode == 25) {
-        return select(vec3<f32>(0.0), vec3<f32>(1.0), (s + d) >= vec3<f32>(1.0));
+        // Photoshop: white only where the sum exceeds white.
+        return select(vec3<f32>(0.0), vec3<f32>(1.0), (s + d) > vec3<f32>(1.0));
     }
     return s;
 }
@@ -228,7 +259,7 @@ fn blend_color(s: vec3<f32>, d: vec3<f32>, mode: i32) -> vec3<f32> {
 @fragment
 fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     let dst = textureSample(dst_tex, tex_sampler, in.screen_uv);
-    let source_dims = vec2<f32>(textureDimensions(src_tex));
+    let source_dims = vec2<f32>(src_dims());
     let prescaled = params.src_prescaled > 0.5;
     var target_pixel = in.screen_uv * params.canvas_size;
     if (prescaled || params.view_enabled > 0.5) {
@@ -268,7 +299,13 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
         return dst;
     }
 
-    var src = textureSample(src_tex, tex_sampler, src_uv);
+    var src = /*SRC_SAMPLE*/;
+    if (params.minify_enabled > 0.5) {
+        let footprint = minify_jacobian(source_dims);
+        src = sample_minified(
+            src_uv * source_dims, footprint[0], footprint[1], i32(params.minify_levels + 0.5)
+        );
+    }
     if (prescaled) {
         // Raster buckets are integers. GPU reciprocal approximation must
         // not turn an exact 4x ratio into 3.999999 and move one texel back.
@@ -331,7 +368,7 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     }
 
     if (mode == 26) {
-        if (hash21(in.position.xy) < src_alpha) {
+        if (dissolve_noise(canvas_pixel) < src_alpha) {
             let dissolve_alpha = select(1.0, dst.a, params.atop_enabled > 0.5);
             return vec4<f32>(src_rgb * dissolve_alpha, dissolve_alpha);
         }
@@ -355,6 +392,51 @@ fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
     );
 }
 """
+
+_DENSE_SOURCE = (
+    """
+fn src_dims() -> vec2<i32> {
+    return vec2<i32>(textureDimensions(src_tex));
+}
+
+fn src_texel(p: vec2<i32>) -> vec4<f32> {
+    return textureLoad(src_tex, p, 0);
+}
+""",
+    "textureSample(src_tex, tex_sampler, src_uv)",
+)
+# A sparse layer (``sparse_tile_atlas``) has no dense view: the same reads go
+# through its tile table. The plain read takes the texel a nearest sample at
+# src_uv takes; hardware rounds a position within its subtexel precision of a
+# texel edge on its own, so there it may pick the neighbour.
+_SPARSE_SOURCE = (
+    """
+fn src_dims() -> vec2<i32> {
+    return vec2<i32>(params.sparse_size);
+}
+
+fn src_texel(p: vec2<i32>) -> vec4<f32> {
+    return sparse_texel(p);
+}
+""",
+    "src_texel(clamp(vec2<i32>(floor(src_uv * source_dims)), vec2<i32>(0),"
+    " vec2<i32>(source_dims) - 1))",
+)
+
+
+def blend_compositor_wgsl(*, sparse: bool = False) -> str:
+    """The layer blend shader for a dense or a sparse source."""
+
+    access, sample = _SPARSE_SOURCE if sparse else _DENSE_SOURCE
+    return (
+        BLEND_COMPOSITOR_WGSL_TEMPLATE.replace("/*SPARSE_TEXEL*/", sparse_texel_wgsl(7, 8))
+        .replace("/*SRC_ACCESS*/", access)
+        .replace("/*SRC_SAMPLE*/", sample)
+        .replace("/*DISPLAY_MINIFY*/", DISPLAY_MINIFY_WGSL)
+    )
+
+
+BLEND_COMPOSITOR_WGSL = blend_compositor_wgsl()
 
 # Reuse the canonical blend-color equations in filters that composite against
 # their own carrier. The extracted functions have no texture/uniform bindings.
@@ -413,6 +495,10 @@ class WgpuShaderLibrary:
         self._pipelines: dict[str, Any] = {}
         self._blend_bind_group_layout: Any | None = None
         self._sampler: Any | None = None
+        self._mip_sampler: Any | None = None
+        self._no_mip: Any | None = None
+        self._no_mip_view_cached: Any | None = None
+        self._sparse_stand_ins: SparseStandIns | None = None
         self._blend_bindings = BlendBindingCache()
 
     @property
@@ -455,9 +541,64 @@ class WgpuShaderLibrary:
                             "view_dimension": "2d",
                         },
                     },
+                    {
+                        "binding": 5,
+                        "visibility": self._wgpu.ShaderStage.FRAGMENT,
+                        "texture": {
+                            "sample_type": self._wgpu.TextureSampleType.float,
+                            "view_dimension": "2d",
+                        },
+                    },
+                    {
+                        "binding": 6,
+                        "visibility": self._wgpu.ShaderStage.FRAGMENT,
+                        "sampler": {"type": self._wgpu.SamplerBindingType.filtering},
+                    },
+                    {
+                        "binding": 7,
+                        "visibility": self._wgpu.ShaderStage.FRAGMENT,
+                        "texture": {
+                            "sample_type": self._wgpu.TextureSampleType.float,
+                            "view_dimension": "2d-array",
+                        },
+                    },
+                    {
+                        "binding": 8,
+                        "visibility": self._wgpu.ShaderStage.FRAGMENT,
+                        "texture": {
+                            "sample_type": self._wgpu.TextureSampleType.uint,
+                            "view_dimension": "2d",
+                        },
+                    },
                 ]
             )
         return self._blend_bind_group_layout
+
+    @property
+    def mip_sampler(self) -> Any:
+        """Bilinear, explicit-level sampler for display mip chains."""
+
+        if self._mip_sampler is None:
+            self._mip_sampler = self._device.create_sampler(
+                mag_filter="linear",
+                min_filter="linear",
+                mipmap_filter="nearest",
+                address_mode_u="clamp-to-edge",
+                address_mode_v="clamp-to-edge",
+            )
+        return self._mip_sampler
+
+    def _no_mip_view(self) -> Any:
+        """1x1 stand-in bound when a draw has no display mip chain."""
+
+        if self._no_mip is None:
+            self._no_mip = self._device.create_texture(
+                size=(1, 1, 1),
+                usage=self._wgpu.TextureUsage.TEXTURE_BINDING,
+                format=self._wgpu.TextureFormat.rgba8unorm,
+            )
+            self._no_mip_view_cached = self._no_mip.create_view()
+        return self._no_mip_view_cached
 
     @property
     def sampler(self) -> Any:
@@ -474,17 +615,28 @@ class WgpuShaderLibrary:
     def _normal_layer_blend_pipeline(self) -> Any:
         return self._layer_blend_pipeline(normal_only=True)
 
-    def _layer_blend_pipeline(self, *, normal_only: bool) -> Any:
-        suffix = ":normal" if normal_only else ""
+    def sparse_layer_blend_pipeline(self, pipeline: Any) -> Any:
+        """The counterpart of a layer blend ``pipeline`` for a sparse source."""
+
+        normal = pipeline is self._pipelines.get(f"layer_blend:{self.target_format}:normal")
+        return self._layer_blend_pipeline(normal_only=normal, sparse=True)
+
+    def _layer_blend_pipeline(self, *, normal_only: bool, sparse: bool = False) -> Any:
+        suffix = (":normal" if normal_only else "") + (":sparse" if sparse else "")
         key = f"layer_blend:{self.target_format}{suffix}"
         if key in self._pipelines:
             return self._pipelines[key]
-        source = BLEND_COMPOSITOR_WGSL
+        source = blend_compositor_wgsl(sparse=sparse)
         if normal_only:
             # Only selected after checking every descendant. Constant folding
             # avoids compiling unused blend branches on the first normal frame.
             source = source.replace("let mode = i32(params.blend_mode + 0.5);", "let mode = 0;")
-        module = self._shader_module(f"blend_compositor{suffix}", source)
+        name = f"blend_compositor{suffix}"
+        if self.target_format != BYTE_TARGET_FORMAT:
+            # A 16-bit document's display composite (``float_composite``).
+            source = float_target_wgsl(source)
+            name = f"{name}:{self.target_format}"
+        module = self._shader_module(name, source)
         layout = self._device.create_pipeline_layout(
             bind_group_layouts=[self.blend_bind_group_layout]
         )
@@ -539,8 +691,11 @@ class WgpuShaderLibrary:
         src_replace: bool = False,
         mask_nearest: bool = False,
         mask_in_source_space: bool = False,
+        src_mip: Any | None = None,
+        linear_scale: float = 0.0,
     ) -> Any:
         mask_enabled = mask_texture is not None
+        sparse = is_sparse(src_texture)
         inv = inverse_affine or (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
         transform_enabled = inverse_affine is not None
         view_inv = view_inverse or (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -573,7 +728,7 @@ class WgpuShaderLibrary:
                 (2.0 if mask_nearest else 1.0) if mask_enabled else 0.0,
                 1.0 if transform_enabled else 0.0,
                 1.0 if atop_composite else 0.0,
-                0.0,
+                linear_scale,
                 0.0,
                 view_inv[0],
                 view_inv[1],
@@ -595,17 +750,38 @@ class WgpuShaderLibrary:
                 float(getattr(mask_texture, "offset_y", 0)),
                 float(getattr(mask_texture, "source_width", 0)),
                 float(getattr(mask_texture, "source_height", 0)),
+                1.0 if src_mip is not None else 0.0,
+                float(src_mip.levels) if src_mip is not None else 1.0,
+                float(src_texture.width) if sparse else 0.0,
+                float(src_texture.height) if sparse else 0.0,
             ],
             dtype=np.float32,
         )
+        mip_view = src_mip.view if src_mip is not None else self._no_mip_view()
+        # A sparse source has no dense view; its tiles bind through the atlas.
+        src_view = self._no_mip_view() if sparse else src_texture.view
+        atlas_view, table_view = self.sparse_stand_ins.sparse_views(src_texture)
         return self._blend_bindings.get_or_create(
             self._device,
             self._wgpu.BufferUsage.UNIFORM,
             self.blend_bind_group_layout,
-            self.sampler,
-            (dst_texture.view, src_texture.view, (mask_texture or src_texture).view),
+            (self.sampler, self.mip_sampler),
+            (
+                dst_texture.view,
+                src_view,
+                mask_texture.view if mask_texture is not None else src_view,
+                mip_view,
+                atlas_view,
+                table_view,
+            ),
             params.tobytes(),
         )
+
+    @property
+    def sparse_stand_ins(self) -> SparseStandIns:
+        if self._sparse_stand_ins is None:
+            self._sparse_stand_ins = SparseStandIns(self._bundle)
+        return self._sparse_stand_ins
 
     def release_blend_bindings(self) -> None:
         self._blend_bindings.release()

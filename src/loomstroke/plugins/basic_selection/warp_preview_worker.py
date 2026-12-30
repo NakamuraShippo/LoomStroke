@@ -12,6 +12,7 @@ from loomstroke.core.selection_clipboard import SelectionPayload
 from loomstroke.core.selection_depth_wrap import DepthWrap, prepare_depth_wrap
 from loomstroke.core.selection_inverse_warp import warp_backing_fits, warp_inverse_payload
 from loomstroke.core.selection_spine import Spine, prepare_spine
+from loomstroke.core.transform_resample_kernel import ResampleKernel
 
 from .selection_layer_preview import SelectionLayerFrame
 from .selection_worker_signals import SelectionWorkerSignals
@@ -40,9 +41,12 @@ class WarpPreviewWorker(QRunnable):
         duplicate: bool,
         *,
         guides_only: bool,
+        compose: bool = True,
+        kernel: ResampleKernel = ResampleKernel.BILINEAR,
     ) -> None:
         super().__init__()
         self.generation = generation
+        self.kernel = kernel
         self.shape = shape
         self.source = source
         self.payload = payload
@@ -50,6 +54,8 @@ class WarpPreviewWorker(QRunnable):
         self.mask_mode = mask_mode
         self.duplicate = duplicate
         self.guides_only = guides_only
+        # A GPU-drawn session needs the sampled selection, not a composed layer.
+        self.compose = compose
         self.signals = _WarpSignals()
         self.geometry = None
         self.frame = None
@@ -86,11 +92,15 @@ class WarpPreviewWorker(QRunnable):
             result = None
             if geometry.valid and warp_backing_fits(*backing_bounds, geometry.bounds):
                 result = warp_inverse_payload(
-                    self.payload, geometry, premultiplied=True, mask_mode=self.mask_mode
+                    self.payload,
+                    geometry,
+                    premultiplied=True,
+                    mask_mode=self.mask_mode,
+                    kernel=self.kernel,
                 )
                 if isinstance(self.shape, Cage) and geometry.warning:
                     self.signals.fold_warning.emit(self.generation, geometry)
-            if result is not None:
+            if result is not None and self.compose:
                 self.frame = self.source.compose(
                     self.payload,
                     *result,

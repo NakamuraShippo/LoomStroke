@@ -38,7 +38,9 @@ from . import app_ai_effect_coordinator as _ai_effect_coordinator
 from . import app_window_ai_wiring
 from .app_bootstrapper import ApplicationBootstrapper
 from .app_plugin_system_coordinator import PluginSystemCoordinator
+from .engine import load_engine
 from .platform import AsyncManager, SettingsManager, get_async_manager, get_settings_manager
+from .platform.console_quick_edit import keep_console_from_pausing_app
 from .platform.debug_config import configure_logging
 from .platform.launch_options import ai_features_enabled
 from .plugins.sdk import PluginRegistry
@@ -739,6 +741,8 @@ class LoomStrokeApp:
         """
         try:
             self.create_app()
+            # The engine is required: without it the failure is shown here and nothing starts.
+            load_engine()
             loop = self.create_event_loop()
 
             with loop:
@@ -769,10 +773,18 @@ class LoomStrokeApp:
                 # aboutToQuit can stop qasync before cleanup completes.
                 stop_owned(self)
 
+    def _main_window_closed(self) -> bool:
+        """Return whether the main window was created and is no longer shown."""
+        window = getattr(self, "main_window", None)
+        return window is not None and not window.isVisible()
+
     async def _run_forever(self) -> int:
         """Run the event loop forever until quit."""
         if not self.app:
             return 1
+        # aboutToQuit does not come again for a window closed before the connection below.
+        if self._main_window_closed():
+            return 0
 
         quit_future: asyncio.Future[int] = asyncio.get_event_loop().create_future()
 
@@ -799,6 +811,8 @@ def main() -> int:
     Returns:
         Exit code
     """
+    # A click in the console window must not block the log writes of the GUI thread.
+    keep_console_from_pausing_app()
     app = LoomStrokeApp()
     return app.run()
 

@@ -423,7 +423,7 @@ class ThreeDLayerToolbarWidget(QWidget):
         self._figure_controls.hide()
         outer.addWidget(self._figure_controls)
         self._openpose_button = QToolButton(self)
-        self._openpose_button.setText("OpenPose")
+        self._openpose_button.setText(figure_text("OpenPose"))
         self._openpose_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._openpose_menu = QMenu(self._openpose_button)
         self._openpose_layer_action = self._openpose_menu.addAction(figure_text("OpenPose layer"))

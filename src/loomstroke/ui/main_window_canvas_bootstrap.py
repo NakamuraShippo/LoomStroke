@@ -21,6 +21,7 @@ from .canvas.canvas_viewport_host import CanvasViewportHost
 from .canvas.canvas_widget import CanvasWidget, _select_render_backend
 from .canvas.guide_controller import GuideController
 from .canvas.page_view_state_controller import PageViewStateController
+from .canvas.paint_backlog_progress import install_paint_backlog_progress
 from .canvas.render_scene import (
     set_direct_vector_rendering_enabled,
     set_view_resolution_compositing_enabled,
@@ -28,6 +29,8 @@ from .canvas.render_scene import (
 from .canvas.ruler_frame import RulerCanvasFrame
 from .canvas.spread_companion_pass import spread_quality_scale
 from .canvas.spread_view_controller import SpreadViewController
+from .deep_color_refusal_notice import install_deep_color_refusal_notice
+from .exposure_status_control import install_exposure_status_control
 from .main_window_preview_sync import MainWindowPreviewSyncCoordinator
 from .startpage_panel import StartPagePanel
 
@@ -122,6 +125,7 @@ class MainWindowCanvasBootstrapCoordinator:
 
     def _wire_host_canvas_and_tools(self) -> None:
         self._attach_canvas_to_host()
+        install_paint_backlog_progress(lambda: self._window)
         self._setup_guide_and_ruler_frame()
         self._setup_spread_view()
         self._setup_page_view_state()
@@ -129,6 +133,8 @@ class MainWindowCanvasBootstrapCoordinator:
         self._setup_tool_manager()
         self._connect_canvas_and_tool_signals()
         self._connect_canvas_service_preview_signal()
+        install_deep_color_refusal_notice(self._window)
+        install_exposure_status_control(self._window)
 
     def _attach_canvas_to_host(self) -> None:
         window = self._window

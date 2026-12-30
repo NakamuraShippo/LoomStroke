@@ -148,7 +148,7 @@ class FramePreviewPreparation:
             raise
 
     def _prepare_worker(self, factory, state, layout, page_size, token):
-        # Cancelling an asyncio future cannot interrupt a running Qt/Numba
+        # Cancelling an asyncio future cannot interrupt a running Qt/native
         # computation. Serialize its large temporary masks and skip queued
         # requests which have already been cancelled or replaced.
         with self._worker_lock:

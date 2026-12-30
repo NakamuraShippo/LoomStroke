@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import replace
 from typing import Any
 
@@ -13,10 +13,22 @@ from PySide6.QtGui import QImage
 
 from loomstroke.core.canvas_invalidation import RenderInvalidation
 
+from .deep_texture_upload import FLOAT_TEXTURE_FORMAT, float_layer, sync_float_texture
+from .display_mip_chain import WgpuDisplayMipCache
 from .initial_texture_upload import upload_initial_or_full
 from .native_cmyk_tile_textures import NativeCmykTileTextures
 from .paint_tile_upload import paint_image_key, sync_paint_tiles
+from .projective_preview_renderer import WgpuProjectivePreviewRenderer
 from .qimage_region_converter import WgpuQImageRegionConverter
+from .sparse_layer_upload import occupied_tiles, sparse_image_supported, upload_image, upload_rgba
+from .sparse_tile_atlas import (
+    SPARSE_TILE,
+    TEXEL_BYTES,
+    SparseAtlasFull,
+    SparseLayerTexture,
+    WgpuSparseTileAtlas,
+    is_sparse,
+)
 from .types import (
     WgpuDeviceBundle,
     WgpuTextureError,
@@ -37,12 +49,71 @@ class WgpuTextureManager:
         self._textures: dict[str, WgpuTextureHandle] = {}
         self._region_converter = WgpuQImageRegionConverter()
         self._native_tiles = NativeCmykTileTextures()
+        self._projective: WgpuProjectivePreviewRenderer | None = None
+        # Display-only minification levels (zoomed-out view compositing).
+        self.display_mips = WgpuDisplayMipCache(bundle)
+        # Display compositors keep plain raster layers as sparse tiles.
+        self.sparse_enabled = False
+        self._atlas: WgpuSparseTileAtlas | None = None
+        self._sparse_refused = False
+        # Tile occupancy scanned before the frame's draws, reused by the upload.
+        self._occupancy: dict[int, np.ndarray] = {}
+        # Display compositors keep 16-bit layers in rgba16float (deep_texture_upload).
+        self.deep_textures_enabled = False
+        self._float_atlas: WgpuSparseTileAtlas | None = None
+        self._float_sparse_refused = False
+
+    @property
+    def sparse_atlas(self) -> WgpuSparseTileAtlas | None:
+        return self._atlas
+
+    @property
+    def sparse_refused(self) -> bool:
+        return self._sparse_refused
+
+    def tile_occupancy(self, image: QImage) -> np.ndarray:
+        """``occupied_tiles(image)``, scanned once per image content and frame."""
+
+        key = int(image.cacheKey())
+        occupied = self._occupancy.get(key)
+        if occupied is None or occupied.shape != (
+            -(-image.height() // SPARSE_TILE),
+            -(-image.width() // SPARSE_TILE),
+        ):
+            occupied = self._occupancy[key] = occupied_tiles(image)
+        return occupied
+
+    def float_atlas(self) -> WgpuSparseTileAtlas:
+        """The ``rgba16float`` atlas of the 16-bit layers kept as tiles."""
+
+        if self._float_atlas is None:
+            self._float_atlas = WgpuSparseTileAtlas(
+                self._bundle, texture_format=FLOAT_TEXTURE_FORMAT
+            )
+        return self._float_atlas
+
+    def reserve_sparse_tiles(self, count: int) -> None:
+        """Grow the atlas once for ``count`` more tiles; a full atlas refuses layers later."""
+
+        if self._atlas is None:
+            self._atlas = WgpuSparseTileAtlas(self._bundle)
+        with suppress(SparseAtlasFull):
+            self._atlas.reserve(count)
+
+    @property
+    def projective_renderer(self) -> WgpuProjectivePreviewRenderer:
+        if self._projective is None:
+            self._projective = WgpuProjectivePreviewRenderer(self._bundle, self.display_mips)
+        return self._projective
 
     def get(self, layer_id: str) -> WgpuTextureHandle | None:
         return self._textures.get(layer_id)
 
     def remove(self, layer_id: str) -> None:
         self._native_tiles.forget(layer_id)
+        self.display_mips.forget(layer_id)
+        if self._projective is not None:
+            self._projective.end(self._textures, layer_id)
         handle = self._textures.pop(layer_id, None)
         if handle is not None and hasattr(handle.texture, "destroy"):
             handle.texture.destroy()
@@ -50,17 +121,46 @@ class WgpuTextureManager:
     def remove_stale(self, active_layer_ids: set[str]) -> None:
         for layer_id in set(self._textures) - active_layer_ids:
             self.remove(layer_id)
+        # Called after the frame's submit: freed slots can be reused now.
+        for atlas in (self._atlas, self._float_atlas):
+            if atlas is not None:
+                atlas.flush()
+        self._occupancy.clear()
 
     def release(self) -> None:
         """Destroy all cached textures owned by this manager."""
 
         for layer_id in tuple(self._textures):
             self.remove(layer_id)
+        if self._projective is not None:
+            self._projective.release()
+        self.display_mips.release()
+        if self._atlas is not None:
+            self._atlas.release()
+            self._atlas = None
+        if self._float_atlas is not None:
+            self._float_atlas.release()
+            self._float_atlas = None
+        self._sparse_refused = False
+        self._float_sparse_refused = False
 
     def estimated_bytes(self) -> int:
         """Return a conservative cache-size estimate for diagnostics."""
 
-        return sum(handle.width * handle.height * 4 for handle in self._textures.values())
+        layers = sum(
+            (
+                handle.texture.entries.nbytes
+                if is_sparse(handle)
+                else handle.width * handle.height * TEXEL_BYTES[handle.texture_format]
+            )
+            for handle in self._textures.values()
+        )
+        atlas = sum(
+            atlas.estimated_bytes()
+            for atlas in (self._atlas, self._float_atlas)
+            if atlas is not None
+        )
+        return layers + atlas + self.display_mips.estimated_bytes()
 
     def sync_layer_texture(
         self,
@@ -68,14 +168,97 @@ class WgpuTextureManager:
         *,
         invalidation: RenderInvalidation | None = None,
         active_layer_id: str | None = None,
+        allow_sparse: bool = False,
+        display_level: int = 0,
+        visible: tuple[int, int, int, int] | None = None,
     ) -> tuple[WgpuTextureHandle, WgpuTextureUploadReport, tuple[str, ...]]:
+        """Upload ``layer``; ``allow_sparse`` lets a plain raster use sparse tiles.
+
+        ``display_level`` is the finest display mip level the view reads; a
+        selection preview may then draw there instead of at full size, and
+        otherwise only within ``visible``, the layer texels the view shows.
+
+        Only a display compositor passes it, for a layer that it draws
+        straight from the texture. Any other caller gets a dense texture, and a
+        sparse layer turns dense when a caller needs one.
+        """
         layer_id = str(getattr(layer, "id", ""))
+        projective = getattr(layer, "projective_preview", None)
+        if projective is not None:
+            # Four-corner selection previews draw on the GPU from resident inputs.
+            result = self.projective_renderer.sync(
+                self._textures, layer, projective, display_level=display_level, visible=visible
+            )
+            drawn = self.projective_renderer.last_drawn
+            if drawn is not None:
+                self.display_mips.mark_dirty(layer_id, result[0].texture, drawn)
+            return result
+        if self._projective is not None and layer_id in self._projective:
+            self._projective.end(self._textures, layer_id)
         if getattr(layer, "native_display", None) is not None:
             return self._native_tiles.sync(self, layer, invalidation, qimage_to_straight_rgba)
         if self._native_tiles.forget(layer_id) is not None:
             self.remove(layer_id)
+        if float_layer(self, layer):
+            return self._sync_float(layer, layer_id, invalidation, active_layer_id, allow_sparse)
+        image = getattr(layer, "image", None)
+        sparse = (
+            allow_sparse
+            and self.sparse_enabled
+            # A refusal sends new layers dense; layers already in the atlas stay.
+            and (not self._sparse_refused or is_sparse(self._textures.get(layer_id)))
+            and sparse_image_supported(image)
+        )
+        try:
+            return self._sync_raster(layer, layer_id, invalidation, active_layer_id, sparse)
+        except SparseAtlasFull:
+            # The atlas reached the device limit: this and later layers stay dense.
+            self._sparse_refused = True
+            self.remove(layer_id)
+            return self._sync_raster(layer, layer_id, invalidation, active_layer_id, False)
+
+    def _sync_float(self, layer, layer_id, invalidation, active_layer_id, allow_sparse):
+        sparse = (
+            allow_sparse
+            and self.sparse_enabled
+            and (not self._float_sparse_refused or is_sparse(self._textures.get(layer_id)))
+        )
+        try:
+            return sync_float_texture(
+                self,
+                layer,
+                invalidation=invalidation,
+                active_layer_id=active_layer_id,
+                sparse=sparse,
+            )
+        except SparseAtlasFull:
+            # The float atlas reached the device limit: this and later 16-bit layers stay dense.
+            self._float_sparse_refused = True
+            self.remove(layer_id)
+            return sync_float_texture(
+                self,
+                layer,
+                invalidation=invalidation,
+                active_layer_id=active_layer_id,
+                sparse=False,
+            )
+
+    def _sync_raster(
+        self,
+        layer: Any,
+        layer_id: str,
+        invalidation: RenderInvalidation | None,
+        active_layer_id: str | None,
+        sparse: bool,
+    ) -> tuple[WgpuTextureHandle, WgpuTextureUploadReport, tuple[str, ...]]:
         image, width, height, version, offset_x, offset_y = self._raster_input(layer, layer_id)
         existing = self._textures.get(layer_id)
+        if existing is not None and (
+            (is_sparse(existing) and not sparse) or existing.texture_format != "rgba8unorm"
+        ):
+            # Dense from sparse, or 8-bit from a 16-bit layer's float texture.
+            self.remove(layer_id)
+            existing = None
         resources_invalidated = invalidation is not None and (
             invalidation.gpu_resources.all_resources
             or layer_id in invalidation.gpu_resources.layer_ids
@@ -89,6 +272,7 @@ class WgpuTextureManager:
                 texture_version=version,
                 offset_x=offset_x,
                 offset_y=offset_y,
+                sparse=sparse,
             )
             return self._initialize_texture(layer, handle, existing)
 
@@ -177,6 +361,15 @@ class WgpuTextureManager:
             if dirty_rect is not None
             else None
         )
+        warnings = (f"layer {layer_id}: {reason}",) if reason else ()
+        if is_sparse(handle):
+            report = replace(
+                upload_image(self, handle, image, version),
+                fallback_full_upload=reason is not None,
+                reason=reason,
+            )
+            self._textures[layer_id] = handle
+            return handle, report, warnings
         pixels = (
             _straight_rgba_view(image)
             if getattr(layer, "selection_preview_image_key", None) == image.cacheKey()
@@ -185,14 +378,15 @@ class WgpuTextureManager:
         with pixels as rgba:
             report = self._upload_full(handle, rgba, version, fallback_reason=reason)
         self._textures[layer_id] = handle
-        warnings = (f"layer {layer_id}: {reason}",) if reason else ()
         return handle, report, warnings
 
     def _initialize_texture(self, layer, handle, existing):
         paint = getattr(layer, "paint_upload", None) is not None
         handle = replace(handle, image_key=paint_image_key(layer), paint_display=paint)
         try:
-            if paint:
+            if is_sparse(handle):
+                report = upload_image(self, handle, layer.image, handle.texture_version)
+            elif paint:
                 report = self._upload_full(
                     handle, qimage_to_straight_rgba(layer.image), handle.texture_version
                 )
@@ -252,7 +446,22 @@ class WgpuTextureManager:
         texture_version: int,
         offset_x: int,
         offset_y: int,
+        sparse: bool = False,
     ) -> WgpuTextureHandle:
+        if sparse:
+            if self._atlas is None:
+                self._atlas = WgpuSparseTileAtlas(self._bundle)
+            table = SparseLayerTexture(self._atlas, self._bundle, width, height)
+            return WgpuTextureHandle(
+                texture=table,
+                view=table,
+                width=width,
+                height=height,
+                layer_id=layer_id,
+                texture_version=texture_version,
+                offset_x=offset_x,
+                offset_y=offset_y,
+            )
         usage = (
             self._wgpu.TextureUsage.TEXTURE_BINDING
             | self._wgpu.TextureUsage.COPY_DST
@@ -282,6 +491,18 @@ class WgpuTextureManager:
         *,
         fallback_reason: str | None = None,
     ) -> WgpuTextureUploadReport:
+        if is_sparse(handle):
+            report = upload_rgba(
+                self,
+                handle,
+                rgba,
+                (0, 0, handle.width, handle.height),
+                texture_version,
+                partial=False,
+            )
+            return replace(
+                report, fallback_full_upload=fallback_reason is not None, reason=fallback_reason
+            )
         data = np.ascontiguousarray(rgba)
         self._queue.write_texture(
             {"texture": handle.texture, "origin": (0, 0, 0)},
@@ -289,6 +510,7 @@ class WgpuTextureManager:
             {"bytes_per_row": handle.width * 4, "rows_per_image": handle.height},
             (handle.width, handle.height, 1),
         )
+        self.display_mips.mark_dirty(str(handle.layer_id), handle.texture, None)
         return WgpuTextureUploadReport(
             layer_id=str(handle.layer_id),
             texture_version=texture_version,
@@ -307,12 +529,20 @@ class WgpuTextureManager:
     ) -> WgpuTextureUploadReport:
         """Upload an already ROI-converted array at ``rect`` (P0-02)."""
 
+        if is_sparse(handle):
+            box = (rect.x(), rect.y(), rect.width(), rect.height())
+            return upload_rgba(self, handle, region_rgba, box, texture_version, partial=True)
         data = np.ascontiguousarray(region_rgba)
         self._queue.write_texture(
             {"texture": handle.texture, "origin": (rect.x(), rect.y(), 0)},
             data,
             {"bytes_per_row": rect.width() * 4, "rows_per_image": rect.height()},
             (rect.width(), rect.height(), 1),
+        )
+        self.display_mips.mark_dirty(
+            str(handle.layer_id),
+            handle.texture,
+            (rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height()),
         )
         return WgpuTextureUploadReport(
             layer_id=str(handle.layer_id),
@@ -330,11 +560,17 @@ class WgpuTextureManager:
     ) -> WgpuTextureUploadReport:
         x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
         sub = np.ascontiguousarray(rgba[y : y + height, x : x + width])
+        if is_sparse(handle):
+            box = (x, y, width, height)
+            return upload_rgba(self, handle, sub, box, texture_version, partial=True)
         self._queue.write_texture(
             {"texture": handle.texture, "origin": (x, y, 0)},
             sub,
             {"bytes_per_row": width * 4, "rows_per_image": height},
             (width, height, 1),
+        )
+        self.display_mips.mark_dirty(
+            str(handle.layer_id), handle.texture, (x, y, x + width, y + height)
         )
         return WgpuTextureUploadReport(
             layer_id=str(handle.layer_id),

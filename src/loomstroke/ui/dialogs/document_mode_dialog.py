@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
@@ -30,6 +31,7 @@ from loomstroke.core.print_modes import (
     SeparationSnapshot,
 )
 from loomstroke.ui.translations import translated_literal_domain
+from loomstroke.ui.widgets.deep_color_conversion_controls import DeepColorConversionControls
 from loomstroke.ui.widgets.native_cmyk_conversion_controls import NativeCmykConversionControls
 
 __all__ = ["DocumentModeDialog"]
@@ -64,7 +66,7 @@ class DocumentModeDialog(QDialog):
         self.last_plan: ModeConversionPlan | None = None
         self.last_snapshot: SeparationSnapshot | None = None
         self.setWindowTitle(_ts("Document Mode"))
-        self.resize(720, 520)
+        self.resize(720, 760)
         self._build()
         self.refresh_plan()
 
@@ -75,6 +77,11 @@ class DocumentModeDialog(QDialog):
         self.current_mode_label = QLabel()
         self._refresh_current_mode_label()
         layout.addWidget(self.current_mode_label)
+        # The conversion boxes go above this one (attach_native_controls); this one only estimates.
+        self.estimate_group = QGroupBox(
+            _ts("Mode Table and Estimate (the document is not changed)")
+        )
+        estimate = QVBoxLayout(self.estimate_group)
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
             [_ts("Mode"), _ts("Bits"), _ts("Channels"), _ts("Storage"), _ts("Brush"), _ts("Export")]
@@ -91,7 +98,7 @@ class DocumentModeDialog(QDialog):
             )
             for column, text in enumerate(cells):
                 self.table.setItem(row, column, QTableWidgetItem(text))
-        layout.addWidget(self.table, 1)
+        estimate.addWidget(self.table, 1)
         row = QHBoxLayout()
         row.addWidget(QLabel(_ts("Convert to:")))
         self.target_combo = QComboBox()
@@ -103,7 +110,7 @@ class DocumentModeDialog(QDialog):
         self.alpha_box.setChecked(self._mode.alpha_enabled)
         self.alpha_box.toggled.connect(lambda _c: self.refresh_plan())
         row.addWidget(self.alpha_box)
-        layout.addLayout(row)
+        estimate.addLayout(row)
         plates = QHBoxLayout()
         plates.addWidget(QLabel(_ts("Plates:")))
         self.plate_boxes: dict[str, QCheckBox] = {}
@@ -116,10 +123,11 @@ class DocumentModeDialog(QDialog):
         self.coverage_button.clicked.connect(self.estimate_coverage)
         plates.addWidget(self.coverage_button)
         plates.addStretch(1)
-        layout.addLayout(plates)
+        estimate.addLayout(plates)
         self.report = QPlainTextEdit()
         self.report.setReadOnly(True)
-        layout.addWidget(self.report, 1)
+        estimate.addWidget(self.report, 1)
+        layout.addWidget(self.estimate_group, 1)
         close = QPushButton(_ts("Close"))
         close.clicked.connect(self.reject)
         layout.addWidget(close)
@@ -130,14 +138,38 @@ class DocumentModeDialog(QDialog):
         self.native_controls = NativeCmykConversionControls(
             canvas, pages, registry=registry, source_profile=source_profile, parent=self
         )
-        self.layout().insertWidget(2, self.native_controls)
         self.native_controls.converted.connect(self._native_converted)
+        self.deep_color_controls = DeepColorConversionControls(canvas, pages, parent=self)
+        self.cmyk_group = self._group(_ts("Convert to CMYK"), self.native_controls)
+        self.bit_depth_group = self._group(
+            _ts("8-bit / 16-bit Conversion"), self.deep_color_controls
+        )
+        self.layout().insertWidget(1, self.cmyk_group)
+        self.layout().insertWidget(2, self.bit_depth_group)
+        self.deep_color_controls.converted.connect(self._deep_color_converted)
+
+    def _group(self, title, controls):
+        group = QGroupBox(title, self)
+        controls.layout().setContentsMargins(0, 0, 0, 0)
+        QVBoxLayout(group).addWidget(controls)
+        return group
 
     def _native_converted(self, bits, fingerprint):
-        self._mode = DocumentColorMode(f"cmyk{bits}", fingerprint, compositing_policy="native_cmyk")
+        self._converted(
+            DocumentColorMode(f"cmyk{bits}", fingerprint, compositing_policy="native_cmyk")
+        )
+
+    def _deep_color_converted(self, mode_id):
+        self._converted(DocumentColorMode(mode_id))
+
+    def _converted(self, mode):
+        """After either conversion: the mode, the plan and both sets of controls follow."""
+        self._mode = mode
         self._refresh_current_mode_label()
         self.target_combo.setCurrentIndex(self.target_combo.findData(self._mode.mode_id))
         self.refresh_plan()
+        self.native_controls.refresh()
+        self.deep_color_controls.refresh()
 
     def _refresh_current_mode_label(self):
         self.current_mode_label.setText(

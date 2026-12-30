@@ -33,6 +33,7 @@ class MainWindowPreferencesDialogCoordinator:
         dialog_type = self._dialog_type()
         endpoint_provider = getattr(window, "mcp_runtime_endpoint_info", None)
         token_refresher = getattr(window, "mcp_runtime_refresh_session_token", None)
+        remote_manager = getattr(window, "mcp_runtime_remote_manager", None)
         return dialog_type(
             window._settings,
             window._apply_preference_changes,
@@ -42,4 +43,5 @@ class MainWindowPreferencesDialogCoordinator:
             mcp_session_token_refresh_callback=(
                 token_refresher if callable(token_refresher) else None
             ),
+            mcp_remote_manager=remote_manager() if callable(remote_manager) else None,
         )

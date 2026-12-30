@@ -37,6 +37,9 @@ class GradientPreviewOwner:
         self.native: Any = getattr(layer, "native_cmyk", None)
         self.native_version: Any = getattr(self.native, "version", None)
         self.native_original: Any | None = None
+        # A deep colour layer: its 16-bit pixels before the gradient is drawn on them.
+        self.deep: Any = getattr(layer, "deep_color", None)
+        self.deep_original: Any | None = None
         self.expected_version: Any = getattr(layer, "texture_version", None)
         self.expected_key = self._image_key()
         self.conditions = self._conditions()
@@ -183,6 +186,8 @@ class GradientPreviewOwner:
             self.native_original = self.native.snapshot()
             if not self.can_edit(canvas):
                 return False
+        if self.deep is not None:
+            self.deep_original = self.deep.tiles.snapshot()
         self.phase = "committing"
         self._write_original()
         command._executed = False
@@ -195,6 +200,8 @@ class GradientPreviewOwner:
             height, width = self.native_original.alpha.shape
             self.native.patch((0, 0, width, height), self.native_original)
             self.native_version = self.native.version
+        if attempt and self.deep_original is not None:
+            self.deep.tiles.restore(self.deep_original)
         self._write_original()
         return True
 
@@ -205,7 +212,7 @@ class GradientPreviewOwner:
         if getattr(self.canvas, "_gradient_preview_owner", None) is self:
             self.canvas._gradient_preview_owner = None
         command, self.command = self.command, None
-        self.native_original = None
+        self.native_original = self.deep_original = None
         if command is not None:
             command._gradient_preview_owner = None
             command._gradient_preview_aborted = not committed

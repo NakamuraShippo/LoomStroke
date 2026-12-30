@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 
 from .fill_region_request import FillRegionRequest
 from .fill_seed_union import calculate_seed_union
-from .flood_fill import _apply_gap_close, _bounds_from_spans, flood_fill_spans
+from .flood_fill import _bounds_from_spans, _close_gaps, flood_fill_spans
 
 
 class FillRegionCalculator:
     @classmethod
-    def calculate(
-        cls, request: FillRegionRequest
-    ) -> tuple[list[tuple[int, int, int]], tuple[int, int, int, int] | None]:
+    def calculate(cls, request: FillRegionRequest) -> tuple[Any, ...]:
+        """(spans, bounds), and with anti-aliasing the coverage of the bounds (uint8) third."""
         if request.seeds:
             return calculate_seed_union(request, cls.calculate, cls.spans)
         reference = request.reference
@@ -28,13 +29,14 @@ class FillRegionCalculator:
                 y,
                 tolerance=request.tolerance,
                 gap_close_px=request.gap_close,
+                connectivity=request.connectivity,
                 allowed=request.allowed,
+                anti_alias=request.anti_alias,
             )
             if not request.expansion and request.enclosure is None:
-                return result.spans, result.bounds
-            mask = np.zeros((height, width), dtype=np.uint8)
-            for row, left, right in result.spans:
-                mask[row, left : right + 1] = 255
+                soft = () if result.coverage is None else (result.coverage,)
+                return (result.spans, result.bounds, *soft)
+            mask = cls._mask(result, (height, width))
         else:
             # Empty/white regions enclosed by actual line art; the gesture is
             # only a limit, so its edge never becomes a synthetic closing line.
@@ -42,7 +44,7 @@ class FillRegionCalculator:
                 reference[:, :, :3] >= 255 - request.tolerance, axis=2
             )
             if request.gap_close:
-                empty = _apply_gap_close(empty, request.gap_close)
+                empty = _close_gaps(empty, request.gap_close)
             padded = np.pad(empty.astype(np.uint8) * 255, 1, constant_values=255)
             rgba = np.repeat(padded[:, :, None], 4, axis=2)
             exterior = flood_fill_spans(rgba, 0, 0, tolerance=0, gap_close_px=0)
@@ -57,7 +59,23 @@ class FillRegionCalculator:
         if request.allowed is not None:
             mask = np.minimum(mask, request.allowed)
         spans = cls.spans(mask)
-        return spans, _bounds_from_spans(spans)
+        bounds = _bounds_from_spans(spans)
+        if request.mode == "Bucket" and request.anti_alias and bounds is not None:
+            x, y, w, h = bounds
+            return spans, bounds, mask[y : y + h, x : x + w].copy()
+        return spans, bounds
+
+    @staticmethod
+    def _mask(result: Any, shape: tuple[int, int]) -> np.ndarray:
+        """The fill as a coverage mask of the whole reference: 255, or its soft edge."""
+        mask = np.zeros(shape, dtype=np.uint8)
+        if result.coverage is not None and result.bounds is not None:
+            x, y, w, h = result.bounds
+            mask[y : y + h, x : x + w] = result.coverage
+            return mask
+        for row, left, right in result.spans:
+            mask[row, left : right + 1] = 255
+        return mask
 
     @staticmethod
     def expand(mask: np.ndarray, amount: int) -> np.ndarray:

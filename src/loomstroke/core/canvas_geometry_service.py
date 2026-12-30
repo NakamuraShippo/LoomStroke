@@ -14,6 +14,8 @@ from PySide6.QtGui import QImage, QPainter, QTransform
 from loomstroke.core.canvas_composited_pixmap_state_service import (
     CanvasCompositedPixmapStateService,
 )
+from loomstroke.core.deep_color.geometry import DeepColorGeometry, require_plain_layers
+from loomstroke.core.deep_color.placement import cover_page
 
 from .canvas_layer_geometry import (
     rebase_layer_placement,
@@ -59,6 +61,7 @@ class CanvasGeometryService:
             return False
         if not self._canvas._layers:
             return False
+        require_plain_layers(self._canvas, "Flip Canvas")
 
         before_snapshot = self.take_resize_snapshot()
 
@@ -109,6 +112,7 @@ class CanvasGeometryService:
             return False
         if not self._canvas._layers:
             return False
+        require_plain_layers(self._canvas, "Rotate Canvas")
 
         before_snapshot = self.take_resize_snapshot()
 
@@ -254,6 +258,7 @@ class CanvasGeometryService:
                 old_image_size = (lw, lh)
                 layer.image = layer.image.flipped(orientations)
                 NativeCmykGeometry.flip(layer, horizontal, vertical)
+                DeepColorGeometry.flip(layer, horizontal, vertical)
                 if horizontal:
                     layer.offset_x = width - layer.offset_x - lw
                 if vertical:
@@ -348,6 +353,7 @@ class CanvasGeometryService:
         oy = layer.offset_y
         layer.image = image.transformed(transform, Qt.TransformationMode.FastTransformation)
         NativeCmykGeometry.rotate(layer, angle)
+        DeepColorGeometry.rotate(layer, angle)
         if angle == 180:
             layer.offset_x = old_width - ox - lw
             layer.offset_y = old_height - oy - lh
@@ -395,6 +401,7 @@ class CanvasGeometryService:
         for layer in self._canvas._flatten_layers():
             entry = image_lookup.get(layer.id)
             NativeCmykGeometry.restore(layer, snapshot)
+            DeepColorGeometry.restore(layer, snapshot)
             if layer.id in snapshot.layer_metadata:
                 layer.metadata = copy.deepcopy(snapshot.layer_metadata[layer.id])
             if entry is not None:
@@ -432,6 +439,7 @@ class CanvasGeometryService:
         if width <= 0 or height <= 0:
             logger.warning("Ignoring resize to invalid size: %sx%s", width, height)
             return
+        require_plain_layers(self._canvas, "Canvas Size")
 
         if record_history:
             from .comic_panels.canvas_geometry_guard import (  # noqa: PLC0415
@@ -465,6 +473,8 @@ class CanvasGeometryService:
                 layer.vector_objects = self.shift_vector_objects(
                     layer.vector_objects, shift_x, shift_y
                 )
+            if retained and layer.deep_color is not None:
+                cover_page(layer, (width, height))  # Its pixels stay; it covers the new page.
             if retained or layer.image is None:
                 continue
             native = NativeCmykGeometry.resized(layer, width, height, shift_x, shift_y)
@@ -476,6 +486,9 @@ class CanvasGeometryService:
             layer.image = new_image
             if native is not None:
                 layer.native_cmyk = native
+            DeepColorGeometry.resize(
+                layer, width, height, layer.offset_x + shift_x, layer.offset_y + shift_y
+            )
             layer.offset_x = 0
             layer.offset_y = 0
 

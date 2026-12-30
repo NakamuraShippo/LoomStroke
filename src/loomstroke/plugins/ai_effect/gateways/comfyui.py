@@ -75,6 +75,10 @@ from loomstroke.plugins.ai_effect.gateways.comfyui_model_application import (
     _model_application_scope,
     _ModelApplicationResult,
 )
+from loomstroke.plugins.ai_effect.gateways.comfyui_param_semantics import (
+    analyze_comfyui_workflow_prompt_polarity,
+    infer_comfyui_input_semantics,
+)
 from loomstroke.plugins.comfyui.job_connection import (
     _cancel_job,
     _capture_job_connection,
@@ -930,6 +934,7 @@ class ComfyUIGateway(AIGateway):
         params: list[ParamCandidate] = []
         outputs: list[OutputCandidate] = []
         seen_output_refs: set[str] = set()
+        prompt_polarity = analyze_comfyui_workflow_prompt_polarity(workflow)
 
         # Input keys that are already captured by a slot / output
         # candidate on the same node and must therefore be excluded
@@ -982,10 +987,22 @@ class ComfyUIGateway(AIGateway):
                         _constraints_from_object_info(object_info, class_type, key)
                     )
                     final_type = schema_type or _scalar_type(value)
+                    semantics = infer_comfyui_input_semantics(
+                        workflow,
+                        node_id=str(node_id),
+                        input_key=str(key),
+                        polarity_map=prompt_polarity,
+                    )
+                    suggested_name = (
+                        semantics.suggested_display_name
+                        if semantics.role in {"positive_prompt", "negative_prompt"}
+                        and semantics.suggested_display_name
+                        else key
+                    )
                     params.append(
                         ParamCandidate(
                             source_hint=f"Node#{node_id} {class_type}.{key}",
-                            suggested_display_name=key,
+                            suggested_display_name=suggested_name,
                             suggested_type=final_type,
                             suggested_default=value,
                             suggested_range=schema_range,

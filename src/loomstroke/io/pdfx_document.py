@@ -131,6 +131,10 @@ class PdfXDocument:
             cmyk = reduced
         self._add_cmyk_page(cmyk, geometry)
 
+    def add_native_cmyk_page(self, pixels: NativeCmykPixels, geometry: PrintPageGeometry) -> None:
+        """Write stored native CMYK inks without an RGB round trip."""
+        self.add_native_page(pixels, geometry)
+
     def _add_cmyk_page(self, cmyk: np.ndarray, geometry: PrintPageGeometry) -> None:
         height, width = cmyk.shape[:2]
         media_w, media_h = geometry.media_box_pt[2:]

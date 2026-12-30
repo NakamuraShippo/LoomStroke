@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from typing import Any
 
 from PySide6.QtGui import QImage
@@ -15,6 +14,7 @@ from .canvas_filter_layer_service import (
     CanvasPluginFilterImageApplier,
 )
 from .comic_panels.ai_image_context import place_panel_output
+from .unique_time import unique_time_ns
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +242,7 @@ class AIEffectOutputMaterializer:
         image = self._decode_ai_effect_output_png(parent.id, png_bytes)
         if image is None:
             return None
-        new_id = f"ai-effect-output-{len(self._canvas._layers)}-{time.time_ns()}"
+        new_id = f"ai-effect-output-{len(self._canvas._layers)}-{unique_time_ns()}"
         layer = self._layer_type(
             id=new_id,
             name=name,

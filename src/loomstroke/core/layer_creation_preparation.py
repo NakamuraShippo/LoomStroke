@@ -3,17 +3,30 @@
 from __future__ import annotations
 
 import copy
-import time
 from dataclasses import asdict
 from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
+from .deep_color.display import share_shown
+from .deep_color.edit_guard import require_editable, require_not_view_only
+from .deep_color.page_pixels import DeepColorPagePixels
+from .unique_time import unique_time_ns
+
 
 def prepare_layer(
     canvas: Any, make_layer: Any, name: str, layer_type: str, vector_kind: str
 ) -> Any:
+    require_not_view_only(canvas, "Add Layer")
+    if layer_type == "group":
+        # A group holds no pixels of its own, in every colour mode.
+        return make_layer(
+            id=f"group-{len(canvas._layers)}-{unique_time_ns()}",
+            name=name,
+            layer_type="group",
+            image=None,
+        )
     kind = layer_type if layer_type in {"raster", "vector", "mask", "3d"} else "raster"
     native = getattr(canvas, "_native_cmyk_service", None)
     if native is None and any(
@@ -27,12 +40,14 @@ def prepare_layer(
         and kind not in ("raster", "mask", "vector")
     ):
         raise ValueError("Native CMYK requires raster layers")
+    if kind != "raster":
+        require_editable(canvas, f"Add {kind} layer")
     image = None
     if kind != "vector":
         image = QImage(canvas._width, canvas._height, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(Qt.GlobalColor.transparent)
     layer = make_layer(
-        id=f"layer-{len(canvas._layers)}-{time.time_ns()}",
+        id=f"layer-{len(canvas._layers)}-{unique_time_ns()}",
         name=name,
         visible=True,
         opacity=1.0,
@@ -42,6 +57,7 @@ def prepare_layer(
     )
     if native is not None:
         native.initialize_layer(layer)
+    DeepColorPagePixels.initialize_layer(canvas, layer)
     return layer
 
 
@@ -92,6 +108,11 @@ def duplicate_payload(source: Any, default_blend_mode: Any, canvas: Any) -> dict
     native = getattr(source, "native_cmyk", None)
     if native is not None:
         values["native_cmyk"] = native.copy()
+    deep = getattr(source, "deep_color", None)
+    if deep is not None:
+        values["deep_color"] = deep.copy()
+        if "image" in values:
+            share_shown(image, values["image"])
     vectors = getattr(source, "vector_objects", None)
     if vectors:
         values["vector_objects"] = copy.deepcopy(vectors)
@@ -100,3 +121,29 @@ def duplicate_payload(source: Any, default_blend_mode: Any, canvas: Any) -> dict
         values["metadata"] = copy.deepcopy(metadata)
     values.update(duplicate_3d_payload(source, canvas))
     return values
+
+
+def duplicate_children(canvas: Any, source: Any, default_blend_mode: Any) -> list[Any]:
+    """Independent copies of a group's children, nested groups included, keeping their names.
+
+    The copies are not attached yet; their `parent_id` is set by whoever adopts them.
+    """
+    tree = canvas._layer_tree()
+    taken = {layer.id for layer in tree.flatten_layers()}
+
+    def copy_children(parent: Any) -> list[Any]:
+        children = []
+        for child in getattr(parent, "children", None) or ():
+            layer = tree._prepare_layer_for_history(child.name, layer_type=child.layer_type)
+            for key, value in duplicate_payload(child, default_blend_mode, canvas).items():
+                setattr(layer, key, value)
+            while layer.id in taken:
+                layer.id = f"{layer.id}-{len(taken)}"
+            taken.add(layer.id)
+            for grandchild in copy_children(child):
+                grandchild.parent_id = layer.id
+                layer.children.append(grandchild)
+            children.append(layer)
+        return children
+
+    return copy_children(source)

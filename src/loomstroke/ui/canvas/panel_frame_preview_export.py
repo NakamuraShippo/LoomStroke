@@ -67,6 +67,11 @@ def active_selection_layer_preview(canvas):
     return None
 
 
+def preview_selection_outline(canvas):
+    """Outline mapped through a GPU four-corner frame, shown instead of the stored mask."""
+    return getattr(active_selection_layer_preview(canvas), "outline", None)
+
+
 def acknowledge_presented_selection(canvas, scene, presenter, previous_serial):
     """Only a newly submitted, complete projection identifies the visible preview."""
     preview = active_selection_layer_preview(canvas)
@@ -81,7 +86,7 @@ def acknowledge_presented_selection(canvas, scene, presenter, previous_serial):
         return
     frame = preview.current
     if any(
-        layer.id == frame.layer_id and layer.selection_preview_image_key == frame.image.cacheKey()
+        layer.id == frame.layer_id and layer.selection_preview_image_key == frame.display_key
         for layer in scene.flat_layers
     ):
         acknowledge(frame, canvas._selection_mask, canvas._selection_bounds)

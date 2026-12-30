@@ -11,6 +11,10 @@ class EraserSettings(ToolSettings):
 
     size: float = 20.0
     opacity: float = 1.0  # Erase strength
+    # Below 1, or with a tip, the eraser presses dabs that pile up within a stroke.
+    flow: float = 1.0
+    # The id of the pen's brush swatch used as the tip; "" is the round eraser.
+    tip_id: str = ""
     hardness: float = 0.5
     spacing: float = 0.1
     anti_alias: bool = True

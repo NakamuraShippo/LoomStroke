@@ -37,9 +37,12 @@ from ...core.commands import (
 from ...core.events import Events
 from ...core.geometry import Affine2D
 from ...core.paste_new_layer_command import PasteToNewLayerCommand
+from ...core.selection_cage import CAGE_MAPPINGS, parse_cage_mapping
 from ...core.selection_clipboard import SelectionPayload
 from ...core.selection_mesh import Mesh, regular_mesh, resample_mesh
 from ...core.selection_projective import Quad
+from ...core.transform_resample import prepare_gpu_resampling
+from ...core.transform_resample_kernel import KERNEL_CHOICES, ResampleKernel, parse_kernel
 from ...host_api import HostAPI, StrokePoint
 from ...plugins.sdk.base import PluginMetadata, PluginType
 from ...plugins.sdk.handles import (
@@ -78,6 +81,8 @@ from ...plugins.vector_tools.common import (
     ensure_vector_element_ids,
     make_vector_object,
 )
+from .affine_gpu_display import AffineGpuPreview
+from .affine_preview_mask import affine_selection_mask
 from .affine_preview_raster import integer_translation_patch
 from .affine_preview_source import AffinePreviewSource
 from .free_selection_controller import FreeSelectionController
@@ -139,6 +144,7 @@ class BasicSelectionRectTool:
         self._liquify = LiquifyController(self)
         self._layer_transform = LayerTransformController(self)
         self._affine_preview_source = AffinePreviewSource()
+        self._affine_gpu = AffineGpuPreview(self)
         self._edit_lifecycle = RectEditLifecycle(self)
         self._start: StrokePoint | None = None
         self._current: StrokePoint | None = None
@@ -567,6 +573,20 @@ class BasicSelectionRectTool:
                     max_value=100,
                     default_value=self.settings.liquify_strength,
                 ),
+                PropertySpec(
+                    key="resampling",
+                    display_name=_ts("Interpolation"),
+                    type=PropertyType.ENUM,
+                    enum_items=[kernel.value for kernel in KERNEL_CHOICES],
+                    default_value=parse_kernel(self.settings.resampling).value,
+                ),
+                PropertySpec(
+                    key="cage_mapping",
+                    display_name=_ts("Cage Mapping"),
+                    type=PropertyType.ENUM,
+                    enum_items=[mapping.value for mapping in CAGE_MAPPINGS],
+                    default_value=parse_cage_mapping(self.settings.cage_mapping).value,
+                ),
             ],
             action_groups=[
                 ToolActionGroup(
@@ -933,7 +953,7 @@ class BasicSelectionRectTool:
             self._liquify.cursor = (float(pt.pos[0]), float(pt.pos[1]))
             self._selection_overlay.refresh()
             return
-        self._selection_overlay.refresh()
+        self._selection_overlay.refresh_if_detached()
         if self._free_selection_controller.enabled:
             self._free_selection_controller.move([pt])
         from ...plugins.sdk.cursors import (  # noqa: PLC0415
@@ -1276,6 +1296,11 @@ class BasicSelectionRectTool:
                         continue
                     elif k == "liquify_strength":
                         val = max(1, min(100, int(v)))
+                    elif k == "resampling":
+                        val = parse_kernel(v).value
+                    elif k == "cage_mapping":
+                        self._warp.set_cage_mapping(v)
+                        continue
                     elif k.startswith("transform_"):
                         val = float(v)
                     setattr(self.settings, k, val)
@@ -1291,6 +1316,9 @@ class BasicSelectionRectTool:
             settings.depth_wrap_clip_zero = self.settings.depth_wrap_clip_zero
             self._warp.set_depth_wrap_tile(settings.depth_wrap_tile)
             settings.depth_wrap_tile = self.settings.depth_wrap_tile
+            settings.resampling = parse_kernel(settings.resampling).value
+            self._warp.set_cage_mapping(settings.cage_mapping)
+            settings.cage_mapping = self.settings.cage_mapping
             self.settings = settings
 
     def set_setting(self, key: str, value: Any) -> None:
@@ -1326,6 +1354,11 @@ class BasicSelectionRectTool:
                 return
             elif key == "liquify_strength":
                 val = max(1, min(100, int(value)))
+            elif key == "resampling":
+                val = parse_kernel(value).value
+            elif key == "cage_mapping":
+                self._warp.set_cage_mapping(value)
+                return
             setattr(self.settings, key, val)
 
     def _set_mesh_divisions(self, value: Any) -> None:
@@ -1496,7 +1529,13 @@ class BasicSelectionRectTool:
 
     def _extract_selection_payload(
         self,
+        *,
+        pixels: bool = True,
     ) -> SelectionPayload | None:
+        """The selection's payload; ``pixels=False`` leaves a raster layer's image ``None``.
+
+        A transform that cuts at once takes the image from the cut instead.
+        """
         if not self.host_api:
             return None
         canvas = getattr(self.host_api, "canvas", None)
@@ -1505,6 +1544,10 @@ class BasicSelectionRectTool:
         layer = _resolve_target_layer(canvas, None)
         if layer is not None and getattr(layer, "native_cmyk", None) is not None:
             return canvas.get_selection_snapshot()
+        if pixels and layer is not None and getattr(layer, "deep_color", None) is not None:
+            from loomstroke.core.deep_color.selection import capture  # noqa: PLC0415
+
+            return capture(canvas, layer)
         width, height = UpdateSelectionMaskCommand._canvas_size(canvas)
         if width <= 0 or height <= 0:
             return None
@@ -1580,7 +1623,9 @@ class BasicSelectionRectTool:
                 return None
             offset_x = int(getattr(layer, "offset_x", 0))
             offset_y = int(getattr(layer, "offset_y", 0))
-            payload_image = image.copy(int(x - offset_x), int(y - offset_y), int(w), int(h))
+            payload_image = (
+                image.copy(int(x - offset_x), int(y - offset_y), int(w), int(h)) if pixels else None
+            )
             payload_mask = UpdateSelectionMaskCommand._numpy_to_qimage(mask_patch, w, h)
             if payload_mask is None:
                 return None
@@ -2586,7 +2631,11 @@ class BasicSelectionRectTool:
 
     def _begin_transform_mode(self, mode: str) -> None:
         if mode in WARP_MODES:
+            gpu_affine = self._affine_gpu.active
+            self._affine_gpu.cancel()
             self._warp.begin(mode)
+            if gpu_affine and not self._warp.active:
+                self._update_transform_preview()
             return
         if self._liquify.active or self._warp.active:
             self._notify_message(_ts("Apply the current transform before changing mode."))
@@ -2619,7 +2668,7 @@ class BasicSelectionRectTool:
             and _is_qimage_layer(layer)
         ):
             source = SelectionLayerFrame.capture(layer, provisional_cut=self._transform_cut_command)
-        if not self._ensure_transform_session(preview=False, fast_cut=non_affine):
+        if not self._ensure_transform_session(preview=False):
             return
         if projective and self._transform_quad is None:
             payload = self._transform_payload
@@ -2640,17 +2689,17 @@ class BasicSelectionRectTool:
             local = regular_mesh((0, 0, payload.bounds[2], payload.bounds[3]), divisions)
             self._transform_mesh = tuple(matrix.apply(x, y) for x, y in local)
         if source is not None:
+            self._affine_gpu.cancel()
             preview = self._mesh_preview if mode == "mesh" else self._projective_preview
             preview.begin_display(canvas, source)
         self._transform_mode_override = mode
         self._update_transform_preview()
 
-    def _ensure_transform_session(
-        self, *, preview: bool = True, fast_cut: bool = False, cut: bool = True
-    ) -> bool:
+    def _ensure_transform_session(self, *, preview: bool = True, cut: bool = True) -> bool:
         if self._transform_active:
             return True
-        payload = self._extract_selection_payload()
+        # The preview cut copies the pixels itself (8K: one 57 ms copy fewer).
+        payload = self._extract_selection_payload(pixels=not cut)
         if payload is None:
             self._notify_message("No selection to transform.")
             return False
@@ -2661,6 +2710,7 @@ class BasicSelectionRectTool:
         self._transform_mesh = None
         self._mesh_preview.cancel()
         self._projective_preview.cancel()
+        self._affine_gpu.cancel()
         self._transform_projective_result = None
         self._transform_mask_mode = "soft" if self.settings.feather_enabled else "binary"
         self._transform_duplicate_latched = False
@@ -2668,7 +2718,7 @@ class BasicSelectionRectTool:
         self._transform_cut_command = None
         self._capture_transform_base_selection()
         self._transform_active = True
-        if cut and not self._apply_preview_cut(fast_cut=fast_cut):
+        if cut and not self._apply_preview_cut():
             self._transform_active = False
             self._transform_payload = None
             self._transform_matrix = None
@@ -2678,7 +2728,7 @@ class BasicSelectionRectTool:
             self._update_transform_preview()
         return True
 
-    def _apply_preview_cut(self, *, fast_cut: bool = False) -> bool:
+    def _apply_preview_cut(self) -> bool:
         if not self.host_api or not self._transform_active:
             return False
         if self._transform_cut_command is not None:
@@ -2691,12 +2741,9 @@ class BasicSelectionRectTool:
         except Exception:
             logger.exception("Selection preview could not acquire its document capture guard")
             return False
-        cmd = CutSelectionCommand(
-            None,
-            preview_fast=fast_cut
-            or self._transform_quad is not None
-            or self._transform_mesh is not None,
-        )
+        # The commit reverts this cut first, so it only feeds the display: clear
+        # with Qt instead of the float path (8K: 1.2 s -> tens of ms).
+        cmd = CutSelectionCommand(None, preview_fast=True)
         if not cmd.apply(canvas):
             # Cut's ordinary False paths reject before changing content.
             # Exceptions retain the lease because mutation is then unknown.
@@ -2704,6 +2751,11 @@ class BasicSelectionRectTool:
             return False
         if cmd.payload is not None:
             self._transform_payload = cmd.payload
+        elif self._transform_payload is not None and self._transform_payload.image is None:
+            # The session's payload waits for the cut's pixels; without them it cannot start.
+            cmd.revert(canvas)
+            self._raster_controller.finish_content_preview()
+            return False
         self._transform_cut_command = cmd
         self._bump_preview_cut_texture_version(cmd)
         self._recompose_canvas()
@@ -2888,6 +2940,7 @@ class BasicSelectionRectTool:
             quad0=self._transform_quad,
             mesh0=self._transform_mesh,
         )
+        prepare_gpu_resampling(self._commit_kernel())
         if self.host_api:
             self.host_api.input.pointer_capture(self.descriptor().id)
         return True
@@ -3026,6 +3079,16 @@ class BasicSelectionRectTool:
             return
         self._update_transform_preview()
 
+    def _commit_kernel(self) -> ResampleKernel:
+        """The kernel that samples the committed transform."""
+        return parse_kernel(self.settings.resampling)
+
+    def _sampling_kernel(self) -> ResampleKernel:
+        """Positions under the pointer sample bilinearly; a released one for its commit."""
+        if self._transform_drag is not None:
+            return ResampleKernel.BILINEAR
+        return self._commit_kernel()
+
     def _finish_transform_drag(self) -> None:
         if self.host_api:
             self.host_api.input.release_capture(self.descriptor().id)
@@ -3034,9 +3097,12 @@ class BasicSelectionRectTool:
             self._warp.finish_drag()
             return
         if self._transform_mesh is not None:
+            self._mesh_preview.finish_drag(self._transform_mesh)
             self._mesh_preview.prepare_after_drag()
         elif self._transform_quad is not None:
             self._projective_preview.finish_drag(self._transform_quad)
+        else:
+            self._affine_gpu.finish_drag()
         if self._transform_quad is None and self._transform_mesh is None:
             self._transform_mode_override = None
 
@@ -3048,6 +3114,7 @@ class BasicSelectionRectTool:
         self._liquify.cancel()
         self._mesh_preview.cancel()
         self._projective_preview.cancel()
+        self._affine_gpu.cancel()
         if self._transform_cut_command is not None:
             if not self._restore_preview_cut():
                 return
@@ -3108,6 +3175,7 @@ class BasicSelectionRectTool:
             prepared_warp=warp,
             liquify_raster=liquify,
             clear_selection_after=self._layer_transform.active,
+            resample_kernel=self._commit_kernel(),
             layer_id=(
                 self._transform_payload.source_layer_id
                 if self._transform_quad is not None
@@ -3121,6 +3189,7 @@ class BasicSelectionRectTool:
         self._liquify.cancel()
         self._mesh_preview.cancel()
         self._projective_preview.cancel()
+        self._affine_gpu.cancel()
         self._transform_active = False
         self._transform_payload = None
         self._transform_matrix = None
@@ -3262,7 +3331,7 @@ class BasicSelectionRectTool:
             return False
         try:
             from PySide6.QtCore import Qt  # noqa: PLC0415
-            from PySide6.QtGui import QColor, QImage, QPainter, QTransform  # noqa: PLC0415
+            from PySide6.QtGui import QImage, QPainter, QTransform  # noqa: PLC0415
         except Exception:
             return False
         if not isinstance(payload.image, QImage) or not isinstance(payload.mask, QImage):
@@ -3276,8 +3345,6 @@ class BasicSelectionRectTool:
         if clipped_bounds is None:
             return False
         dest_x, dest_y, dest_w, dest_h = clipped_bounds
-
-        import numpy as np  # noqa: PLC0415
 
         masked_source, mask_source = self._affine_preview_source.get(payload)
 
@@ -3319,74 +3386,15 @@ class BasicSelectionRectTool:
             painter.drawImage(0, 0, masked_source)
             painter.end()
 
-        # GPU fast path: warp mask as ARGB then extract alpha channel
-        mask_full = None
-        soft_mask = self._transform_mask_mode == "soft"
-        if callable(warp_gpu):
-            mask_argb = mask_source.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-            warped_argb = warp_gpu(
-                mask_argb,
-                width,
-                height,
-                (
-                    transform.a,
-                    transform.b,
-                    transform.c,
-                    transform.d,
-                    transform.tx,
-                    transform.ty,
-                ),
-                soft_mask,
-            )
-            if warped_argb is not None:
-                warped_argb = warped_argb.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-                mbpl = warped_argb.bytesPerLine()
-                mptr = warped_argb.bits()
-                if mptr is not None:
-                    if hasattr(mptr, "setsize"):
-                        mptr.setsize(mbpl * height)
-                    argb_arr = (
-                        np.frombuffer(bytes(mptr), dtype=np.uint8)
-                        .reshape(height, mbpl)[:, : width * 4]
-                        .reshape(height, width, 4)
-                    )
-                    # Format_ARGB32_Premultiplied on little-endian: B,G,R,A
-                    alpha_arr = np.ascontiguousarray(argb_arr[:, :, 3])
-                    if not soft_mask:
-                        alpha_arr = np.where(alpha_arr > 127, 255, 0).astype(np.uint8)
-                    mask_full = QImage(
-                        alpha_arr.data,
-                        width,
-                        height,
-                        width,
-                        QImage.Format.Format_Alpha8,
-                    ).copy()
-        if mask_full is None:
-            mask_full = QImage(width, height, QImage.Format.Format_Alpha8)
-            mask_full.fill(0)
-            painter = QPainter(mask_full)
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-            painter.setRenderHint(
-                QPainter.RenderHint.SmoothPixmapTransform,
-                soft_mask,
-            )
-            painter.setTransform(
-                QTransform(
-                    transform.a,
-                    transform.c,
-                    transform.b,
-                    transform.d,
-                    transform.tx,
-                    transform.ty,
-                )
-            )
-            coverage = self._affine_preview_source.uniform_coverage
-            if coverage is not None and mask_source.devicePixelRatio() == 1:
-                painter.fillRect(mask_source.rect(), QColor(0, 0, 0, coverage))
-            else:
-                painter.drawImage(0, 0, mask_source)
-            painter.end()
-
+        mask_full = affine_selection_mask(
+            canvas,
+            mask_source,
+            transform,
+            width,
+            height,
+            soft=self._transform_mask_mode == "soft",
+            coverage=self._affine_preview_source.uniform_coverage,
+        )
         UpdateSelectionMaskCommand._set_selection(canvas, mask_full, clipped_bounds)
         _set_selection_full_bounds(canvas, bounds)
         canvas._selection_preview_image = preview_image
@@ -3419,6 +3427,9 @@ class BasicSelectionRectTool:
             binary=self._transform_mask_mode == "binary",
         ):
             self._recompose_canvas()
+            self._sync_transform_properties()
+            return
+        if self._affine_gpu.show(canvas):
             self._sync_transform_properties()
             return
         width, height = UpdateSelectionMaskCommand._canvas_size(canvas)

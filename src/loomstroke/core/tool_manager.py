@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject, Signal
 
 from loomstroke.core.brush_size_key_stepper import ACCELERATION_SETTING_KEY, BrushSizeKeyStepper
 from loomstroke.core.commands import Command, CutSelectionCommand
+from loomstroke.core.deep_color.edit_guard import view_only_refused
 from loomstroke.core.event_bus import EventBus
 from loomstroke.core.events import Events
 from loomstroke.core.task_registry import ToolTaskRegistry
@@ -31,6 +32,9 @@ from loomstroke.plugins.sdk.tool import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Tools that only look at a document; the others do not start in a 32-bit one.
+_VIEWING_TOOLS = frozenset({"color_tool", "layout_measure"})
 
 
 class ToolManager(QObject):
@@ -618,6 +622,8 @@ class ToolManager(QObject):
             point: Stroke point with position and pressure
         """
         active_tool = self._active_tool
+        if active_tool is not None and self._refused_by_view_only_document():
+            return
         if active_tool is None or not self._sessions.begin_stroke(point):
             return
 
@@ -634,6 +640,12 @@ class ToolManager(QObject):
         self._collect_commands()
         self._flush_commands()
         self.refresh_tool_history_state()
+
+    def _refused_by_view_only_document(self) -> bool:
+        """A 32-bit document is not drawn on: refused before a tool shows any preview."""
+        if self._active_tool_id in _VIEWING_TOOLS:
+            return False
+        return view_only_refused(getattr(self.host_api, "canvas", None), "Drawing")
 
     def dispatch_pointer_move(self, points: list[StrokePoint]) -> None:
         """Dispatch pointer move events to active tool.

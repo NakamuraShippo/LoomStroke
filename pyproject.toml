@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "loomstroke"
-version = "0.3.0.9.103"
+version = "0.3.0.9.135"
 description = "Plugin-based paint application with AI integration"
 authors = [{name = "LoomStroke Team"}]
 license = {text = "Proprietary"}
@@ -25,17 +25,20 @@ dependencies = [
     "PySide6==6.10.*",
     "wgpu==0.31.0",
     "numpy>=1.24.0,<2.4",
-    "Pillow>=12.1.1",
+    # Upper bounds stop at the versions in requirements.lock where a newer release broke
+    # LoomStroke: Pillow 13.0 (16-bit fromarray), qasync 0.29 (awaiting an async slot returns
+    # None) and psd-tools 1.29 (PSD writing and linked Smart Objects). install.bat installs
+    # from this file, not from the lock. Raise them after the unit tests pass.
+    "Pillow>=12.1.1,<12.3",
     "opencv-python-headless>=4.8.0",
     "aiohttp>=3.13.4",
     "aiofiles>=23.0.0",
-    "qasync>=0.27.0",
-    "numba>=0.58.0",
+    "qasync>=0.27.0,<0.29",
     "jsonschema>=4.19.0",
     "packaging>=24.0",
     "cryptography>=46.0.6",
     "defusedxml>=0.7.0",
-    "psd-tools>=1.9.0",
+    "psd-tools>=1.9.0,<1.16",
     "pikepdf>=10.18.0,<11.0",
     # Phase 8a: required to route API keys through OS-native credential
     # storage (Windows Credential Manager / DPAPI, macOS Keychain,
@@ -47,7 +50,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.4.0",
+    # pytest 9.2 rejects nested sequences in approx() and checks captured descriptors.
+    "pytest>=7.4.0,<9.1",
     "pytest-qt>=4.2.0",
     "pytest-asyncio>=0.21.0",
     "pytest-cov>=4.1.0",
@@ -406,6 +410,7 @@ license-files = ["LICENSE", "LICENSE_JA", "THIRD_PARTY_LICENSES"]
 
 [tool.setuptools.package-data]
 "loomstroke.core.paint_media" = ["_loomstroke_paint*"]
+"loomstroke.engine" = ["_loomstroke_engine*"]
 "loomstroke.io" = [
     "lstroke_manifest_schema_v1.json",
     "resources/icc/*.icc",

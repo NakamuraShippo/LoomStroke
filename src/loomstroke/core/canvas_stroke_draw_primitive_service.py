@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QLineF, QPointF, QRect, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 
 from .pen_taper_model import point_width_scale
@@ -154,7 +154,7 @@ class CanvasStrokeDrawPrimitiveService:
         tone_range: float,
         tone_gamma: float,
     ) -> None:
-        prev_width = -1
+        prev_width = -1.0
         prev_alpha = -1
         prev_pressure = -1.0
         segment_pen = QPen(pen)
@@ -169,13 +169,17 @@ class CanvasStrokeDrawPrimitiveService:
             seg_width = (
                 max(0.01, base_size * pressure * width_scale * taper)
                 if taper < 1.0
-                else max(1, int(base_size * pressure * width_scale))
+                else max(0.5, base_size * pressure * width_scale)
             )
             opacity_scale = (point_opacity_scale(p1) + point_opacity_scale(p2)) * 0.5
             tone_pressure = (point_tone_pressure(p1) + point_tone_pressure(p2)) * 0.5
             seg_alpha = int(max(0.0, min(255.0, base_alpha * alpha_scale * opacity_scale)))
 
-            if seg_width != prev_width or seg_alpha != prev_alpha or tone_pressure != prev_pressure:
+            if (
+                abs(seg_width - prev_width) > 1e-4
+                or seg_alpha != prev_alpha
+                or tone_pressure != prev_pressure
+            ):
                 segment_pen.setWidthF(seg_width)
                 seg_color = self.paint_tone_color(
                     base_rgb=base_rgb,
@@ -190,7 +194,7 @@ class CanvasStrokeDrawPrimitiveService:
                 prev_alpha = seg_alpha
                 prev_pressure = tone_pressure
 
-            painter.drawLine(int(p1.x), int(p1.y), int(p2.x), int(p2.y))
+            painter.drawLine(QLineF(float(p1.x), float(p1.y), float(p2.x), float(p2.y)))
 
     def draw_paint_stroke_single_point(
         self,
@@ -213,7 +217,7 @@ class CanvasStrokeDrawPrimitiveService:
         seg_width = (
             max(0.01, base_size * pressure * width_scale * taper)
             if taper < 1.0
-            else max(1, int(base_size * pressure * width_scale))
+            else max(0.5, base_size * pressure * width_scale)
         )
         pen.setWidthF(seg_width)
 
@@ -229,7 +233,7 @@ class CanvasStrokeDrawPrimitiveService:
         point_pen = QPen(pen)
         point_pen.setColor(point_color)
         painter.setPen(point_pen)
-        painter.drawPoint(int(point.x), int(point.y))
+        painter.drawPoint(QPointF(float(point.x), float(point.y)))
 
     def draw_erase_stroke(
         self,

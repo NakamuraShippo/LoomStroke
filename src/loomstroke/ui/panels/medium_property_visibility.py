@@ -10,10 +10,10 @@ from typing import Any
 _NO_WATER = frozenset({"water_amount", "paint_remaining", "paint_lifting"})
 _NO_OIL = frozenset({"paint_pickup", "paint_recovery"})
 _MEDIUM_ONLY = _NO_WATER | _NO_OIL | {"paper", "paint_load", "paint_reach"}
-# The eraser's kneaded type lifts with a lump: no stamp spacing or edge smoothing, and
+# The eraser's kneaded type lifts with a lump: no stamp spacing, flow or edge smoothing, and
 # only it gets dirty.
 _NO_KNEADED = frozenset({"durability"})
-_KNEADED_UNUSED = frozenset({"spacing", "anti_alias"})
+_KNEADED_UNUSED = frozenset({"spacing", "anti_alias", "flow"})
 # The setting of each tool that decides which of its other fields are shown.
 SWITCH_KEYS = {"basic_pen": "medium", "basic_eraser": "eraser_type"}
 

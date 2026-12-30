@@ -314,7 +314,7 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <figure class="narrow"><img src="img/opt_filter_pen.png" alt="フィルター設定" loading="lazy"><figcaption>「フィルター設定…」ダイアログ</figcaption></figure>
 
 <!-- 消しゴム -->
-<h4>パラメーター一覧（全 14 項目）</h4>
+<h4>パラメーター一覧（全 13 項目）</h4>
 <div class="table-wrap"><table class="params">
 <tr><th>分類</th><th>項目</th><th>範囲・選択肢</th><th>初期値</th><th>説明</th></tr>
 <tr><td>基本</td><td>フィルター</td><td>ガウスぼかし / レベル補正 / シャープ / ノイズ除去 / 色相/彩度 / 階調の反転 / 明るさ / コントラスト / トーンカーブ / グラデーションマップ / モザイク / 漫画スクリーントーン</td><td>ガウスぼかし</td><td>なぞった部分にかけるフィルター。</td></tr>
@@ -341,14 +341,16 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <figure class="narrow"><img src="img/opt_eraser.png" alt="消しゴム設定" loading="lazy"><figcaption>ツール設定（展開）</figcaption></figure>
 
 <!-- 塗りつぶし -->
-<h4>パラメーター一覧（全 6 項目）</h4><p>ショートカット：<kbd>E</kbd> / <kbd>Shift+E</kbd>　プリセット：ソフト消去、エッジ調整</p>
+<h4>パラメーター一覧（全 8 項目）</h4><p>ショートカット：<kbd>E</kbd> / <kbd>Shift+E</kbd>　プリセット：ソフト消去、エッジ調整</p>
 <div class="table-wrap"><table class="params">
 <tr><th>分類</th><th>項目</th><th>範囲・選択肢</th><th>初期値</th><th>説明</th></tr>
 <tr><td>基本</td><td>サイズ</td><td>1〜200</td><td>20</td><td>ブラシの直径 (px)。<kbd>[</kbd> / <kbd>]</kbd> で 2px ずつ変えられます（消しゴムは比例・加速しません）。</td></tr>
-<tr><td>基本</td><td>強さ</td><td>0〜1</td><td>1</td><td>消す強さ。1 で完全に消し、低いと薄くなるだけ。</td></tr>
+<tr><td>基本</td><td>強さ</td><td>0〜1</td><td>1</td><td>一筆で消せる最大の量。1 で完全に消し、0.5 なら一筆で半分まで。ペンを離してもう一度こすると、さらに消えます。</td></tr>
+<tr><td>基本</td><td>流量</td><td>0.01〜1</td><td>1</td><td>1 回のスタンプで消す量。低いと、同じ一筆の中でこするほど少しずつ消え、強さまで届きます。</td></tr>
 <tr><td>基本</td><td>硬さ</td><td>0〜1</td><td>0.5</td><td>ふちのくっきり具合。0 でぼんやり、1 でくっきり。</td></tr>
 <tr><td>線の品質</td><td>間隔</td><td>0.01〜1</td><td>0.1</td><td>消しゴム跡の間隔（直径に対する割合）。小さいほど滑らか。</td></tr>
 <tr><td>線の品質</td><td>アンチエイリアス</td><td>オン / オフ</td><td>オン</td><td>消したふちをなめらかにします。</td></tr>
+<tr><td>ツール設定（パネル）</td><td>ブラシ先端</td><td>丸 / ペンのブラシ一覧</td><td>丸</td><td>消しゴムの形。ペンのブラシ一覧（取り込んだ ABR を含む）から選べ、選んだ先端は消しゴム側で覚えます。</td></tr>
 <tr><td>ベクター消去</td><td>ベクター消去方式</td><td>触れた部分 / 線全体 / 交点まで</td><td>触れた部分</td><td>ベクターレイヤーを消すときの範囲。触れた部分＝こすった所だけ、線全体＝触れた線を丸ごと、交点まで＝他の線との交点で区切られた区間。</td></tr>
 </table></div>
 
@@ -381,7 +383,7 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <figure class="narrow"><img src="img/opt_gradient.png" alt="グラデーション設定" loading="lazy"><figcaption>ツール設定「中間色」</figcaption></figure>
 
 <!-- パターン -->
-<h4>パラメーター一覧（全 13 項目）</h4>
+<h4>パラメーター一覧（全 11 項目）</h4>
 <div class="table-wrap"><table class="params">
 <tr><th>分類</th><th>項目</th><th>範囲・選択肢</th><th>初期値</th><th>説明</th></tr>
 <tr><td>基本</td><td>タイプ</td><td>線形 / 放射状</td><td>線形</td><td>線形＝直線方向、放射状＝中心から円形に広がる。</td></tr>
@@ -475,7 +477,7 @@ table.params td:nth-child(2) { white-space: normal; min-width: 8em; }
 <figure class="narrow"><img src="img/opt_select_rect.png" alt="選択 設定" loading="lazy"><figcaption>ツール設定（展開）</figcaption></figure>
 
 <!-- 移動 -->
-<h4>パラメーター一覧（全 11 項目）</h4>
+<h4>パラメーター一覧（全 14 項目）</h4>
 <div class="table-wrap"><table class="params">
 <tr><th>分類</th><th>項目</th><th>範囲・選択肢</th><th>初期値</th><th>説明</th></tr>
 <tr><td>基本</td><td>モード</td><td>矩形 / Vector / 楕円 / 投げ縄 / 多角形</td><td>矩形</td><td>選択の形。矩形／楕円＝ドラッグで四角・円、投げ縄＝ドラッグでなぞった形、多角形＝クリックで頂点を置いた形、Vector＝ベクターオブジェクトを範囲で選択。</td></tr>

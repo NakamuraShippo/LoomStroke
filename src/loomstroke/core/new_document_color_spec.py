@@ -15,14 +15,18 @@ class NewDocumentColorSpec:
     profile: bytes | None = None
 
     def __post_init__(self) -> None:
-        if self.mode_id not in ("rgba8", "cmyk8", "cmyk16"):
+        if self.mode_id not in ("rgba8", "rgba16", "cmyk8", "cmyk16"):
             raise ValueError("Unsupported new-document mode")
-        if self.mode_id != "rgba8" and (
+        if self.is_cmyk and (
             not isinstance(self.profile, bytes) or not 128 <= len(self.profile) <= 4 * 1024 * 1024
         ):
             raise ValueError("A CMYK ICC profile is required")
-        if self.mode_id == "rgba8" and self.profile is not None:
+        if not self.is_cmyk and self.profile is not None:
             raise ValueError("RGB creation does not take a CMYK profile")
+
+    @property
+    def is_cmyk(self) -> bool:
+        return self.mode_id in ("cmyk8", "cmyk16")
 
     def to_payload(self) -> dict[str, Any]:
         return {

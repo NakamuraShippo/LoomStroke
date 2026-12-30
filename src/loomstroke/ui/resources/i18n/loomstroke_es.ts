@@ -1461,6 +1461,10 @@
 </context>
     <context>
         <name>BasicFillBucket</name>
+    <message>
+        <source>Anti-alias</source>
+        <translation>Suavizado</translation>
+    </message>
         <message>
             <source>Fill Mode</source>
             <translation>Modo de relleno</translation>
@@ -1575,6 +1579,18 @@
 </context>
     <context>
         <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>Flujo</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>Redondo</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>Punta del pincel</translation>
+    </message>
         <message>
             <source>Stays clean</source>
             <translation>Se mantiene limpia</translation>
@@ -3410,6 +3426,26 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
     <message>
         <source>Flip V</source>
         <translation>Voltear V</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>Interpolación</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>Mapeo de jaula</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>Sin pliegues</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>Valor medio</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>El mapeo sin pliegues no puede alcanzar esta jaula. Suaviza la jaula o cambia Mapeo de jaula a Valor medio.</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -7326,6 +7362,14 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>Bits por canal:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>Los documentos de 16 bits aún no se pueden convertir a CMYK.</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>Convertir todas las páginas a CMYK editable con un perfil ICC CMYK.</translation>
     </message>
@@ -7434,6 +7478,82 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 bits</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 bits</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>Esta operación aún no está disponible en documentos de 16 bits.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>Una imagen de 32 bits solo se puede ver y exportar. No se puede editar.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>Una imagen de 32 bits no se puede guardar como proyecto de LoomStroke. Expórtela en su lugar.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>Imágenes de 32 bits (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Exposición</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>Restablecer a 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>Cambia solo el brillo con que se muestra la imagen, en pasos. La imagen en sí no cambia.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>No se puede cambiar la exposición porque no se está usando la visualización por GPU.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>Valores de 32 bits (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>Valores de 32 bits (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>Valores de 32 bits (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>Tal como se ve, 16 bits (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>Tal como se ve, 8 bits (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>Conserva todos los valores, también los superiores a 1.0. No se aplica la exposición.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>Conserva los valores superiores a 1.0 con menos precisión y sin transparencia. No se aplica la exposición.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>Escribe la imagen tal como se ve ahora, con una exposición de {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>Imagen OpenEXR (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Imagen Radiance HDR (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -11741,6 +11861,18 @@ Por favor, verifique que todas las rutas de imagen en su flujo sean válidas.
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>Convertir a CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>Conversión de 8 / 16 bits</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>Tabla de modos y estimación (el documento no cambia)</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>Bits</translation>
     </message>
@@ -15184,6 +15316,192 @@ Después de refrescar el token, cualquier agente registrado en este servidor de 
         <source>Skip additional confirmation dialogs</source>
         <translation>Saltar los diálogos de confirmación adicionales</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>Acceso</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>Añadir conexión remota</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>ID de cliente</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Cliente registrado</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Secreto de cliente</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Clientes conectados</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>URL del conector</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Edición</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>Activar el acceso remoto (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Introdúcelos en la configuración OAuth del cliente. El secreto solo se muestra ahora; LoomStroke guarda únicamente su hash.</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>Servicios externos</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Último uso</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>Permitir que los clientes se registren solos</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Puerto local</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>Puerto local en 127.0.0.1 al que reenvía el túnel.</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Nombre que se muestra en la lista de clientes:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>Necesario cuando el cliente no tiene campos para un ID de cliente y un secreto. Cada conexión sigue necesitando el código de emparejamiento y tu aprobación.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>Aún no hay llamadas.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Aún no aprobado</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>No disponible</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>No está en ejecución</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Código de emparejamiento: {code}
+Introdúcelo en la página de conexión antes de {minutes}:{seconds}. El código funciona una sola vez.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>URL pública</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Registrar cliente</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>Registrar cliente…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Acceso remoto (avanzado)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>Según tu túnel (por ejemplo, Tailscale Funnel), el acceso remoto puede ser accesible desde internet. Desactívalo y detén el túnel cuando no lo uses.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Registro de llamadas remotas</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Raíces de archivos remotas</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Quitar</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Quitar cliente</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>¿Quitar {name}? Su conexión termina ahora y deberá conectarse de nuevo con un código de emparejamiento nuevo.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>En ejecución</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Seleccionar raíz de archivos remota</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>Carpetas separadas por punto y coma que los clientes remotos pueden leer y escribir. Vacío significa sin acceso a archivos. Independiente de las raíces de archivos locales.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>Mostrar registro de llamadas</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Detenido: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>La dirección HTTPS que publica tu túnel. Los clientes remotos se conectan a esta dirección seguida de /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>El código de emparejamiento ha caducado.</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Ver</translation>
+    </message>
 </context>
 <context>
     <name>MainWindowAIPresetMenuCoordinator</name>
@@ -16090,6 +16408,10 @@ Operación: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>Bits por canal:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>Convertir documento a CMYK</translation>
@@ -21927,6 +22249,94 @@ Do you want to save them?</source>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>Convertir a CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>Conversión de 8 / 16 bits</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>Tabla de modos y estimación (el documento no cambia)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>Bits por canal:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Convierte todas las páginas entre 8 y 16 bits por canal.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>Convertir documento a 16 bits</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>Convertir documento a 8 bits</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>Los documentos CMYK no se pueden convertir a 16 bits.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>No se pudo convertir el documento.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>Preparando la conversión...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>Estas capas aún no pueden ser de 16 bits:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>y {count} más</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>Convertido a 16 bits. Deshacer restaura 8 bits.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>Convertido a 8 bits. Deshacer restaura 16 bits.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>Es una capa CMYK.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>Tiene una máscara de capa.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>Tiene un filtro o un efecto.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>Solo las capas ráster y los grupos pueden ser de 16 bits.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>Está movida o transformada.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>No tiene el tamaño de la página.</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>Los documentos de 16 bits aún no se pueden convertir a CMYK.</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>La salida CMYK de 16 bits requiere el perfil ICC del documento.</translation>
     </message>
@@ -24571,6 +24981,10 @@ Selecciona un archivo para recuperar.</translation>
     <message>
         <source>Cache entries per layer</source>
         <translation>Entradas de caché por capa</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>Mapeo de jaula</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27905,6 +28319,10 @@ Selecciona un archivo para recuperar.</translation>
         <translation>Líneas de enfoque</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>Sin pliegues</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>Carpeta:</translation>
     </message>
@@ -29843,6 +30261,10 @@ Fallo al inicializar el compositor de GPU. Por favor, actualice su controlador g
     <message>
         <source>Maximum expansion</source>
         <translation>Expansión máxima</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>Valor medio</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31961,6 +32383,82 @@ Tipo: {type}</translation>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 bits</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 bits</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>Esta operación aún no está disponible en documentos de 16 bits.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>Una imagen de 32 bits solo se puede ver y exportar. No se puede editar.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>Una imagen de 32 bits no se puede guardar como proyecto de LoomStroke. Expórtela en su lugar.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>Imágenes de 32 bits (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Exposición</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>Restablecer a 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>Cambia solo el brillo con que se muestra la imagen, en pasos. La imagen en sí no cambia.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>No se puede cambiar la exposición porque no se está usando la visualización por GPU.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>Valores de 32 bits (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>Valores de 32 bits (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>Valores de 32 bits (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>Tal como se ve, 16 bits (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>Tal como se ve, 8 bits (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>Conserva todos los valores, también los superiores a 1.0. No se aplica la exposición.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>Conserva los valores superiores a 1.0 con menos precisión y sin transparencia. No se aplica la exposición.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>Escribe la imagen tal como se ve ahora, con una exposición de {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>Imagen OpenEXR (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Imagen Radiance HDR (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35099,6 +35597,10 @@ Do you want to save them?</source>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>El trazo del filtro falló. Los píxeles anteriormente comprometidos se conservaron.</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>El mapeo sin pliegues no puede alcanzar esta jaula. Suaviza la jaula o cambia Mapeo de jaula a Valor medio.</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38348,6 +38850,190 @@ Haga clic para mostrar como panel</translation>
         <source>Replace Smart Object Contents</source>
         <translation>Reemplazar contenido del objeto inteligente</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>Un cliente remoto introdujo el código de emparejamiento y solicita conectarse a LoomStroke.
+
+Cliente: {name}
+Vuelve a: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Acceso</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>Añadir conexión remota</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Permitir</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>¿Permitir la conexión MCP remota?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>Permitir al cliente:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>ID de cliente</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Cliente registrado</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Secreto de cliente</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Clientes conectados</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>URL del conector</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>Denegar</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>Editar el documento abierto</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>Activar el acceso remoto (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Introdúcelos en la configuración OAuth del cliente. El secreto solo se muestra ahora; LoomStroke guarda únicamente su hash.</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Último uso</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>Permitir que los clientes se registren solos</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Puerto local</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>Puerto local en 127.0.0.1 al que reenvía el túnel.</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Nombre que se muestra en la lista de clientes:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>Necesario cuando el cliente no tiene campos para un ID de cliente y un secreto. Cada conexión sigue necesitando el código de emparejamiento y tu aprobación.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>Aún no hay llamadas.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Aún no aprobado</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>No disponible</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Código de emparejamiento: {code}
+Introdúcelo en la página de conexión antes de {minutes}:{seconds}. El código funciona una sola vez.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>URL pública</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Registrar cliente</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>Registrar cliente…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Acceso remoto (avanzado)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>Según tu túnel (por ejemplo, Tailscale Funnel), el acceso remoto puede ser accesible desde internet. Desactívalo y detén el túnel cuando no lo uses.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Registro de llamadas remotas</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>Las llamadas remotas usan las raíces de archivos remotas y siempre preguntan antes de usar servicios externos. Puedes quitar el cliente más tarde en Preferencias.</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Raíces de archivos remotas</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Quitar cliente</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>¿Quitar {name}? Su conexión termina ahora y deberá conectarse de nuevo con un código de emparejamiento nuevo.</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Seleccionar raíz de archivos remota</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>Carpetas separadas por punto y coma que los clientes remotos pueden leer y escribir. Vacío significa sin acceso a archivos. Independiente de las raíces de archivos locales.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>Mostrar registro de llamadas</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Detenido: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>La dirección HTTPS que publica tu túnel. Los clientes remotos se conectan a esta dirección seguida de /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>El código de emparejamiento ha caducado.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>Este cliente se registró solo a través de internet. Permítelo solo si acabas de iniciar esta conexión tú mismo.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>Usar servicios externos (ComfyUI, LLM) y cambiar sus conexiones</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>Ver documentos, capas y ajustes</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40573,6 +41259,261 @@ Haga clic para mostrar como panel</translation>
     <message>
         <source>Remove</source>
         <translation>Quitar</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>Un cliente remoto introdujo el código de emparejamiento y solicita conectarse a LoomStroke.
+
+Cliente: {name}
+Vuelve a: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Permitir</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>¿Permitir la conexión MCP remota?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>Permitir al cliente:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>Denegar</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>Editar el documento abierto</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>Las llamadas remotas usan las raíces de archivos remotas y siempre preguntan antes de usar servicios externos. Puedes quitar el cliente más tarde en Preferencias.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>Este cliente se registró solo a través de internet. Permítelo solo si acabas de iniciar esta conexión tú mismo.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>Usar servicios externos (ComfyUI, LLM) y cambiar sus conexiones</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>Ver documentos, capas y ajustes</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>Acceso</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Clientes conectados</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>URL del conector</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Último uso</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Puerto local</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Nombre que se muestra en la lista de clientes:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>Aún no hay llamadas.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Aún no aprobado</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>No disponible</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>No está en ejecución</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Código de emparejamiento: {code}
+Introdúcelo en la página de conexión antes de {minutes}:{seconds}. El código funciona una sola vez.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>URL pública</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Registrar cliente</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Acceso remoto (avanzado)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Registro de llamadas remotas</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Raíces de archivos remotas</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Quitar cliente</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>¿Quitar {name}? Su conexión termina ahora y deberá conectarse de nuevo con un código de emparejamiento nuevo.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>En ejecución</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Seleccionar raíz de archivos remota</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Detenido: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>El código de emparejamiento ha caducado.</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>ID de cliente</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Cliente registrado</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Secreto de cliente</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Introdúcelos en la configuración OAuth del cliente. El secreto solo se muestra ahora; LoomStroke guarda únicamente su hash.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Convierte todas las páginas entre 8 y 16 bits por canal.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>Convertir documento a 16 bits</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>Convertir documento a 8 bits</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>Los documentos CMYK no se pueden convertir a 16 bits.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>No se pudo convertir el documento.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>Preparando la conversión...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>Estas capas aún no pueden ser de 16 bits:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>y {count} más</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>Convertido a 16 bits. Deshacer restaura 8 bits.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>Convertido a 8 bits. Deshacer restaura 16 bits.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>Es una capa CMYK.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>Tiene una máscara de capa.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>Tiene un filtro o un efecto.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>Solo las capas ráster y los grupos pueden ser de 16 bits.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>Está movida o transformada.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>No tiene el tamaño de la página.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Convierte todas las páginas entre 8 y 16 bits por canal.</translation>
     </message>
 </context>
 </TS>

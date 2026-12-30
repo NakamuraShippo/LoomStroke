@@ -11,6 +11,12 @@ import numpy as np
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 
+from loomstroke.engine.stroke import merge_erase_coverage
+
+from .channels.channel_pixel_policy import ChannelPixelPolicy
+from .eraser_tip import is_tip_erase, press_eraser_dabs
+from .stroke_coverage import rgb_coverage, rgb_patch
+
 _TILE_SIZE = 128
 _SEGMENT_BATCH_SIZE = 4
 
@@ -58,10 +64,15 @@ def paint_rgb_erase_coverage(
     strength = max(0.0, min(1.0, float(getattr(brush, "opacity", 1.0))))
     if strength <= 0 or not points:
         return
+    if is_tip_erase(brush):
+        _paint_tip_erase(
+            owner, layer, points, brush, bounds, local_bounds, selection_mask, strength
+        )
+        return
     size = max(1, int(getattr(brush, "size", 10)))
     hardness = max(0.0, min(1.0, float(getattr(brush, "hardness", 1.0))))
     anti_alias = bool(getattr(brush, "anti_alias", True))
-    if hardness >= 1 and strength >= 1 and selection_mask is None:
+    if hardness >= 1 and strength >= 1 and selection_mask is None and not owner._in_transaction:
         # Preserve the exact Qt Clear rounding of the established hard erase,
         # including semi-transparent premultiplied images and backing offsets.
         painter = QPainter(layer.image)
@@ -85,17 +96,22 @@ def paint_rgb_erase_coverage(
             painter.end()
     else:
         coverage = _soft_round_coverage(points, size, hardness, anti_alias, bounds)
-    if selection_mask is not None:
-        owner._apply_selection_mask_to_image(coverage, selection_mask.copy(bounds))
-    painter = QPainter(layer.image)
-    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
-    painter.setOpacity(strength)
-    try:
-        # Geometry is combined before applying strength, so retracing segments
-        # inside this Command cannot multiply the requested erase strength.
-        painter.drawImage(local_bounds.topLeft(), coverage)
-    finally:
-        painter.end()
+    stroke = rgb_coverage(owner, layer, "erase", strength)
+    patch = rgb_patch(layer, local_bounds)
+    combined, original = stroke.read(bounds, patch)
+    merge_erase_coverage(combined, ChannelPixelPolicy.pixels(coverage))
+    mask = selection_mask.copy(bounds) if selection_mask is not None else None
+    patch[:] = stroke.finish(bounds, combined, original, strength, erase=True, mask=mask)
+
+
+def _paint_tip_erase(owner, layer, points, brush, bounds, local_bounds, selection_mask, strength):
+    """Pile the tip dabs into the stroke's coverage, then erase it once by the strength."""
+    stroke = rgb_coverage(owner, layer, "erase", strength)
+    patch = rgb_patch(layer, local_bounds)
+    combined, original = stroke.read(bounds, patch)
+    press_eraser_dabs(owner, combined, bounds, points, brush)
+    mask = selection_mask.copy(bounds) if selection_mask is not None else None
+    patch[:] = stroke.finish(bounds, combined, original, strength, erase=True, mask=mask)
 
 
 def _soft_round_coverage(

@@ -6,7 +6,9 @@ import asyncio
 import logging
 
 from PySide6.QtWidgets import QWidget
+from shiboken6 import isValid as is_valid
 
+from loomstroke.plugins.common.outbound_policy import is_external_services_allowed
 from loomstroke.plugins.sdk.base import JobSpec, PluginMetadata, PluginType
 from loomstroke.plugins.sdk.ui import PanelDescriptor, UIPanelPlugin
 from loomstroke.ui.translations import translated_literal_domain
@@ -102,7 +104,7 @@ class NanoBananaPanelPlugin(UIPanelPlugin):
             raise RuntimeError("NanoBanana panel activated without host API")
         if self._panel is None:
             self._panel = NanoBananaPanel(self._host, parent=parent)
-            self._panel.submitRequested.connect(self._handle_submit)
+            self._panel.submitRequested.connect(self._on_generate_requested)
             # Attach panel to generation provider
             provider = getattr(self, "_generation_provider", None)
             if provider and hasattr(provider, "set_panel"):
@@ -110,9 +112,28 @@ class NanoBananaPanelPlugin(UIPanelPlugin):
         return self._panel
 
     # ------------------------------------------------------------------
-    def _handle_submit(self, spec: JobSpec) -> None:
+    def _live_panel(self) -> NanoBananaPanel | None:
+        """Return the panel only while its C++ object is still alive."""
+        panel = self._panel
+        if panel is None or not is_valid(panel):
+            return None
+        return panel
+
+    def _on_generate_requested(self, spec: JobSpec) -> None:
+        if not is_external_services_allowed(getattr(self._host, "settings", None)):
+            current_panel = self._live_panel()
+            if current_panel:
+                current_panel.append_status_translated(
+                    "Error: {error}",
+                    domain="NanoBananaPanelPlugin",
+                    error=(
+                        "NanoBanana access is disabled. "
+                        "Set 'privacy/allow_external_services' to true to enable."
+                    ),
+                )
+            return
         if not self._service:
-            current_panel = self._panel
+            current_panel = self._live_panel()
             if current_panel:
                 current_panel.append_status_translated(
                     "Service unavailable",
@@ -143,7 +164,7 @@ class NanoBananaPanelPlugin(UIPanelPlugin):
         async def _runner() -> None:
             try:
                 job_id = await self._service.submit(spec)
-                current_panel = self._panel
+                current_panel = self._live_panel()
                 if current_panel:
                     current_panel.append_status_translated(
                         "Job {job_id} submitted",
@@ -151,7 +172,7 @@ class NanoBananaPanelPlugin(UIPanelPlugin):
                         job_id=job_id,
                     )
                 async for event in self._service.stream(job_id):
-                    current_panel = self._panel
+                    current_panel = self._live_panel()
                     if current_panel and event.message:
                         current_panel.append_status_translated(
                             "{step}/{total}: {message}",
@@ -161,7 +182,7 @@ class NanoBananaPanelPlugin(UIPanelPlugin):
                             message=event.message,
                         )
                 result = await self._service.result(job_id)
-                current_panel = self._panel
+                current_panel = self._live_panel()
                 if current_panel:
                     if result.success:
                         current_panel.append_status_translated(
@@ -179,7 +200,7 @@ class NanoBananaPanelPlugin(UIPanelPlugin):
                 await self._record_to_history(job_id, result, submission_context)
             except Exception as exc:  # pragma: no cover - UI reporting path
                 logger.exception("NanoBanana job failed")
-                current_panel = self._panel
+                current_panel = self._live_panel()
                 if current_panel:
                     current_panel.append_status_translated(
                         "Error: {error}",

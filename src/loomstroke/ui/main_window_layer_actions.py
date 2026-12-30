@@ -9,6 +9,8 @@ from typing import Any, cast
 
 from PySide6.QtCore import Qt
 
+from .canvas.merge_progress import merging_responsively
+
 logger = logging.getLogger(__name__)
 
 
@@ -250,7 +252,8 @@ class MainWindowLayerActionsCoordinator:
 
         merger = getattr(canvas_any, "merge_visible_layers", None)
         if callable(merger):
-            result_id = merger()
+            with merging_responsively(lambda: self._window, "Merge Visible"):
+                result_id = merger()
             if result_id:
                 if hasattr(canvas_any, "set_active_layer"):
                     canvas_any.set_active_layer(result_id)
@@ -298,7 +301,8 @@ class MainWindowLayerActionsCoordinator:
         canvas_any = cast(Any, canvas)
         fn = getattr(canvas_any, "flatten_all_layers", None)
         if callable(fn):
-            result_id = fn()
+            with merging_responsively(lambda: self._window, "Flatten All"):
+                result_id = fn()
             if result_id:
                 self.refresh_layer_panel()
 

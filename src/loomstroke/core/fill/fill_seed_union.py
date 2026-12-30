@@ -18,8 +18,18 @@ def calculate_seed_union(request, calculate, spans_from_mask):
         if mask[y, x] and color in colors:
             continue
         colors.add(color)
-        spans, _bounds = calculate(replace(request, seed=(x, y), seeds=()))
-        for row, left, right in spans:
+        result = calculate(replace(request, seed=(x, y), seeds=()))
+        if len(result) > 2:
+            # Anti-aliased: the copies overlap at their soft edges, so the larger coverage wins.
+            left, top, width_, height_ = result[1]
+            window = mask[top : top + height_, left : left + width_]
+            np.maximum(window, result[2], out=window)
+            continue
+        for row, left, right in result[0]:
             mask[row, left : right + 1] = 255
     spans = spans_from_mask(mask)
-    return spans, _bounds_from_spans(spans)
+    bounds = _bounds_from_spans(spans)
+    if request.anti_alias and request.mode == "Bucket" and bounds is not None:
+        left, top, width_, height_ = bounds
+        return spans, bounds, mask[top : top + height_, left : left + width_].copy()
+    return spans, bounds

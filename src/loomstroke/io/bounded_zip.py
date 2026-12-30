@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import copy
 import stat
+import zlib
 from io import BufferedIOBase, BytesIO
 from pathlib import Path
 from typing import IO, Literal, cast
-from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile, ZipInfo
 
 _READ_CHUNK_BYTES = 64 * 1024
 
@@ -39,7 +41,8 @@ class BoundedZipExtractor(ZipFile):
             return super().open(name, mode, pwd=pwd, force_zip64=force_zip64)
         info = self.getinfo(name) if isinstance(name, str) else name
         _validate_member_limits(info, self._max_member_bytes, self.remaining_read_bytes)
-        return cast(IO[bytes], _BoundedMemberStream(super().open(info, pwd=pwd), info, self))
+        source = super().open(_unclamped_info(info), pwd=pwd)
+        return cast(IO[bytes], _BoundedMemberStream(source, info, self))
 
 
 class _BoundedMemberStream(BufferedIOBase):
@@ -54,6 +57,8 @@ class _BoundedMemberStream(BufferedIOBase):
         self._name = info.filename
         self._remaining_bytes = info.file_size
         self._archive = archive
+        self._expected_crc = getattr(info, "CRC", None)
+        self._crc = 0
 
     def read(self, size: int | None = -1) -> bytes:
         if size == 0:
@@ -72,6 +77,9 @@ class _BoundedMemberStream(BufferedIOBase):
         self._remaining_bytes -= len(chunk)
         if not chunk and self._remaining_bytes:
             raise ValueError(f"Archive entry {self._name!r} stream is shorter than declared size")
+        self._crc = zlib.crc32(chunk, self._crc)
+        if not chunk and self._expected_crc is not None and self._crc != self._expected_crc:
+            raise BadZipFile(f"Bad CRC-32 for file {self._name!r}")
         return chunk
 
     def readable(self) -> bool:
@@ -91,7 +99,10 @@ def validate_zip_entry(info: ZipInfo) -> None:
     if stat.S_ISLNK(info.external_attr >> 16):
         raise ValueError(f"Archive contains a symlink entry: {info.filename}")
     if min(info.file_size, info.compress_size) < 0 or (info.file_size and not info.compress_size):
-        raise ValueError(f"Archive entry has an invalid compressed size: {info.filename}")
+        raise ValueError(
+            f"Archive entry has an invalid compressed size (compress_size={info.compress_size}, "
+            f"file_size={info.file_size}): {info.filename}"
+        )
 
 
 def read_zip_member(archive: ZipFile, name: str | ZipInfo, *, max_bytes: int) -> bytes:
@@ -99,7 +110,8 @@ def read_zip_member(archive: ZipFile, name: str | ZipInfo, *, max_bytes: int) ->
     info = archive.getinfo(name) if isinstance(name, str) else name
     budget = archive if isinstance(archive, BoundedZipFile) else None
     _validate_member_limits(info, max_bytes, budget.remaining_read_bytes if budget else None)
-    with _BoundedMemberStream(archive.open(info), info, budget) as stream, BytesIO() as payload:
+    source = archive.open(_unclamped_info(info))
+    with _BoundedMemberStream(source, info, budget) as stream, BytesIO() as payload:
         while chunk := stream.read(_READ_CHUNK_BYTES):
             payload.write(chunk)
         return payload.getvalue()
@@ -108,8 +120,22 @@ def read_zip_member(archive: ZipFile, name: str | ZipInfo, *, max_bytes: int) ->
 def read_zip_prefix(archive: ZipFile, info: ZipInfo, length: int) -> bytes:
     """Inspect a member header without reading the rest of the payload."""
     _validate_bounded_compression(info)
-    with archive.open(info) as stream:
+    with _BoundedMemberStream(archive.open(_unclamped_info(info)), info, None) as stream:
         return stream.read(length)
+
+
+def _unclamped_info(info: ZipInfo) -> ZipInfo:
+    """Let one byte past the declared size through so a forged size is detected.
+
+    ``ZipFile`` truncates output at the declared ``file_size`` and then reports a
+    CRC mismatch, which hides an oversized stream. The wrapper stream enforces the
+    declared size and verifies the CRC itself.
+    """
+    probe = copy.copy(info)
+    probe.file_size = info.file_size + 1
+    if not probe.flag_bits & 0x1:  # Encrypted entries need the CRC for the password check.
+        del probe.CRC
+    return probe
 
 
 def _validate_member_limits(info: ZipInfo, max_bytes: int, remaining_bytes: int | None) -> None:

@@ -6431,6 +6431,10 @@ Do you want to save them?</translation>
 <context>
     <name>BasicFillBucket</name>
     <message>
+        <source>Anti-alias</source>
+        <translation>Anti-alias</translation>
+    </message>
+    <message>
         <source>Fill Mode</source>
         <translation>Fill Mode</translation>
     </message>
@@ -8748,6 +8752,26 @@ Use "Edit Filters" to add.</translation>
         <translation>Flip V</translation>
     </message>
     <message>
+        <source>Interpolation</source>
+        <translation>Interpolation</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>Cage Mapping</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>Fold-Free</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>Mean Value</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</translation>
+    </message>
+    <message>
         <source>Invert</source>
         <translation>Invert</translation>
     </message>
@@ -8934,6 +8958,18 @@ Use "Edit Filters" to add.</translation>
 </context>
 <context>
     <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>Flow</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>Round</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>Brush Tip</translation>
+    </message>
     <message>
         <source>Stays clean</source>
         <translation>Stays clean</translation>
@@ -9192,6 +9228,14 @@ Use "Edit Filters" to add.</translation>
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>Bits per channel:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16-bit documents cannot be converted to CMYK yet.</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>Convert all pages to editable CMYK with a CMYK ICC profile.</translation>
     </message>
@@ -9300,6 +9344,82 @@ Use "Edit Filters" to add.</translation>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 bit</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 bit</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>This operation is not available in 16-bit documents yet.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>A 32-bit image can only be viewed and exported. It cannot be edited.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32-bit Images (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Exposure</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>Reset to 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>Changes only how bright the image is shown, in stops. The image itself stays the same.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>The exposure cannot be changed because the GPU display is not in use.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32-bit values (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32-bit values (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32-bit values (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>As shown, 16-bit (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>As shown, 8-bit (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>Keeps every value, also those above 1.0. The exposure is not applied.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>Writes the image as it looks now, at an exposure of {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR Image (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR Image (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -12950,6 +13070,18 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>Convert to CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8-bit / 16-bit Conversion</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>Mode Table and Estimate (the document is not changed)</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>Bits</translation>
     </message>
@@ -16366,6 +16498,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>Skip additional confirmation dialogs</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>Add remote connection</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Browse…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>Client ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Client registered</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Client secret</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Connected clients</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>Connector URL</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Edit</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>Enable remote access (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>External services</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Last used</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>Let clients register themselves</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Local port</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>Local port on 127.0.0.1 that the tunnel forwards to.</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Name shown in the client list:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>No calls yet.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Not approved yet</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Not available</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>Not running</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>Public URL</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Register client</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>Register client…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Remote access (advanced)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Remote call log</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Remote file roots</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Remove client</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Running</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Select Remote File Root</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>Show call log</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Stopped: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>The pairing code has expired.</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>View</translation>
+    </message>
 </context>
 <context>
     <name>MagicWand</name>
@@ -17354,6 +17672,10 @@ Operation: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>Bits per channel:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>Convert Document to CMYK</translation>
@@ -21921,6 +22243,94 @@ You will need to enter it again before generating.</translation>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>Convert to CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>8-bit / 16-bit Conversion</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>Mode Table and Estimate (the document is not changed)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>Bits per channel:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Convert all pages between 8 and 16 bits per channel.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>Convert Document to 16-bit</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>Convert Document to 8-bit</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK documents cannot be converted to 16-bit.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>The document could not be converted.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>Preparing the conversion...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>These layers cannot be 16-bit yet:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>and {count} more</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>Converted to 16-bit. Undo restores 8-bit.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>Converted to 8-bit. Undo restores 16-bit.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>It is a CMYK layer.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>It has a layer mask.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>It has a filter or an effect.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>Only raster layers and groups can be 16-bit.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>It is moved or transformed.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>It is not the size of the page.</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>16-bit documents cannot be converted to CMYK yet.</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>16-bit CMYK output requires the document ICC profile.</translation>
     </message>
@@ -24565,6 +24975,10 @@ Select a file to recover.</translation>
     <message>
         <source>Cache entries per layer</source>
         <translation>Cache entries per layer</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>Cage Mapping</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27899,6 +28313,10 @@ Select a file to recover.</translation>
         <translation>Focus Lines</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>Fold-Free</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>Folder:</translation>
     </message>
@@ -29837,6 +30255,10 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
     <message>
         <source>Maximum expansion</source>
         <translation>Maximum expansion</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>Mean Value</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31955,6 +32377,82 @@ Type: {type}</translation>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 bit</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 bit</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>This operation is not available in 16-bit documents yet.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>A 32-bit image can only be viewed and exported. It cannot be edited.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>32-bit Images (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>Exposure</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>Reset to 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>Changes only how bright the image is shown, in stops. The image itself stays the same.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>The exposure cannot be changed because the GPU display is not in use.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>32-bit values (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>32-bit values (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>32-bit values (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>As shown, 16-bit (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>As shown, 8-bit (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>Keeps every value, also those above 1.0. The exposure is not applied.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>Writes the image as it looks now, at an exposure of {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>OpenEXR Image (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>Radiance HDR Image (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35093,6 +35591,10 @@ Do you want to save them?</translation>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>The filter stroke failed. Previously committed pixels were preserved.</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38342,6 +38844,190 @@ Click to show as panel</translation>
         <source>Replace Smart Object Contents</source>
         <translation>Replace Smart Object Contents</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>Add remote connection</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Allow</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>Allow remote MCP connection?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>Allow the client to:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>Client ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Client registered</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Client secret</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Connected clients</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>Connector URL</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>Deny</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>Edit the open document</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>Enable remote access (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Last used</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>Let clients register themselves</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Local port</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>Local port on 127.0.0.1 that the tunnel forwards to.</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Name shown in the client list:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>No calls yet.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Not approved yet</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Not available</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>Public URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Register client</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>Register client…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Remote access (advanced)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Remote call log</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Remote file roots</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Remove client</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Select Remote File Root</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>Show call log</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Stopped: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>The pairing code has expired.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>This client registered itself over the internet. Allow it only if you just started this connection yourself.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>Use external services (ComfyUI, LLM) and change their connections</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>View documents, layers, and settings</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40567,6 +41253,261 @@ Click to show as panel</translation>
     <message>
         <source>Remove</source>
         <translation>Remove</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Allow</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>Allow remote MCP connection?</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>Allow the client to:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>Deny</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>Edit the open document</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>This client registered itself over the internet. Allow it only if you just started this connection yourself.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>Use external services (ComfyUI, LLM) and change their connections</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>View documents, layers, and settings</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>Connected clients</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>Connector URL</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>Last used</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>Local port</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>Name shown in the client list:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>No calls yet.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>Not approved yet</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Not available</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>Not running</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>Public URL</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>Register client</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>Remote access (advanced)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>Remote call log</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>Remote file roots</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>Remove client</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Running</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>Select Remote File Root</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>Stopped: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>The pairing code has expired.</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>Client ID</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>Client registered</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>Client secret</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Convert all pages between 8 and 16 bits per channel.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>Convert Document to 16-bit</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>Convert Document to 8-bit</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>CMYK documents cannot be converted to 16-bit.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>The document could not be converted.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>Preparing the conversion...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>These layers cannot be 16-bit yet:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>and {count} more</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>Converted to 16-bit. Undo restores 8-bit.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>Converted to 8-bit. Undo restores 16-bit.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>It is a CMYK layer.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>It has a layer mask.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>It has a filter or an effect.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>Only raster layers and groups can be 16-bit.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>It is moved or transformed.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>It is not the size of the page.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>Convert all pages between 8 and 16 bits per channel.</translation>
     </message>
 </context>
 </TS>

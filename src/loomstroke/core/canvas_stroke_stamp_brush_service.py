@@ -33,6 +33,8 @@ from loomstroke.core.depth_surface_paint import (
 from loomstroke.core.paper_texture_mask import PaperTextureMask
 from loomstroke.core.pen_taper_model import point_width_scale
 from loomstroke.core.pressure_stroke_point import point_opacity_scale, point_tone_pressure
+from loomstroke.core.stroke_coverage import rgb_coverage
+from loomstroke.engine.stroke import blend_stroke_dab
 
 
 class CanvasStrokeStampBrushService:
@@ -53,8 +55,13 @@ class CanvasStrokeStampBrushService:
         points = owner._stamp_points(cmd)
         if not points:
             return None
+        opacity = max(0.0, min(1.0, float(cmd.brush.opacity)))
+        flow = max(0.0, min(1.0, float(cmd.brush.flow)))
+        if opacity <= 0.0 or flow <= 0.0:
+            return None
 
-        bounds, selection_alpha = owner._stamp_bounds_and_selection_alpha(points, cmd.brush)
+        target = owner._stroke_target()
+        bounds = target.stamp_bounds(points, cmd.brush)
         depth_field, bounds = self._resolve_depth_stamp_bounds(layer, bounds, cmd.brush)
         if bounds is None:
             return None
@@ -67,6 +74,8 @@ class CanvasStrokeStampBrushService:
         depth_ref = self._resolve_depth_ref(depth_field, cmd, points)
         if depth_field is not None and depth_ref is None:
             return QRect(bounds)
+        # Apply the selection once, to the accumulated mark within the final bounds.
+        selection_alpha, selection_origin = target.selection_alpha_for_rect(bounds)
         owner._ensure_layer_image_bounds(layer, bounds)
         offset_x, offset_y = owner._layer_offset(layer)
         local_bounds = QRect(bounds)
@@ -99,31 +108,39 @@ class CanvasStrokeStampBrushService:
             cmd.brush,
             white_level=255.0,
         )
-        opacity = max(0.0, min(1.0, float(cmd.brush.opacity)))
-        alpha_scale = opacity * max(0.0, min(1.0, float(cmd.brush.flow)))
-        if alpha_scale <= 0.0:
-            return None
+        x, y, w, h = local_bounds.getRect()
+        patch = view[y : y + h, x : x + w]
+        stroke = rgb_coverage(owner, layer, "stamp", opacity)
+        coverage, original = stroke.read(bounds, patch)
 
+        if selection_alpha is not None:
+            sx = bounds.x() - selection_origin[0]
+            sy = bounds.y() - selection_origin[1]
+            selection_alpha = selection_alpha[sy : sy + h, sx : sx + w]
         alpha_cache: dict[int, NDArray[Any]] = {}
         tone_params = (base_color, tone_range, tone_gamma, white_level)
         for point in points:
             self.apply_stamp_point(
-                view=view,
+                view=coverage,
                 bounds=bounds,
                 point=point,
                 brush=cmd.brush,
                 tip_path=cmd.tip_path,
                 tone_params=tone_params,
-                alpha_scale=alpha_scale,
+                alpha_scale=flow,
                 alpha_cache=alpha_cache,
-                selection_alpha=selection_alpha,
-                layer_offset_x=offset_x,
-                layer_offset_y=offset_y,
+                selection_alpha=None,
+                layer_offset_x=bounds.x(),
+                layer_offset_y=bounds.y(),
                 hardness_mode=cmd.hardness_mode,
                 depth_field=depth_field,
                 depth_ref=depth_ref,
+                backdrop=original,
+                pickup_mask=selection_alpha,
+                opacity=opacity,
             )
 
+        patch[:] = stroke.finish(bounds, coverage, original, opacity, mask=selection_alpha)
         owner._restore_alpha(layer, local_bounds, saved_alpha)
         if channels:
             channels.finish(layer, local_bounds, channel_before)
@@ -206,8 +223,12 @@ class CanvasStrokeStampBrushService:
         layer_offset_x: int = 0,
         layer_offset_y: int = 0,
         hardness_mode: str | None = None,
+        selection_alpha_origin: tuple[int, int] = (0, 0),
         depth_field: DepthSurfaceField | None = None,
         depth_ref: float | None = None,
+        backdrop: NDArray[Any] | None = None,
+        pickup_mask: NDArray[Any] | None = None,
+        opacity: float = 1.0,
     ) -> None:
         coords = self._owner._point_coordinates(point)
         if coords is None:
@@ -231,11 +252,7 @@ class CanvasStrokeStampBrushService:
             )
             if mask.size == 0:
                 return
-            if getattr(brush, "round_tip", False):
-                yy, xx = np.mgrid[0:stamp_size, 0:stamp_size]
-                radius = stamp_size / 2
-                mask = mask * (((xx + 0.5 - radius) ** 2 + (yy + 0.5 - radius) ** 2) <= radius**2)
-            alpha_base = mask * alpha_scale
+            alpha_base = scaled_tip(mask, brush, stamp_size, alpha_scale)
             alpha_cache[stamp_size] = alpha_base
 
         alpha_base = DabMaskTransform.rotate(alpha_base, getattr(point, "tip_angle", 0.0))
@@ -264,7 +281,8 @@ class CanvasStrokeStampBrushService:
                 alpha, depth_field, x0, y0, x1, y1, ref_height=depth_ref
             )
         if selection_alpha is not None:
-            sel_patch = selection_alpha[y0:y1, x0:x1]
+            ox, oy = selection_alpha_origin
+            sel_patch = selection_alpha[y0 - oy : y1 - oy, x0 - ox : x1 - ox]
             alpha = alpha * sel_patch
         if alpha.max() <= 0.0:
             return
@@ -301,10 +319,34 @@ class CanvasStrokeStampBrushService:
         ly0 = y0 - layer_offset_y
         lx1 = x1 - layer_offset_x
         ly1 = y1 - layer_offset_y
-        self._composite_dab(view[ly0:ly1, lx0:lx1], alpha, tone_bgr, brush)
+        self._accumulate_dab(
+            view[ly0:ly1, lx0:lx1],
+            alpha,
+            tone_bgr,
+            brush,
+            pickup_mask=None if pickup_mask is None else pickup_mask[ly0:ly1, lx0:lx1],
+            backdrop=None if backdrop is None else backdrop[ly0:ly1, lx0:lx1],
+            opacity=opacity,
+        )
+
+    @staticmethod
+    def _accumulate_dab(
+        region_view, alpha, tone_bgr, brush, *, backdrop=None, opacity=1.0, pickup_mask=None
+    ):
+        mixing = getattr(brush, "color_mixing", 0.0)
+        blend_stroke_dab(
+            region_view,
+            alpha,
+            np.asarray(tone_bgr, dtype=np.float32),
+            backdrop=backdrop if mixing else None,
+            opacity=opacity,
+            mixing=mixing,
+            mask=pickup_mask if mixing else None,
+        )
 
     @staticmethod
     def _composite_dab(region_view, alpha, tone_bgr, brush) -> None:
+        """Compatibility primitive for the optional, additive ABR kernel."""
         if hasattr(brush, "color_mixing"):
             BrushDabCompositor.apply(region_view, alpha, tone_bgr, brush.color_mixing)
             return
@@ -317,3 +359,12 @@ class CanvasStrokeStampBrushService:
         alpha_channel = region_view[:, :, 3].astype(np.float32, copy=False)
         alpha_channel = np.minimum(255.0, alpha_channel + alpha * 255.0)
         region_view[:, :, 3] = alpha_channel
+
+
+def scaled_tip(mask, brush, stamp_size, alpha_scale):
+    """Apply the same tip shape and flow to live and frozen brush tips."""
+    if getattr(brush, "round_tip", False):
+        yy, xx = np.mgrid[0:stamp_size, 0:stamp_size]
+        radius = stamp_size / 2
+        mask = mask * (((xx + 0.5 - radius) ** 2 + (yy + 0.5 - radius) ** 2) <= radius**2)
+    return mask * alpha_scale

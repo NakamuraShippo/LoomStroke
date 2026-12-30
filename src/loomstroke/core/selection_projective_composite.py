@@ -47,21 +47,7 @@ def composite_projective_qimage(
         patch = masked_projective_image(dest_image, dest_mask)
         return patch is not None and _replace_pixels(image, patch, x, y, replace_preview_backing)
 
-    if (
-        not binary
-        and isinstance(payload.mask, QImage)
-        and payload.mask.format() == QImage.Format.Format_Alpha8
-    ):
-        source_mask_qt = payload.mask
-    else:
-        source_mask = _mask_array(payload)
-        if source_mask is None or not source_mask.size:
-            return False
-        if binary:
-            _, source_mask = cv2.threshold(source_mask, 127, 255, cv2.THRESH_BINARY)
-        source_mask_qt = UpdateSelectionMaskCommand._numpy_to_qimage(
-            source_mask, source_mask.shape[1], source_mask.shape[0]
-        )
+    source_mask_qt = selection_cut_mask(payload, binary=binary)
     masked_image = masked_projective_image(dest_image, dest_mask)
     if source_mask_qt is None or masked_image is None:
         return False
@@ -83,6 +69,24 @@ def composite_projective_qimage(
     painter.drawImage(dest_bounds[0] - offset_x, dest_bounds[1] - offset_y, masked_image)
     painter.end()
     return True
+
+
+def selection_cut_mask(payload: SelectionPayload, *, binary: bool) -> QImage | None:
+    """Return the Alpha8 coverage that a moved selection removes from its layer."""
+    if (
+        not binary
+        and isinstance(payload.mask, QImage)
+        and payload.mask.format() == QImage.Format.Format_Alpha8
+    ):
+        return payload.mask
+    source_mask = _mask_array(payload)
+    if source_mask is None or not source_mask.size:
+        return None
+    if binary:
+        _, source_mask = cv2.threshold(source_mask, 127, 255, cv2.THRESH_BINARY)
+    return UpdateSelectionMaskCommand._numpy_to_qimage(
+        source_mask, source_mask.shape[1], source_mask.shape[0]
+    )
 
 
 def _replace_pixels(image: QImage, patch: QImage, x: int, y: int, replace_backing: bool) -> bool:

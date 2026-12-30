@@ -147,6 +147,12 @@ class BasicFillBucketPlugin:
                     step=1,
                 ),
                 PropertySpec(
+                    key="anti_alias",
+                    display_name=_ts("Anti-alias"),
+                    type=PropertyType.BOOL,
+                    default_value=self.settings.anti_alias,
+                ),
+                PropertySpec(
                     key="fill_target",
                     display_name=_ts("Fill Target"),
                     type=PropertyType.ENUM,
@@ -226,6 +232,7 @@ class BasicFillBucketPlugin:
                 self.settings.color_tolerance,
                 self.settings.gap_close_px,
                 layer_name="Fill",
+                anti_alias=self.settings.anti_alias,
             )
         else:
             command = FloodFillCommand(
@@ -235,6 +242,7 @@ class BasicFillBucketPlugin:
                 fill_rgba,
                 self.settings.color_tolerance,
                 self.settings.gap_close_px,
+                anti_alias=self.settings.anti_alias,
             )
         self._pending_commands.append(command)
 
@@ -276,6 +284,7 @@ class BasicFillBucketPlugin:
             area_expansion=self.settings.area_expansion,
             fill_mode=self.settings.fill_mode,
             gap_fill_size=self.settings.gap_fill_size,
+            anti_alias=self.settings.anti_alias,
         )
 
     def set_settings(self, settings: ToolSettings | dict[str, Any]) -> None:
@@ -299,6 +308,8 @@ class BasicFillBucketPlugin:
             self.settings.gap_close_px = _clamp_int(value, 0, 10)
         elif key == "fill_target":
             self.settings.fill_target = normalize_fill_target(value)
+        elif key == "anti_alias":
+            self.settings.anti_alias = bool(value)
 
     def create_options_widget(self) -> Any:
         return None
@@ -319,6 +330,8 @@ class BasicFillBucketPlugin:
             self.settings.gap_close_px = _clamp_int(payload["gap_close_px"], 0, 10)
         if "fill_target" in payload:
             self.settings.fill_target = normalize_fill_target(payload["fill_target"])
+        if "anti_alias" in payload:
+            self.settings.anti_alias = bool(payload["anti_alias"])
 
     def _active_layer_id(self) -> str | None:
         if not self.host_api:

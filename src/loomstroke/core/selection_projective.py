@@ -13,6 +13,8 @@ from numpy.typing import NDArray
 from .command_image_utils import _numpy_bgra_to_rgba, _numpy_rgba_to_bgra, _premultiply_rgba
 from .commands_selection_mask import UpdateSelectionMaskCommand
 from .selection_clipboard import SelectionPayload
+from .selection_resample import high_quality, homography_from_forward, resample_homography
+from .transform_resample_kernel import ResampleKernel
 
 Quad = tuple[tuple[float, float], tuple[float, float], tuple[float, float], tuple[float, float]]
 
@@ -98,6 +100,7 @@ def warp_selection_payload(
     premultiplied: bool,
     mask_mode: str,
     canvas_size: tuple[int, int] | None = None,
+    kernel: ResampleKernel = ResampleKernel.BILINEAR,
 ) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     """Map the selected image and mask to four canvas-space corners."""
     if not valid_quad(quad):
@@ -105,15 +108,20 @@ def warp_selection_payload(
     with read_selection_pixels(payload, premultiplied=premultiplied) as (image, mask):
         if image is None or mask is None or image.shape[:2] != mask.shape:
             return None
-        return _warp_projective_arrays(image, mask, quad, mask_mode, canvas_size)
+        return _warp_projective_arrays(
+            image, mask, quad, mask_mode, canvas_size, kernel=kernel, premultiplied=premultiplied
+        )
 
 
-def _warp_projective_arrays(
+def _warp_projective_arrays(  # noqa: PLR0913 - the source, its corners and the sampling
     image: NDArray[np.uint8],
     mask: NDArray[np.uint8],
     quad: Quad,
     mask_mode: str,
     canvas_size: tuple[int, int] | None,
+    *,
+    kernel: ResampleKernel = ResampleKernel.BILINEAR,
+    premultiplied: bool = True,
 ) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     height, width = mask.shape
     if width < 1 or height < 1:
@@ -133,6 +141,13 @@ def _warp_projective_arrays(
     matrix = cv2.getPerspectiveTransform(source - 0.5, dest - 0.5)
     if not np.isfinite(matrix).all():
         return None
+    if high_quality(kernel):
+        mapping = homography_from_forward(matrix, (x0, y0), (dest_w, dest_h))
+        sampled = mapping and resample_homography(
+            image, mask, kernel, mapping, premultiplied=premultiplied, mask_mode=mask_mode
+        )
+        if sampled:
+            return sampled[0], sampled[1], (x0, y0, dest_w, dest_h)
     matrix[0, :] -= float(x0) * matrix[2, :]
     matrix[1, :] -= float(y0) * matrix[2, :]
     flags = cv2.INTER_LINEAR

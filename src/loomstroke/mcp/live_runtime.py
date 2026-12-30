@@ -23,6 +23,7 @@ from loomstroke.platform.settings_schema import (
 
 from .live_session_token import LiveSessionToken
 from .protocol import McpProtocolRouter
+from .remote.runtime import RemoteMcpRuntime, RemoteStatus
 from .safety import normalize_roots
 from .service import LoomStrokeMcpService
 from .transports.streamable_http import StreamableHttpState, StreamableHttpTransport
@@ -114,6 +115,8 @@ class LiveMcpRuntimeController:
         sam3_provider_resolver: Any = None,
         status_callback: StatusCallback | None = None,
         session_token_secrets: SecretProvider | None = None,
+        remote_consent_callback: Any = None,
+        remote_data_dir: Path | None = None,
     ) -> None:
         self.settings = settings
         self._explicit_roots = tuple(roots) if roots is not None else None
@@ -163,6 +166,14 @@ class LiveMcpRuntimeController:
         self.service.safety.session_token = self._session_token.initial(
             self.service.safety.session_token
         )
+        # The remote listener shares the service (and so the open document)
+        # but has its own port, OAuth credentials, roots and confirmation policy.
+        self.remote = RemoteMcpRuntime(
+            self.service,
+            settings,
+            consent_callback=remote_consent_callback,
+            data_dir=remote_data_dir,
+        )
 
     @property
     def transport(self) -> StreamableHttpTransport | None:
@@ -198,7 +209,10 @@ class LiveMcpRuntimeController:
         # Policy refresh first: it can raise (e.g. invalid roots) and runs
         # before there is any owned provider to roll back.
         self._refresh_service_policy()
-        await self._resolve_and_attach_sam3_provider()
+        # While the remote listener runs, keep the provider it already uses.
+        shared = self.remote.is_running
+        if not shared:
+            await self._resolve_and_attach_sam3_provider()
         transport: StreamableHttpTransport | None = None
         try:
             transport = StreamableHttpTransport(
@@ -216,7 +230,8 @@ class LiveMcpRuntimeController:
             if transport is not None:
                 await transport.stop()
             self._transport = None
-            await self._release_owned_sam3_provider()
+            if not shared:
+                await self._release_owned_sam3_provider()
             raise
 
         return self._endpoint_from_state(state, running=True)
@@ -232,12 +247,52 @@ class LiveMcpRuntimeController:
                 await transport.stop()
                 self._transport = None
         finally:
-            try:
-                await self.service.close()
-            finally:
-                await self._release_owned_sam3_provider()
+            # The remote listener still uses the service and its providers.
+            if not self.remote.is_running:
+                try:
+                    await self.service.close()
+                finally:
+                    await self._release_owned_sam3_provider()
         if transport is not None:
             self._emit_status(self.endpoint_info())
+
+    @property
+    def remote_enabled(self) -> bool:
+        return self.remote.enabled
+
+    async def start_remote(self) -> RemoteStatus:
+        async with self._lifecycle_lock:
+            if self.remote.is_running:
+                return self.remote.status()
+            self._refresh_service_policy()
+            if self._transport is None:
+                await self._resolve_and_attach_sam3_provider()
+            try:
+                return await self.remote.start()
+            except Exception:
+                if self._transport is None:
+                    await self._release_owned_sam3_provider()
+                raise
+
+    async def stop_remote(self) -> RemoteStatus:
+        async with self._lifecycle_lock:
+            running = self.remote.is_running
+            await self.remote.stop()
+            if running and self._transport is None:
+                try:
+                    await self.service.close()
+                finally:
+                    await self._release_owned_sam3_provider()
+            return self.remote.status()
+
+    async def restart_remote(self) -> RemoteStatus:
+        await self.stop_remote()
+        return await self.start_remote()
+
+    async def start_remote_if_configured(self) -> RemoteStatus | None:
+        if not self.remote.enabled:
+            return None
+        return await self.start_remote()
 
     async def _resolve_and_attach_sam3_provider(self) -> None:
         if self._explicit_sam3_provider is not None:

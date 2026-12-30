@@ -35,6 +35,8 @@ class FillBucketSettings(ToolSettings):
     area_expansion: int = 0
     fill_mode: str = "Bucket"
     gap_fill_size: int = 32
+    # Photoshop's soft edge; on by default, as in Photoshop.
+    anti_alias: bool = True
 
 
 def load_settings(settings_service: Any) -> FillBucketSettings:
@@ -75,6 +77,7 @@ def load_settings(settings_service: Any) -> FillBucketSettings:
             else "Bucket"
         ),
         gap_fill_size=_clamp_int(data.get("gap_fill_size", 32), 1, 256),
+        anti_alias=_bool(data.get("anti_alias", True)),
     )
 
 
@@ -87,6 +90,7 @@ def save_settings(settings_service: Any, settings: FillBucketSettings) -> None:
     setter(f"{SETTINGS_SECTION}/fill_target", settings.fill_target)
     for key in ("reference_mode", "area_expansion", "fill_mode", "gap_fill_size"):
         setter(f"{SETTINGS_SECTION}/{key}", getattr(settings, key))
+    setter(f"{SETTINGS_SECTION}/anti_alias", bool(settings.anti_alias))
 
 
 def to_display_fill_target(value: str) -> str:
@@ -109,6 +113,13 @@ def _normalize_fill_target(value: Any) -> str:
         if mapped:
             return mapped
     return FILL_TARGET_ACTIVE
+
+
+def _bool(value: Any) -> bool:
+    """A stored flag, which a settings file may give back as text."""
+    if isinstance(value, str):
+        return value.strip().lower() not in {"false", "0", "no", "off", ""}
+    return bool(value)
 
 
 def _clamp_int(value: Any, minimum: int, maximum: int) -> int:

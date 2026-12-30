@@ -56,14 +56,16 @@ else:
 
 class CanvasServiceStrokeApiMixin(_CanvasServiceStrokeApiBase):
     @contextlib.contextmanager
-    def _mask_edit_swap(self, layer: _Layer | None) -> Iterator[None]:
+    def _mask_edit_swap(self, layer: _Layer | None) -> Iterator[Any]:
         """Temporarily swap image ↔ layer_mask when mask_edit_mode is active.
 
         After the paint operation, convert the mask to grayscale so that
-        any brush colour produces a correct luminance value.
+        any brush colour produces a correct luminance value. In mask edit mode the
+        value is a `MaskEdit`: a caller that reports what it painted has only those
+        pixels converted; otherwise it is None.
         """
-        with self._mask_stroke().mask_edit_swap(layer):
-            yield
+        with self._mask_stroke().mask_edit_swap(layer) as edit:
+            yield edit
 
     @staticmethod
     def _normalize_mask_to_grayscale(mask: QImage) -> None:

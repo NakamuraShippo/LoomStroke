@@ -17,6 +17,7 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QImage
 
 from loomstroke.core.canvas_invalidation import RenderInvalidation
+from loomstroke.core.transform_resample import add_gpu_resampler, remove_gpu_resampler
 from loomstroke.gpu.device_lifetime import destroy_owned_device, release_after_compiles
 from loomstroke.gpu.runtime import GpuRuntime
 
@@ -30,6 +31,7 @@ from .render_scene import (
 )
 from .spread_companion_pass import SpreadCompanionFrame, SpreadCompanionPass
 from .wgpu_backend import WgpuDeviceManager, WgpuOffscreenRenderer
+from .wgpu_backend.commit_resampler import WgpuCommitResampler
 from .wgpu_backend.compositor import WgpuCompositor
 from .wgpu_backend.projection_cache import WgpuProjectionCache
 from .wgpu_backend.types import (
@@ -46,6 +48,7 @@ from .wgpu_native_preview_renderer import (
     DEFAULT_PREVIEW_MAX_EXTENT,
     WgpuNativePreviewRenderer,
 )
+from .wgpu_pick_readback import PickTileReadback
 
 SURFACE_BLIT_WGSL = """
 struct VertexIn {
@@ -216,6 +219,8 @@ class WgpuNativeCanvasPresenter:
         self._runtime = runtime if runtime is not None else GpuRuntime()
         self.device_manager = device_manager
         self._bundle: WgpuDeviceBundle | None = None
+        # Offered to transform commits while this canvas owns a device.
+        self._commit_resampler: WgpuCommitResampler | None = None
         self._wgpu = WgpuDeviceManager.import_wgpu()
         self._device: Any | None = None
         self._queue: Any | None = None
@@ -602,7 +607,30 @@ class WgpuNativeCanvasPresenter:
         )
         return image
 
+    def readback_pick_tile(self, x: int, y: int) -> tuple[QImage | None, int, int] | None:
+        """Read back a small tile of the export image holding document pixel (*x*, *y*).
+
+        Returns the tile and its document origin; its pixels equal those of
+        :meth:`readback_for_export`. A drag over the same scene reuses the tile. The image
+        is None when the pixel lies outside the document, and the result is None when no
+        scene has been presented yet.
+        """
+
+        if self._last_scene is None:
+            return None
+        if self._export_renderer is None:
+            self._export_renderer = WgpuOffscreenRenderer(runtime=self._runtime)
+        picker = getattr(self, "_pick_readback", None)
+        if picker is None:
+            picker = self._pick_readback = PickTileReadback()
+        tile = picker.tile(self._last_scene, self._export_renderer, x, y, self._result_to_qimage)
+        if tile is None:
+            return None, 0, 0
+        return tile.image, tile.rect.x(), tile.rect.y()
+
     def release(self) -> None:
+        self._pick_readback = None
+        self._release_commit_resampler()
         cache = getattr(self, "_native_channel_view_cache", None)
         if cache is not None:
             cache.release()
@@ -962,7 +990,23 @@ class WgpuNativeCanvasPresenter:
             bundle, repaint=getattr(self, "_native_cmyk_repaint", None)
         )
         self._compositor = self._projection_cache.compositor
+        # On-screen frames keep plain raster layers as sparse tiles, and the
+        # layers of a 16-bit document in rgba16float made from their 16-bit pixels.
+        self._compositor.texture_manager.sparse_enabled = True
+        self._compositor.texture_manager.deep_textures_enabled = True
         self.diagnostics = replace(self.diagnostics, adapter_name=self._adapter_name())
+        self._release_commit_resampler()
+        self._commit_resampler = WgpuCommitResampler(bundle)
+        add_gpu_resampler(self._commit_resampler)
+
+    def _release_commit_resampler(self) -> None:
+        """Withdraw the device from transform commits; waits for a running one."""
+        resampler = getattr(self, "_commit_resampler", None)
+        if resampler is None:
+            return
+        self._commit_resampler = None
+        remove_gpu_resampler(resampler)
+        resampler.close()
 
     def _view_params(self, *, device_pixel_ratio: float) -> WgpuViewParams | None:
         """Build view-resolution compositing params when the mode is on."""
@@ -1062,6 +1106,9 @@ class WgpuNativeCanvasPresenter:
         )
         if view is not None:
             extra_kwargs["view"] = view
+        if getattr(scene, "deep_color", False):
+            # A 16-bit document keeps the display composite's intermediates in float.
+            extra_kwargs["float_intermediates"] = True
         projection_cache = getattr(self, "_projection_cache", None)
         if projection_cache is not None:
             result = projection_cache.render(scene, invalidation=invalidation, **extra_kwargs)

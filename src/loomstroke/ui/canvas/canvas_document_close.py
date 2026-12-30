@@ -36,6 +36,9 @@ def close_canvas_document_resources(widget: CanvasWidget) -> None:
     widget._dirty_region = QRectF()
     widget._ants_path_cache = None
     widget._ants_path_mask_key = None
+    viewport_outline = getattr(widget, "_ants_viewport_outline", None)
+    if viewport_outline is not None:
+        viewport_outline.clear()
     widget._marching_ants_offset = 0.0
     widget._overlay_buffer = None
     widget._temp_buffer = None

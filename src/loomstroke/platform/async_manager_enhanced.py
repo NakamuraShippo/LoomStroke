@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Coroutine
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Coroutine
+from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any, TypeVar, cast
 
@@ -232,6 +232,41 @@ class EnhancedAsyncManager(AsyncQObject):
                 make_request, retries=self.max_retries, base_delay=0.5, max_delay=30.0
             )
 
+    async def _request_json(
+        self,
+        method: str,
+        url: str,
+        *,
+        data_factory: Callable[[ExitStack], Any] | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Make a retried request and read its JSON body before the response is released."""
+        self._ensure_external_services_allowed()
+        if self._session is None or self._session.closed:
+            await self._create_session()
+
+        session = self._session
+        if session is None:
+            raise RuntimeError("Failed to initialize aiohttp session")
+
+        async with self.managed_request(method, url):
+
+            async def make_request() -> dict[str, Any]:
+                with ExitStack() as stack:
+                    request_kwargs = dict(kwargs)
+                    if data_factory is not None:
+                        request_kwargs["data"] = data_factory(stack)
+                    async with session.request(
+                        method, url, ssl=self.verify_ssl, **request_kwargs
+                    ) as response:
+                        response.raise_for_status()
+                        self.request_completed.emit(method, url, response.status)
+                        return cast(dict[str, Any], await response.json())
+
+            return await with_retry(
+                make_request, retries=self.max_retries, base_delay=0.5, max_delay=30.0
+            )
+
     @async_slot(str)
     async def get(self, url: str, **kwargs: Any) -> dict[str, Any]:
         """
@@ -245,8 +280,7 @@ class EnhancedAsyncManager(AsyncQObject):
             JSON response
         """
         self._ensure_external_services_allowed()
-        response = await self.request("GET", url, **kwargs)
-        return cast(dict[str, Any], await response.json())
+        return await self._request_json("GET", url, **kwargs)
 
     @async_slot(str, dict)
     async def post(
@@ -264,8 +298,7 @@ class EnhancedAsyncManager(AsyncQObject):
             JSON response
         """
         self._ensure_external_services_allowed()
-        response = await self.request("POST", url, json=data, **kwargs)
-        return cast(dict[str, Any], await response.json())
+        return await self._request_json("POST", url, json=data, **kwargs)
 
     @async_slot(str, str)
     async def upload_file(self, url: str, file_path: str, **kwargs: Any) -> dict[str, Any]:
@@ -285,19 +318,17 @@ class EnhancedAsyncManager(AsyncQObject):
         if not path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")
 
-        # Create form data
-        data = aiohttp.FormData()
-
-        with open(path, "rb") as f:
+        def build_form(stack: ExitStack) -> aiohttp.FormData:
+            # A FormData body can only be serialized once, so each retry
+            # attempt rebuilds it from a freshly opened file.
+            data = aiohttp.FormData()
+            f = stack.enter_context(open(path, "rb"))  # noqa: SIM115 - closed by the ExitStack
             data.add_field("file", f, filename=path.name, content_type="application/octet-stream")
-
-            # Add additional fields
             for key, value in kwargs.items():
                 data.add_field(key, str(value))
+            return data
 
-            # Upload with progress
-            response = await self.request("POST", url, data=data)
-            return cast(dict[str, Any], await response.json())
+        return await self._request_json("POST", url, data_factory=build_form)
 
     @async_slot(str)
     async def connect_websocket(self, url: str) -> str:

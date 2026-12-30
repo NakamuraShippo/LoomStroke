@@ -174,7 +174,8 @@ def _has_default_blending_ranges(layer: Any) -> bool:
 def _legacy_effects_enabled(layer: Any) -> bool:
     from psd_tools.constants import EffectOSType, Tag  # noqa: PLC0415
 
-    legacy = layer.tagged_blocks.get_data(Tag.EFFECTS_LAYER)
+    get_data = getattr(layer.tagged_blocks, "get_data", None)
+    legacy = get_data(Tag.EFFECTS_LAYER) if get_data is not None else None
     return (
         legacy is not None
         and bool(getattr(legacy.get(EffectOSType.COMMON_STATE), "visible", True))

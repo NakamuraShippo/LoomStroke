@@ -185,6 +185,17 @@ class SpineGeometry:
     def valid(self) -> bool:
         return self.stretch > 0 and self.shape.half_width != 0 and min(self.bounds[2:]) > 0
 
+    def gpu_cells(self) -> tuple[NDArray[np.float64], NDArray[np.float64]] | None:
+        """Cell corners and arc stations of a strip whose cells neither fold nor overlap.
+
+        Corner ``k`` of cell ``i`` sits at ``(u, v)`` = (0, 0), (1, 0), (1, 1), (0, 1);
+        ``u`` runs from station ``i`` to ``i + 1``. ``None`` leaves the strip to the CPU,
+        which resolves folds and overlaps per pixel.
+        """
+        if not self.valid or self.invalid_segments or self._folded_cells.any():
+            return None
+        return self._quads, self._arc
+
     def _band_limits(
         self, candidates: NDArray[np.intp], y: int, bottom: int
     ) -> tuple[_Floats, _Floats]:

@@ -25,6 +25,11 @@ from loomstroke.platform.settings_schema import (
     MCP_LIVE_HTTP_ROOTS_KEY,
     MCP_LIVE_HTTP_SESSION_TOKEN_KEY,
     MCP_LIVE_HTTP_START_ON_LAUNCH_KEY,
+    MCP_REMOTE_ALLOW_DYNAMIC_REGISTRATION_KEY,
+    MCP_REMOTE_ENABLED_KEY,
+    MCP_REMOTE_PORT_KEY,
+    MCP_REMOTE_PUBLIC_BASE_URL_KEY,
+    MCP_REMOTE_ROOTS_KEY,
     MCP_SKIP_HARD_CONFIRMATIONS_KEY,
 )
 
@@ -40,6 +45,15 @@ MCP_RUNTIME_SETTING_KEYS = frozenset(
         MCP_LIVE_HTTP_START_ON_LAUNCH_KEY,
         MCP_CONFIRMATION_POLICY_KEY,
         MCP_SKIP_HARD_CONFIRMATIONS_KEY,
+    }
+)
+MCP_REMOTE_SETTING_KEYS = frozenset(
+    {
+        MCP_REMOTE_ALLOW_DYNAMIC_REGISTRATION_KEY,
+        MCP_REMOTE_ENABLED_KEY,
+        MCP_REMOTE_PORT_KEY,
+        MCP_REMOTE_PUBLIC_BASE_URL_KEY,
+        MCP_REMOTE_ROOTS_KEY,
     }
 )
 
@@ -76,6 +90,7 @@ class MainWindowMcpRuntimeCoordinator:
                 ai_effect_preset_lister=self._list_ai_effect_presets,
                 ai_effect_preset_applier=self._apply_ai_effect_preset,
                 status_callback=self._on_status,
+                remote_consent_callback=self._confirm_remote_connection,
             )
             window._mcp_runtime_controller = controller
         if not hasattr(window, "_mcp_generation_submitter"):
@@ -93,8 +108,22 @@ class MainWindowMcpRuntimeCoordinator:
         if info is not None:
             self._on_status(info)
             logger.info("LoomStroke MCP live HTTP started on %s", info.url)
+        try:
+            remote = await controller.start_remote_if_configured()
+        except Exception as exc:  # noqa: BLE001 - remote access must not block launch.
+            logger.warning("LoomStroke MCP remote access did not start: %s", type(exc).__name__)
+            return
+        if remote is not None:
+            logger.info("LoomStroke MCP remote access started on port %s", remote.port)
 
     def handle_setting_side_effect(self, key: str, value: Any) -> bool:
+        if key in MCP_REMOTE_SETTING_KEYS:
+            if ai_features_enabled():
+                self._handle_remote_setting(self._controller(), key, value)
+            return True
+        return self._handle_local_setting(key, value)
+
+    def _handle_local_setting(self, key: str, value: Any) -> bool:
         if key not in MCP_RUNTIME_SETTING_KEYS or not ai_features_enabled():
             return key in MCP_RUNTIME_SETTING_KEYS
         controller = self._controller()
@@ -117,8 +146,21 @@ class MainWindowMcpRuntimeCoordinator:
             self._schedule("restart", controller.restart)
         return True
 
+    def _handle_remote_setting(
+        self, controller: LiveMcpRuntimeController, key: str, value: Any
+    ) -> None:
+        if key == MCP_REMOTE_ENABLED_KEY:
+            if bool(value):
+                self._schedule("start remote", controller.start_remote)
+            else:
+                self._schedule("stop remote", controller.stop_remote)
+        elif controller.remote.is_running:
+            self._schedule("restart remote", controller.restart_remote)
+
     def schedule_shutdown(self) -> None:
         controller = self._controller()
+        if controller.remote.is_running:
+            self._schedule("stop remote", controller.stop_remote)
         if controller.is_running:
             self._schedule("stop", controller.stop)
 
@@ -130,8 +172,12 @@ class MainWindowMcpRuntimeCoordinator:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
         controller = self._controller()
+        await controller.stop_remote()
         await controller.stop()
         self._on_status(controller.endpoint_info())
+
+    def remote_manager(self) -> Any:
+        return self._controller().remote
 
     def endpoint_info(self) -> LiveMcpEndpointInfo:
         return self._controller().endpoint_info()
@@ -183,6 +229,17 @@ class MainWindowMcpRuntimeCoordinator:
     def _on_status(self, info: LiveMcpEndpointInfo) -> None:
         self._window._mcp_runtime_endpoint_info = info
         logger.debug("LoomStroke MCP runtime status: %s", info.to_dict())
+
+    async def _confirm_remote_connection(self, request: Any) -> frozenset[str] | None:
+        callback = getattr(self._window, "_mcp_remote_consent_callback", None)
+        if callable(callback):
+            result = callback(request)
+            if inspect.isawaitable(result):
+                result = await result
+            return frozenset(result) if result else None
+        from .dialogs.mcp_remote_consent_dialog import ask_remote_consent  # noqa: PLC0415
+
+        return await ask_remote_consent(request, self._window)
 
     async def _confirm_operation(self, operation: str, details: Mapping[str, Any]) -> bool:
         callback = getattr(self._window, "_mcp_confirmation_callback", None)
@@ -300,4 +357,8 @@ class MainWindowMcpRuntimeCoordinator:
         return str(result) if result else None
 
 
-__all__ = ["MCP_RUNTIME_SETTING_KEYS", "MainWindowMcpRuntimeCoordinator"]
+__all__ = [
+    "MCP_REMOTE_SETTING_KEYS",
+    "MCP_RUNTIME_SETTING_KEYS",
+    "MainWindowMcpRuntimeCoordinator",
+]

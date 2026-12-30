@@ -23,6 +23,7 @@ class NewDocumentColorControls(QGroupBox):
         self.mode_combo = QComboBox(self)
         for label, mode in (
             ("RGB / 8 bit", "rgba8"),
+            ("RGB / 16 bit", "rgba16"),
             ("CMYK / 8 bit", "cmyk8"),
             ("CMYK / 16 bit", "cmyk16"),
         ):
@@ -43,17 +44,20 @@ class NewDocumentColorControls(QGroupBox):
         self._refresh()
 
     def is_valid(self) -> bool:
-        return self.mode_combo.currentData() == "rgba8" or self.picker.profile_id() is not None
+        return not self._is_cmyk() or self.picker.profile_id() is not None
+
+    def _is_cmyk(self) -> bool:
+        return self.mode_combo.currentData() in ("cmyk8", "cmyk16")
 
     def color_spec(self) -> NewDocumentColorSpec:
         mode = self.mode_combo.currentData()
-        if mode == "rgba8":
-            return NewDocumentColorSpec()
+        if not self._is_cmyk():
+            return NewDocumentColorSpec(mode)
         profile = self.registry.profile_bytes(self.picker.profile_id() or "")
         return NewDocumentColorSpec(mode, profile)
 
     def _refresh(self, *_args) -> None:
-        cmyk = self.mode_combo.currentData() != "rgba8"
+        cmyk = self._is_cmyk()
         self.picker.setVisible(cmyk)
         self._note.setVisible(cmyk)
         self.validity_changed.emit(self.is_valid())

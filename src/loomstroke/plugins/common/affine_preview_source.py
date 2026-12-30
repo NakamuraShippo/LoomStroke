@@ -22,22 +22,33 @@ class AffinePreviewSource:
         self._masked: QImage | None = None
         self.uniform_coverage: int | None = None
 
-    def get(self, payload: SelectionPayload) -> tuple[QImage, QImage]:
+    def coverage(self, payload: SelectionPayload) -> QImage:
+        """The selection coverage alone: placing the selection needs no masked pixels."""
         image, mask = payload.image, payload.mask
         key = (image.cacheKey(), mask.cacheKey())
-        if self._key == key and self._masked is not None and self._mask is not None:
-            return self._masked, self._mask
+        if self._key == key and self._mask is not None:
+            return self._mask
 
-        source = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         coverage = mask.convertToFormat(QImage.Format.Format_Alpha8)
-        mask_pixels = np.frombuffer(coverage.constBits(), np.uint8).reshape(
-            coverage.height(), coverage.bytesPerLine()
-        )[:, : coverage.width()]
         uniform = None
-        if source.size() == coverage.size():
-            minimum, maximum, _min_pos, _max_pos = cv2.minMaxLoc(mask_pixels)
+        if image.size() == coverage.size():
+            minimum, maximum, _min_pos, _max_pos = cv2.minMaxLoc(self._mask_pixels(coverage))
             if minimum == maximum:
                 uniform = int(minimum)
+        self._key = key
+        self._image = QImage(image)
+        self._mask = coverage
+        self._masked = None
+        self.uniform_coverage = uniform
+        return coverage
+
+    def get(self, payload: SelectionPayload) -> tuple[QImage, QImage]:
+        coverage = self.coverage(payload)
+        if self._masked is not None:
+            return self._masked, coverage
+
+        source = payload.image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+        uniform = self.uniform_coverage
         if uniform == 255:
             result = source
         else:
@@ -50,14 +61,15 @@ class AffinePreviewSource:
                 lookup = (np.arange(256, dtype=np.uint16) * uniform // 255).astype(np.uint8)
                 cv2.LUT(pixels, lookup, pixels)
             else:
-                self._apply_variable_coverage(pixels, mask_pixels)
-
-        self._key = key
-        self._image = QImage(image)
-        self._mask = coverage
+                self._apply_variable_coverage(pixels, self._mask_pixels(coverage))
         self._masked = result
-        self.uniform_coverage = uniform
         return result, coverage
+
+    @staticmethod
+    def _mask_pixels(coverage: QImage) -> np.ndarray:
+        return np.frombuffer(coverage.constBits(), np.uint8).reshape(
+            coverage.height(), coverage.bytesPerLine()
+        )[:, : coverage.width()]
 
     @staticmethod
     def _apply_variable_coverage(pixels: np.ndarray, mask_pixels: np.ndarray) -> None:

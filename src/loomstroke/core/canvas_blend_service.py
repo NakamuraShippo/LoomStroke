@@ -14,6 +14,30 @@ from loomstroke.core.commands import BlendMode
 logger = logging.getLogger("loomstroke.core.canvas_service_simple")
 
 
+def _mix32(value: NDArray[np.uint32]) -> NDArray[np.uint32]:
+    """lowbias32: an integer hash; the engine and the GPU compositor use the same steps."""
+    value = value ^ (value >> np.uint32(16))
+    value = value * np.uint32(0x7FEB352D)
+    value = value ^ (value >> np.uint32(15))
+    value = value * np.uint32(0x846CA68B)
+    return value ^ (value >> np.uint32(16))
+
+
+def dissolve_noise(width: int, height: int, origin: tuple[int, int] = (0, 0)) -> NDArray[Any]:
+    """The dissolve threshold of each canvas pixel, a float32 in [0, 1).
+
+    Photoshop's dissolve dots are a fixed pattern of canvas positions: the same every time,
+    still when the layer moves, and a higher opacity only adds dots. This pattern is
+    a hash of the canvas position, so it has the same properties. `origin` is the canvas
+    position of the first pixel.
+    """
+    xs = (np.arange(width, dtype=np.int64) + int(origin[0])) & 0xFFFFFFFF
+    ys = (np.arange(height, dtype=np.int64) + int(origin[1])) & 0xFFFFFFFF
+    rows = _mix32(ys.astype(np.uint32))[:, np.newaxis]
+    hashed = _mix32(xs.astype(np.uint32)[np.newaxis, :] ^ rows)
+    return (hashed >> np.uint32(8)).astype(np.float32) * np.float32(1.0 / 16777216.0)
+
+
 def _blend_lum(rgb: NDArray[Any]) -> NDArray[Any]:
     return 0.3 * rgb[..., 0:1] + 0.59 * rgb[..., 1:2] + 0.11 * rgb[..., 2:3]
 
@@ -154,8 +178,13 @@ class CanvasBlendService:
         src: QImage,
         blend_mode: BlendMode,
         opacity: float,
+        origin: tuple[int, int] = (0, 0),
     ) -> None:
-        """Composite *src* onto *dst* in-place using pixel math."""
+        """Composite *src* onto *dst* in-place using pixel math.
+
+        `origin` is the canvas position of the first pixel of *dst*: dissolve picks its
+        dots by canvas position.
+        """
         dw, dh = dst.width(), dst.height()
         sw, sh = src.width(), src.height()
         w = min(dw, sw)
@@ -177,7 +206,7 @@ class CanvasBlendService:
 
         if blend_mode == BlendMode.DISSOLVE:
             sa = src_arr[:, :, 3].astype(np.float32) * opacity / 255.0
-            rng = np.random.random((h, w)).astype(np.float32)
+            rng = dissolve_noise(w, h, origin)
             mask = rng < sa
             mask3 = mask[:, :, np.newaxis]
             src_a = src_arr[:, :, 3:4].astype(np.float32).clip(1, 255)
@@ -290,16 +319,17 @@ class CanvasBlendService:
             d_n = d_rgb / 255.0
             blended = (s_n + d_n - 2.0 * s_n * d_n) * 255.0
         elif blend_mode == BlendMode.HARD_MIX:
-            blended = np.where((s_rgb + d_rgb) >= 255.0, 255.0, 0.0)
+            # Photoshop: white only where the sum exceeds white (128 + 127 is black).
+            blended = np.where((s_rgb + d_rgb) > 255.0, 255.0, 0.0)
         elif blend_mode == BlendMode.LINEAR_BURN:
             blended = np.clip(s_rgb + d_rgb - 255.0, 0.0, 255.0)
         elif blend_mode == BlendMode.DARKER_COLOR:
-            ls = np.sum(s_rgb * [0.114, 0.587, 0.299], axis=-1, keepdims=True)
-            ld = np.sum(d_rgb * [0.114, 0.587, 0.299], axis=-1, keepdims=True)
+            ls = np.sum(s_rgb * [0.11, 0.59, 0.30], axis=-1, keepdims=True)
+            ld = np.sum(d_rgb * [0.11, 0.59, 0.30], axis=-1, keepdims=True)
             blended = np.where(ls < ld, s_rgb, d_rgb)
         elif blend_mode == BlendMode.LIGHTER_COLOR:
-            ls = np.sum(s_rgb * [0.114, 0.587, 0.299], axis=-1, keepdims=True)
-            ld = np.sum(d_rgb * [0.114, 0.587, 0.299], axis=-1, keepdims=True)
+            ls = np.sum(s_rgb * [0.11, 0.59, 0.30], axis=-1, keepdims=True)
+            ld = np.sum(d_rgb * [0.11, 0.59, 0.30], axis=-1, keepdims=True)
             blended = np.where(ls > ld, s_rgb, d_rgb)
         elif blend_mode == BlendMode.VIVID_LIGHT:
             s_n = s_rgb / 255.0

@@ -11,6 +11,7 @@ from typing import Any, cast
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
+from loomstroke.core import canvas_engine_blend
 from loomstroke.core.appearance.live_styles import style_signature
 from loomstroke.core.canvas_blend_service import CanvasBlendService
 from loomstroke.core.canvas_invalidation import RenderInvalidation
@@ -18,21 +19,33 @@ from loomstroke.core.command_layer_helpers import mask_size_matches_layer_image
 from loomstroke.core.commands import BlendMode
 from loomstroke.core.filters.levels import has_channel_levels
 from loomstroke.core.mask_coverage import mask_coverage_alpha8
+from loomstroke.core.selection_projective_gpu import materialize_projective_layers
+from loomstroke.ui.canvas.layer_mask_identity import layer_mask_identity
 from loomstroke.ui.canvas.render_scene import RenderSceneSnapshot
 
 from .bitmap_layer_placement import paint_bitmap_layer
+from .display_mip_chain import minify_chain_for_draw
 from .encoder_scratch import EncoderScratchTargets
 from .filter_prefix_renderer import WgpuFilterPrefixRenderer
 from .filter_processor import WgpuFilterProcessor, WgpuFilterResult
 from .filter_raster_context import DEFAULT_FILTER_RASTER_CONTEXT, FilterRasterContext
+from .float_composite import (
+    BYTE_TARGET_FORMAT,
+    FLOAT_TARGET_FORMAT,
+    float_composite_supported,
+)
 from .group_composite_cache import GroupCompositeCache, group_composite_key
 from .group_mask_upload import group_mask_upload_scope
 from .group_region import document_group_view, group_region_view, group_target_region
 from .layer_style_processor import WgpuLayerStyleProcessor, finish_render_caches
+from .mask_edit_upload import sync_edited_mask
 from .mask_texture_manager import WgpuMaskTextureManager
 from .mask_upload_region import nearest_mask_upload_region
 from .pass_through_group import initialize_group_target, uses_parent_backdrop
+from .reduced_preview import note_preview_draw, preview_display_level, preview_visible_rect
 from .shader_library import WgpuShaderLibrary
+from .sparse_layer_upload import reserve_first_uploads, sparse_draw_candidate
+from .sparse_tile_atlas import is_sparse
 from .style_backdrop import backdrop_keys, backdrop_region, clip_backdrop_scope, style_backdrop
 from .target_reuse import (
     allocate_render_target,
@@ -167,6 +180,8 @@ class WgpuCompositor:
         self._preview_vector_renderer: WgpuVectorRenderer | None = None
         self._retired_target_batches: list[list[WgpuRenderTargetHandle]] = []
         self._encoder_scratch: EncoderScratchTargets | None = None
+        # rgba16float only while a 16-bit document's display composite is drawn.
+        self._target_format = BYTE_TARGET_FORMAT
         self._alpha8_masks: dict[str, tuple[int, QImage]] = {}
         self.three_d_display_scale = 1.0
         self._screen_space_vector_layer_id: str | None = None
@@ -222,6 +237,44 @@ class WgpuCompositor:
         invalidation: RenderInvalidation | None = None,
         screen_space_vector_layer_id: str | None = None,
         view: WgpuViewParams | None = None,
+        float_intermediates: bool = False,
+    ) -> tuple[WgpuRenderTargetHandle, tuple[str, ...], WgpuRenderMetrics]:
+        """Composite ``scene``; ``float_intermediates`` asks for ``rgba16float`` targets.
+
+        Only the display of a 16-bit document asks for float targets (``float_composite``);
+        the returned target then is ``rgba16float`` too.
+        """
+        with self._composite_format(scene, float_intermediates):
+            return self._render(
+                scene,
+                invalidation=invalidation,
+                screen_space_vector_layer_id=screen_space_vector_layer_id,
+                view=view,
+            )
+
+    @contextmanager
+    def _composite_format(
+        self, scene: RenderSceneSnapshot, float_intermediates: bool
+    ) -> Iterator[None]:
+        if not (float_intermediates and float_composite_supported(scene)):
+            yield
+            return
+        library = self.shader_library
+        previous = library.target_format
+        self._target_format = library.target_format = FLOAT_TARGET_FORMAT
+        try:
+            yield
+        finally:
+            self._target_format = BYTE_TARGET_FORMAT
+            library.target_format = previous
+
+    def _render(
+        self,
+        scene: RenderSceneSnapshot,
+        *,
+        invalidation: RenderInvalidation | None,
+        screen_space_vector_layer_id: str | None,
+        view: WgpuViewParams | None,
     ) -> tuple[WgpuRenderTargetHandle, tuple[str, ...], WgpuRenderMetrics]:
         # A layer claimed by the presenter's display-resolution vector pass
         # is skipped here and drawn over the projected frame instead.
@@ -325,11 +378,13 @@ class WgpuCompositor:
             int(width),
             int(height),
             required_usage=int(self._wgpu.TextureUsage.RENDER_ATTACHMENT),
-            required_format="rgba8unorm",
+            required_format=self._target_format,
         )
         if reused is not None:
             return self._encoder_scratch.register(reused) if self._encoder_scratch else reused
-        target = allocate_render_target(self._bundle, width, height)
+        target = allocate_render_target(
+            self._bundle, width, height, texture_format=self._target_format
+        )
         return self._encoder_scratch.register(target) if self._encoder_scratch else target
 
     def _create_retained_target(self, width: int, height: int) -> WgpuRenderTargetHandle:
@@ -361,6 +416,9 @@ class WgpuCompositor:
         *,
         depth: int = 0,
     ) -> _LayerPassResult:
+        if depth == 0 and draw_layers is scene.layers:
+            # Before the first draw is recorded, so the sparse atlas grows at most once.
+            reserve_first_uploads(self, scene.flat_layers)
         current_target = initial_target
         spare_target: WgpuRenderTargetHandle | None = None
         owned_targets = [initial_target]
@@ -802,6 +860,9 @@ class WgpuCompositor:
             layer,
             invalidation=invalidation,
             active_layer_id=scene.active_layer_id,
+            allow_sparse=sparse_draw_candidate(self, layer),
+            display_level=preview_display_level(self, layer),
+            visible=preview_visible_rect(self, layer),
         )
         filter_result = self._apply_layer_filters(
             encoder,
@@ -859,6 +920,9 @@ class WgpuCompositor:
         )
         if backdrop is not None:
             region = backdrop_region(backdrop)
+        if source_texture is texture and is_sparse(texture) and texture.texture.resident == 0:
+            # No tile holds a pixel: like a layer outside the page, draw nothing.
+            region = None
         canvas_size = (scene.width, scene.height)
         source_mask = backdrop is None and _uses_source_mask(layer, canvas_size)
         if bool(getattr(layer, "mask_nearest", False)) and backdrop is None and not source_mask:
@@ -887,6 +951,12 @@ class WgpuCompositor:
         if spare_target is None:
             spare_target = self.create_target(composite_width, composite_height)
             owned_targets.append(spare_target)
+        src_mip = minify_chain_for_draw(
+            self, encoder, layer, texture, source_texture, prescale=prescale, backdrop=backdrop
+        )
+        note_preview_draw(self, layer, texture is source_texture, src_mip, region)
+        if is_sparse(source_texture):
+            pipeline = self.shader_library.sparse_layer_blend_pipeline(pipeline)
         bind_group = self.shader_library.create_blend_bind_group(
             current_target,
             source_texture,
@@ -906,6 +976,13 @@ class WgpuCompositor:
             # Raster textures stay canvas-resolution; placement math runs in
             # canvas space via the view inverse.
             src_prescaled=prescale > 1 and backdrop is None,
+            src_mip=src_mip,
+            # A processed source (a style, a filter) is no longer the texture.
+            linear_scale=(
+                2.0**scene.view_exposure
+                if texture.linear_light and source_texture is texture
+                else 0.0
+            ),
             **self._view_blend_kwargs(scene, src_in_target_space=backdrop is not None),
         )
         self._draw_blend_pass(encoder, pipeline, spare_target, bind_group)
@@ -1310,22 +1387,9 @@ class WgpuCompositor:
         mask = getattr(layer, "layer_mask", None)
         if mask is None or mask.isNull() or not bool(getattr(layer, "mask_enabled", True)):
             return None, None
-        mask_version = int(
-            getattr(
-                layer,
-                "filter_mask_texture_version",
-                getattr(
-                    layer,
-                    "effect_mask_texture_version",
-                    getattr(layer, "filter_mask_version", getattr(layer, "effect_mask_version", 0)),
-                ),
-            )
-        )
-        if mask_version <= 0:
-            # Keep the full cacheKey entropy: the high half is the image
-            # serial number, so masking to 31 bits collides for two freshly
-            # created images (both end up as 1).
-            mask_version = int(mask.cacheKey() & 0x7FFFFFFFFFFFFFFF)
+        # The counter of the layer and the cacheKey of the image: a mask stroke moves only
+        # the second until it is committed.
+        mask_version = layer_mask_identity(layer, mask)
         mask_id = f"__wgpu_mask__:{getattr(layer, 'id', '<unknown>')}"
         # Canonicalize the grayscale mask into Alpha8 coverage so the shader
         # can read one-byte coverage. Cache per mask version: the texture
@@ -1335,6 +1399,12 @@ class WgpuCompositor:
         if cached is not None and cached[0] == mask_version:
             alpha8_mask = cached[1]
         else:
+            if canvas_size is None or region is None:
+                edited = sync_edited_mask(
+                    self._alpha8_masks, self._mask_texture_manager, mask_id, mask, mask_version
+                )
+                if edited is not None:
+                    return edited
             if len(self._alpha8_masks) >= 256:
                 self._alpha8_masks.clear()
             alpha8_mask = mask_coverage_alpha8(mask)
@@ -1558,7 +1628,8 @@ class WgpuCompositor:
         try:
             self._compose_layer_sequence(
                 target,
-                list(scene.layers),
+                # GPU four-corner previews need their CPU-composed pixels here.
+                list(materialize_projective_layers(scene.layers)),
                 canvas_size=(scene.width, scene.height),
                 warnings=warnings,
             )
@@ -1635,11 +1706,12 @@ class WgpuCompositor:
         )
         if base_image is None:
             return
-        painter = QPainter(temp)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-        painter.setOpacity(self._clamped_opacity(getattr(base, "opacity", 1.0)))
-        painter.drawImage(0, 0, base_image)
-        painter.end()
+        # The order of the merge plan (`canvas_merge_plan.ClippingRun`): the base with its
+        # mode and opacity onto clear pixels, the members atop it, then the run as one.
+        base_mode = CanvasBlendService.normalize_blend_mode(getattr(base, "blend_mode", "normal"))
+        canvas_engine_blend.blend(
+            temp, base_image, base_mode, self._clamped_opacity(getattr(base, "opacity", 1.0))
+        )
         for clipped in layers[1:]:
             clipped_image = self._layer_canvas_image(
                 clipped,
@@ -1660,13 +1732,8 @@ class WgpuCompositor:
                 painter.end()
             else:
                 # Same math as the flatten path and the wgpu atop composite.
-                CanvasBlendService.custom_blend_atop(temp, clipped_image, clip_mode, clip_opacity)
-        self._paint_image(
-            target,
-            temp,
-            blend_mode=getattr(base, "blend_mode", "normal"),
-            opacity=1.0,
-        )
+                canvas_engine_blend.blend_atop(temp, clipped_image, clip_mode, clip_opacity)
+        self._paint_image(target, temp, blend_mode=base_mode, opacity=1.0)
 
     def _paint_layer(
         self,
@@ -1814,11 +1881,14 @@ class WgpuCompositor:
         blend_mode: Any,
         opacity: float,
     ) -> None:
-        painter = QPainter(target)
-        painter.setCompositionMode(self._composition_mode(blend_mode))
-        painter.setOpacity(self._clamped_opacity(opacity))
-        painter.drawImage(0, 0, image)
-        painter.end()
+        # The engine computes all 28 modes as the merge paths do, so the screen in this
+        # fallback shows what Flatten All gives.
+        canvas_engine_blend.blend(
+            target,
+            image,
+            CanvasBlendService.normalize_blend_mode(blend_mode),
+            self._clamped_opacity(opacity),
+        )
 
     @staticmethod
     def _transparent_canvas(canvas_size: tuple[int, int]) -> QImage:
@@ -1829,29 +1899,6 @@ class WgpuCompositor:
         )
         image.fill(Qt.GlobalColor.transparent)
         return image
-
-    @staticmethod
-    def _composition_mode(blend_mode: Any) -> QPainter.CompositionMode:
-        mapping = {
-            "normal": QPainter.CompositionMode.CompositionMode_SourceOver,
-            "pass_through": QPainter.CompositionMode.CompositionMode_SourceOver,
-            "multiply": QPainter.CompositionMode.CompositionMode_Multiply,
-            "screen": QPainter.CompositionMode.CompositionMode_Screen,
-            "overlay": QPainter.CompositionMode.CompositionMode_Overlay,
-            "darken": QPainter.CompositionMode.CompositionMode_Darken,
-            "lighten": QPainter.CompositionMode.CompositionMode_Lighten,
-            "color_burn": QPainter.CompositionMode.CompositionMode_ColorBurn,
-            "color_dodge": QPainter.CompositionMode.CompositionMode_ColorDodge,
-            "linear_dodge": QPainter.CompositionMode.CompositionMode_Plus,
-            "soft_light": QPainter.CompositionMode.CompositionMode_SoftLight,
-            "hard_light": QPainter.CompositionMode.CompositionMode_HardLight,
-            "difference": QPainter.CompositionMode.CompositionMode_Difference,
-            "exclusion": QPainter.CompositionMode.CompositionMode_Exclusion,
-        }
-        return mapping.get(
-            WgpuCompositor._blend_mode_name(blend_mode),
-            QPainter.CompositionMode.CompositionMode_SourceOver,
-        )
 
     @staticmethod
     def _blend_mode_name(blend_mode: Any) -> str:

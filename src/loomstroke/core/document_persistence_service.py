@@ -13,6 +13,7 @@ from ..io.file_io import FileIO
 from ..io.layer_io import DocumentMetadata, DocumentSnapshot, LayerIO, PageSnapshot
 from ..io.lstroke_paths import document_save_path
 from ..io.recovery_archive_validation import check_verified_recovery_source
+from .deep_color.edit_guard import is_view_only_document
 from .document_capture_guard import DocumentCaptureDeferred
 from .document_revision_tracker import DocumentRevisionOutcome, DocumentRevisionToken
 from .document_snapshot_builder import DocumentSnapshotBuilder, DocumentSnapshotBuildResult
@@ -32,6 +33,10 @@ if TYPE_CHECKING:
     from .document_service import DocumentServiceImpl
 
 
+class DocumentSaveUnsupported(ValueError):
+    """The document only comes from an image file; the project format cannot hold it."""
+
+
 class DocumentPersistenceService:
     """Owns document save/load I/O, persistence dependencies, and save guard."""
 
@@ -39,11 +44,11 @@ class DocumentPersistenceService:
         self,
         owner: DocumentServiceImpl,
         layer_io: LayerIO,
-        file_io: FileIO,
+        file_io: FileIO | None = None,
     ) -> None:
         self._owner = owner
         self._layer_io = layer_io
-        self._file_io = file_io
+        self._file_io = file_io if file_io is not None else FileIO()
         self._save_in_progress = False
         self._save_attempt: object | None = None
         self._deferred_autosave: tuple[object, Path, int] | None = None
@@ -85,6 +90,15 @@ class DocumentPersistenceService:
         else:
             self.emit_save_failure(target, options, metadata, error)
         return False
+
+    def save_unsupported(self) -> bool:
+        """A 32-bit document has no place in the project format (Step 5-9)."""
+        return is_view_only_document(self._owner._canvas)  # noqa: SLF001
+
+    def _savable_paths(self, path: str | Path) -> tuple[Path, Path]:
+        if self.save_unsupported():
+            raise DocumentSaveUnsupported("A 32-bit document cannot be saved as a project")
+        return self.compute_save_paths(path)
 
     @property
     def layer_io(self) -> LayerIO:
@@ -137,7 +151,7 @@ class DocumentPersistenceService:
         self._deferred_autosave = None
         try:
             opts = opts or SaveOptions()
-            target, temp_path = self.compute_save_paths(path)
+            target, temp_path = self._savable_paths(path)
             existing_temporary = {
                 candidate
                 for candidate in self._save_temporary_cleanup_candidates(temp_path)
@@ -208,7 +222,7 @@ class DocumentPersistenceService:
         self._deferred_autosave = None
         try:
             opts = opts or SaveOptions()
-            target, temp_path = self.compute_save_paths(path)
+            target, temp_path = self._savable_paths(path)
             existing_temporary = {
                 candidate
                 for candidate in self._save_temporary_cleanup_candidates(temp_path)

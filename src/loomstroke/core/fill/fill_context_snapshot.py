@@ -24,6 +24,8 @@ class FillContextSnapshot:
     canvas_identity: int
     allowed: np.ndarray | None = None
     require_editable: bool = True
+    # A CMYK layer keeps the hard edge: Photoshop's soft edge was measured in RGB.
+    native_cmyk: bool = False
 
     @classmethod
     def capture(
@@ -37,6 +39,10 @@ class FillContextSnapshot:
             or target.layer_type != "raster"
         ):
             raise ValueError("Fill requires an unlocked raster layer.")
+        from loomstroke.core.native_cmyk.fill_spans import (  # noqa: PLC0415
+            fill_reference as cmyk_fill_reference,
+        )
+
         width, height = canvas.get_canvas_size()
         projected = None
         native = getattr(target, "native_cmyk", None)
@@ -45,7 +51,7 @@ class FillContextSnapshot:
                 canvas,
                 target,
                 (
-                    native.snapshot().preview()
+                    cmyk_fill_reference(native.snapshot())
                     if native is not None
                     else image_rgba_copy(target.image)
                 ),
@@ -69,6 +75,8 @@ class FillContextSnapshot:
             painter.end()
         if projected is not None and reference_mode != "Visible Layers":
             reference = projected[0]
+        elif reference_mode != "Visible Layers" and getattr(target, "deep_color", None):
+            reference = _deep_reference(target, width, height)
         else:
             reference = image_rgba_copy(image)
         allowed = projected[1] if projected is not None else None
@@ -94,6 +102,7 @@ class FillContextSnapshot:
             id(canvas),
             allowed,
             require_editable=require_editable,
+            native_cmyk=native is not None,
         )
 
     def matches(self, canvas: Any) -> bool:
@@ -144,3 +153,17 @@ class FillContextSnapshot:
             )
             for layer in LayerTreeQueryService(canvas).flatten_layers()
         )
+
+
+def _deep_reference(target: Any, width: int, height: int) -> np.ndarray:
+    """A 16-bit layer as Photoshop compares it (`deep_color.fill.fill_reference`), in place."""
+    from loomstroke.core.deep_color.fill import fill_reference  # noqa: PLC0415
+
+    reference = np.zeros((height, width, 4), np.uint8)
+    deep = fill_reference(target.deep_color)
+    x, y = target.offset_x, target.offset_y
+    left, top = max(0, x), max(0, y)
+    right, bottom = min(width, x + deep.shape[1]), min(height, y + deep.shape[0])
+    if right > left and bottom > top:
+        reference[top:bottom, left:right] = deep[top - y : bottom - y, left - x : right - x]
+    return reference

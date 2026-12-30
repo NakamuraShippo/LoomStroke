@@ -49,6 +49,7 @@ MAX_MANIFEST_SIZE = 5 * 1024 * 1024  # 5 MiB — manifest.json is tiny JSON
 MAX_GATEWAY_FILE_SIZE = 10 * 1024 * 1024  # 10 MiB — Gateway workflows
 MAX_ASSET_SIZE = 20 * 1024 * 1024  # 20 MiB — icon.png / preview.png
 MAX_ARCHIVE_MEMBERS = 256
+MAX_ARCHIVE_ENTRIES = MAX_ARCHIVE_MEMBERS  # Alias; the stricter of the two applies.
 MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 
 
@@ -59,8 +60,9 @@ class LsfxReadError(ValueError):
 
 def _validate_entries(archive: zipfile.ZipFile) -> set[str]:
     entries = archive.infolist()
-    if len(entries) > MAX_ARCHIVE_MEMBERS:
-        raise ValueError(f"archive member count exceeds {MAX_ARCHIVE_MEMBERS}")
+    limit = min(MAX_ARCHIVE_MEMBERS, MAX_ARCHIVE_ENTRIES)
+    if len(entries) > limit:
+        raise ValueError(f"archive member count exceeds {limit}")
     names = set()
     total = 0
     for info in entries:

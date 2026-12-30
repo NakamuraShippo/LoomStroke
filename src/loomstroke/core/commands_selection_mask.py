@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from . import selection_modify
 from .command_types import (
     SELECTION_MASK_LAYER_ID,
     Command,
@@ -16,6 +17,8 @@ from .command_types import (
     SelectionRect,
     SelectionSnapshot,
 )
+from .nonzero_checks import any_nonzero, nonzero_lines
+from .selection_mask_sharing import hand_over_selection, shared_mask
 
 logger = logging.getLogger("loomstroke.core.commands")
 
@@ -102,8 +105,8 @@ def _compose_mask(  # noqa: PLR0911
 def _mask_bounds(mask: NDArray[Any] | None) -> SelectionRect | None:
     if mask is None:
         return None
-    ys = np.flatnonzero(np.any(mask, axis=1))
-    xs = np.flatnonzero(np.any(mask, axis=0))
+    ys = np.flatnonzero(nonzero_lines(mask, 1))
+    xs = np.flatnonzero(nonzero_lines(mask, 0))
     if xs.size == 0 or ys.size == 0:
         return None
     min_x = int(xs.min())
@@ -234,8 +237,8 @@ def _canvas_uses_qimage(canvas: Canvas) -> bool:
 
 
 def _is_noop(old_np: NDArray[Any], old_mask: Any | None, new_np: NDArray[Any] | None) -> bool:
-    old_has = old_mask is not None and np.any(old_np)
-    new_has = new_np is not None and np.any(new_np)
+    old_has = old_mask is not None and any_nonzero(old_np)
+    new_has = new_np is not None and any_nonzero(new_np)
     if not old_has and not new_has:
         return True
     if old_has != new_has:
@@ -359,7 +362,7 @@ class UpdateSelectionMaskCommand(Command):
 
         if self.rect is None and self.operation == SelectionOp.REPLACE:
             old_mask, old_bounds = self._read_selection(canvas)
-            self._before = SelectionSnapshot(mask=self._clone_mask(old_mask), bounds=old_bounds)
+            self._before = SelectionSnapshot(mask=shared_mask(old_mask), bounds=old_bounds)
             self._before_full_bounds = _get_selection_full_bounds(canvas)
             self._before_full_mask = _get_selection_full_mask(canvas)
             if old_bounds is None and old_mask is None:
@@ -382,7 +385,7 @@ class UpdateSelectionMaskCommand(Command):
             from .selection_rect_preview import apply_rect_preview  # noqa: PLC0415
 
             return apply_rect_preview(self, canvas, width, height, old_mask, old_bounds)
-        self._before = SelectionSnapshot(mask=self._clone_mask(old_mask), bounds=old_bounds)
+        self._before = SelectionSnapshot(mask=shared_mask(old_mask), bounds=old_bounds)
         self._before_full_bounds = _get_selection_full_bounds(canvas)
         self._before_full_mask = _get_selection_full_mask(canvas)
 
@@ -399,7 +402,7 @@ class UpdateSelectionMaskCommand(Command):
             if not np.array_equal(feathered, new_np):
                 new_np = feathered
                 full_bounds = None
-        if new_np is not None and not np.any(new_np):
+        if new_np is not None and not any_nonzero(new_np):
             new_np = None
         new_bounds = self._mask_bounds(new_np)
 
@@ -407,11 +410,11 @@ class UpdateSelectionMaskCommand(Command):
             return False
 
         new_mask = self._convert_mask_for_canvas(canvas, new_np, width, height)
-        self._set_selection(canvas, new_mask, new_bounds)
+        hand_over_selection(canvas, new_mask, new_bounds)
         _set_selection_full_bounds(canvas, full_bounds if full_bounds is not None else new_bounds)
         if self.source != "preview":
             _set_selection_full_mask(canvas, None)
-        self._after = SelectionSnapshot(mask=self._clone_mask(new_mask), bounds=new_bounds)
+        self._after = SelectionSnapshot(mask=shared_mask(new_mask), bounds=new_bounds)
 
         if new_bounds is None:
             self._dirty_region = DirtyRegion(0, 0, width, height)
@@ -428,7 +431,7 @@ class UpdateSelectionMaskCommand(Command):
         if not self._before:
             return False
         width, height = self._canvas_size(canvas)
-        self._set_selection(canvas, self._clone_mask(self._before.mask), self._before.bounds)
+        hand_over_selection(canvas, shared_mask(self._before.mask), self._before.bounds)
         _set_selection_full_bounds(canvas, self._before_full_bounds)
         _set_selection_full_mask(canvas, self._before_full_mask)
         if self._before.bounds is None:
@@ -547,7 +550,7 @@ class ApplySelectionMaskCommand(Command):
             return False
 
         old_mask, old_bounds = self._read_selection(canvas)
-        self._before = SelectionSnapshot(mask=self._clone_mask(old_mask), bounds=old_bounds)
+        self._before = SelectionSnapshot(mask=shared_mask(old_mask), bounds=old_bounds)
         self._before_full_bounds = _get_selection_full_bounds(canvas)
         self._before_full_mask = _get_selection_full_mask(canvas)
 
@@ -555,7 +558,7 @@ class ApplySelectionMaskCommand(Command):
         incoming_np: NDArray[Any] | None = None
         if self.mask is not None:
             incoming_np = _mask_input_to_canvas_mask(self.mask, self.bounds, width, height)
-            if incoming_np is None or not np.any(incoming_np):
+            if incoming_np is None or not any_nonzero(incoming_np):
                 return False
 
         new_np = self._compose_mask(
@@ -564,7 +567,7 @@ class ApplySelectionMaskCommand(Command):
             self.operation,
             old_mask is not None,
         )
-        if new_np is not None and not np.any(new_np):
+        if new_np is not None and not any_nonzero(new_np):
             new_np = None
         new_bounds = self._mask_bounds(new_np)
 
@@ -572,11 +575,11 @@ class ApplySelectionMaskCommand(Command):
             return False
 
         new_mask = self._convert_mask_for_canvas(canvas, new_np, width, height)
-        self._set_selection(canvas, new_mask, new_bounds)
+        hand_over_selection(canvas, new_mask, new_bounds)
         _set_selection_full_bounds(canvas, self._full_bounds_for(new_bounds))
         if self.source != "preview":
             _set_selection_full_mask(canvas, None)
-        self._after = SelectionSnapshot(mask=self._clone_mask(new_mask), bounds=new_bounds)
+        self._after = SelectionSnapshot(mask=shared_mask(new_mask), bounds=new_bounds)
         self._dirty_region = _selection_dirty_region(old_bounds, new_bounds, width, height)
 
         if self.source != "preview":
@@ -589,7 +592,7 @@ class ApplySelectionMaskCommand(Command):
         if not self._before:
             return False
         width, height = self._canvas_size(canvas)
-        self._set_selection(canvas, self._clone_mask(self._before.mask), self._before.bounds)
+        hand_over_selection(canvas, shared_mask(self._before.mask), self._before.bounds)
         _set_selection_full_bounds(canvas, self._before_full_bounds)
         _set_selection_full_mask(canvas, self._before_full_mask)
         self._dirty_region = _selection_dirty_region(
@@ -755,7 +758,7 @@ class ModifySelectionMaskCommand(Command):
 
         old_mask, old_bounds = UpdateSelectionMaskCommand._read_selection(canvas)
         self._before = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(old_mask),
+            mask=shared_mask(old_mask),
             bounds=old_bounds,
         )
         self._before_full_bounds = _get_selection_full_bounds(canvas)
@@ -766,7 +769,7 @@ class ModifySelectionMaskCommand(Command):
 
         if self.op != "invert" and radius <= 0:
             return False
-        if self.op != "invert" and not np.any(old_np):
+        if self.op != "invert" and not any_nonzero(old_np):
             return False
 
         new_np: NDArray[Any] | None
@@ -779,7 +782,7 @@ class ModifySelectionMaskCommand(Command):
         else:
             new_np = self._feather(old_np, radius)
 
-        if new_np is not None and not np.any(new_np):
+        if new_np is not None and not any_nonzero(new_np):
             new_np = None
 
         new_bounds = UpdateSelectionMaskCommand._mask_bounds(new_np)
@@ -789,11 +792,11 @@ class ModifySelectionMaskCommand(Command):
         new_mask = UpdateSelectionMaskCommand._convert_mask_for_canvas(
             canvas, new_np, width, height
         )
-        UpdateSelectionMaskCommand._set_selection(canvas, new_mask, new_bounds)
+        hand_over_selection(canvas, new_mask, new_bounds)
         _set_selection_full_bounds(canvas, new_bounds)
         _set_selection_full_mask(canvas, None)
         self._after = SelectionSnapshot(
-            mask=UpdateSelectionMaskCommand._clone_mask(new_mask),
+            mask=shared_mask(new_mask),
             bounds=new_bounds,
         )
 
@@ -811,11 +814,7 @@ class ModifySelectionMaskCommand(Command):
         if not self._before:
             return False
         width, height = UpdateSelectionMaskCommand._canvas_size(canvas)
-        UpdateSelectionMaskCommand._set_selection(
-            canvas,
-            UpdateSelectionMaskCommand._clone_mask(self._before.mask),
-            self._before.bounds,
-        )
+        hand_over_selection(canvas, shared_mask(self._before.mask), self._before.bounds)
         _set_selection_full_bounds(canvas, self._before_full_bounds)
         _set_selection_full_mask(canvas, self._before_full_mask)
         if self._before.bounds is None:
@@ -834,49 +833,12 @@ class ModifySelectionMaskCommand(Command):
 
     @staticmethod
     def _dilate(mask: NDArray[Any], radius: int) -> NDArray[Any]:
-        if radius <= 0:
-            return mask.copy()
-        height, width = mask.shape
-        padded = np.pad(mask, radius, mode="constant", constant_values=0)
-        windows: list[NDArray[Any]] = []
-        for dy in range(2 * radius + 1):
-            for dx in range(2 * radius + 1):
-                windows.append(padded[dy : dy + height, dx : dx + width])
-        return cast("NDArray[Any]", np.maximum.reduce(windows).astype(np.uint8, copy=False))
+        return selection_modify.dilate(mask, radius)
 
     @staticmethod
     def _erode(mask: NDArray[Any], radius: int) -> NDArray[Any]:
-        if radius <= 0:
-            return mask.copy()
-        height, width = mask.shape
-        padded = np.pad(mask, radius, mode="constant", constant_values=0)
-        windows: list[NDArray[Any]] = []
-        for dy in range(2 * radius + 1):
-            for dx in range(2 * radius + 1):
-                windows.append(padded[dy : dy + height, dx : dx + width])
-        return cast("NDArray[Any]", np.minimum.reduce(windows).astype(np.uint8, copy=False))
+        return selection_modify.erode(mask, radius)
 
     @staticmethod
     def _feather(mask: NDArray[Any], radius: int) -> NDArray[Any]:
-        if radius <= 0:
-            return mask.copy()
-        radius = _clamp_radius(radius)
-        sigma = max(radius / 3.0, 0.1)
-        axis = np.arange(-radius, radius + 1, dtype=np.float32)
-        kernel = np.exp(-(axis**2) / (2.0 * sigma**2))
-        kernel = kernel / np.sum(kernel)
-
-        def _convolve_axis(values: NDArray[Any], axis_index: int) -> NDArray[Any]:
-            pad = radius
-            pad_width = [(0, 0)] * values.ndim
-            pad_width[axis_index] = (pad, pad)
-            padded = np.pad(values, pad_width, mode="edge")
-            return np.apply_along_axis(
-                lambda v: np.convolve(v, kernel, mode="valid"),
-                axis_index,
-                padded,
-            )
-
-        data = mask.astype(np.float32, copy=False)
-        blurred = _convolve_axis(_convolve_axis(data, 0), 1)
-        return np.clip(blurred, 0.0, 255.0).astype(np.uint8)
+        return selection_modify.feather(mask, _clamp_radius(radius))

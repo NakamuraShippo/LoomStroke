@@ -61,6 +61,16 @@ MCP_CONFIRMATION_POLICY_VALUES = (
 MCP_SKIP_HARD_CONFIRMATIONS_KEY = "mcp/skip_hard_confirmations"
 DEFAULT_MCP_LIVE_HTTP_PORT = 37645
 
+# LoomStroke MCP remote access over OAuth 2.1 (opt-in; reached through a tunnel
+# the user runs). Excluded from settings export and import.
+MCP_REMOTE_SETTINGS_PREFIX = "mcp/remote/"
+MCP_REMOTE_ENABLED_KEY = "mcp/remote/enabled"
+MCP_REMOTE_PORT_KEY = "mcp/remote/port"
+MCP_REMOTE_PUBLIC_BASE_URL_KEY = "mcp/remote/public_base_url"
+MCP_REMOTE_ALLOW_DYNAMIC_REGISTRATION_KEY = "mcp/remote/allow_dynamic_registration"
+MCP_REMOTE_ROOTS_KEY = "mcp/remote/roots"
+DEFAULT_MCP_REMOTE_PORT = 37646
+
 # AI Select runtime (SAM 3.1 backend; "fake" is a developer/testing flag)
 AI_SELECT_RUNTIME_MODE_KEY = "ai_select/runtime/mode"
 AI_SELECT_FAKE_CANDIDATE_COUNT_KEY = "ai_select/runtime/fake_candidate_count"
@@ -134,6 +144,12 @@ DEFAULT_SETTINGS: dict[str, SettingsValue] = {
     MCP_LIVE_HTTP_SESSION_TOKEN_KEY: "",
     MCP_CONFIRMATION_POLICY_KEY: MCP_CONFIRMATION_POLICY_ALWAYS_ASK,
     MCP_SKIP_HARD_CONFIRMATIONS_KEY: False,
+    # LoomStroke MCP remote access (off; no file roots until the user adds one)
+    MCP_REMOTE_ENABLED_KEY: False,
+    MCP_REMOTE_PORT_KEY: DEFAULT_MCP_REMOTE_PORT,
+    MCP_REMOTE_PUBLIC_BASE_URL_KEY: "",
+    MCP_REMOTE_ALLOW_DYNAMIC_REGISTRATION_KEY: False,
+    MCP_REMOTE_ROOTS_KEY: [],
     # AI Select runtime (SAM 3.1 is the only production backend; fail-closed
     # until the one-click Setup produced a ready sam31 root)
     AI_SELECT_RUNTIME_MODE_KEY: DEFAULT_AI_SELECT_RUNTIME_MODE,
@@ -270,6 +286,7 @@ __all__ = [
     "DEFAULT_COMFYUI_URL",
     "DEFAULT_COMFYUI_WS",
     "DEFAULT_MCP_LIVE_HTTP_PORT",
+    "DEFAULT_MCP_REMOTE_PORT",
     "DEFAULT_SETTINGS",
     "MCP_CONFIRMATION_POLICY_ALWAYS_ALLOW",
     "MCP_CONFIRMATION_POLICY_ALWAYS_ASK",
@@ -282,6 +299,12 @@ __all__ = [
     "MCP_LIVE_HTTP_ROOTS_KEY",
     "MCP_LIVE_HTTP_SESSION_TOKEN_KEY",
     "MCP_LIVE_HTTP_START_ON_LAUNCH_KEY",
+    "MCP_REMOTE_ALLOW_DYNAMIC_REGISTRATION_KEY",
+    "MCP_REMOTE_ENABLED_KEY",
+    "MCP_REMOTE_PORT_KEY",
+    "MCP_REMOTE_PUBLIC_BASE_URL_KEY",
+    "MCP_REMOTE_ROOTS_KEY",
+    "MCP_REMOTE_SETTINGS_PREFIX",
     "MCP_SKIP_HARD_CONFIRMATIONS_KEY",
     "SAM31_ROOT_DIR_KEY",
     "SAM31_RUNTIME_DEVICE_KEY",

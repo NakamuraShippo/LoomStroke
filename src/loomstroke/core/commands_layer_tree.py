@@ -16,7 +16,7 @@ from .commands_filter import (
 )
 from .group_layer_history import GroupLayerHistory
 from .layer_creation_history import CreatedLayerHistory
-from .layer_creation_preparation import duplicate_payload
+from .layer_creation_preparation import duplicate_children, duplicate_payload
 from .layer_mask_command_state import _retained_mask_bytes
 
 AddEffectCommand = AddFilterLayerCommand
@@ -631,7 +631,15 @@ class DuplicateLayerCommand(Command):
 
         values = duplicate_payload(source, BlendMode.NORMAL, canvas)
         if self._created.supports(canvas):
-            succeeded = self._created.create(canvas, f"{source_name} Copy", layer_type, values)
+            # A group is copied with its children, as Photoshop and CLIP STUDIO PAINT do.
+            children = (
+                duplicate_children(canvas, source, BlendMode.NORMAL)
+                if layer_type == "group"
+                else None
+            )
+            succeeded = self._created.create(
+                canvas, f"{source_name} Copy", layer_type, values, children
+            )
             if succeeded:
                 self._new_layer_id = self._created.layer.id
                 self._executed = True

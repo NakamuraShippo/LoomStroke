@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, NamedTuple, cast
 
-import numpy as np
 from numpy.typing import NDArray
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
 
 from .command_types import SelectionRect
+from .selection_mask_sharing import page_mask_holds, page_snapshot_image
 
 HistoryPatchFactory = Callable[
     [str, QRect, QImage, QImage, dict[str, Any] | None],
@@ -38,10 +38,12 @@ class _SelectionExtent(NamedTuple):
     ) -> _SelectionExtent:
         if full_mask is None:
             return cls(bounds, full_bounds, False, None)
-        if full_bounds and page_mask.rect().contains(QRect(*full_bounds)):
-            visible = canvas._selection_mask_to_numpy(page_mask.copy(*full_bounds))
-            if np.array_equal(visible, full_mask):
-                return cls(bounds, full_bounds, True, None)
+        if (
+            full_bounds
+            and page_mask.rect().contains(QRect(*full_bounds))
+            and page_mask_holds(page_mask, full_bounds, full_mask)
+        ):
+            return cls(bounds, full_bounds, True, None)
         return cls(bounds, full_bounds, False, full_mask.copy())
 
     def restore(self, canvas: Any, page_mask: QImage) -> None:
@@ -50,7 +52,11 @@ class _SelectionExtent(NamedTuple):
             mask = canvas._selection_mask_to_numpy(page_mask.copy(*self.full_bounds))
         elif mask is not None:
             mask = mask.copy()
-        canvas.set_selection_mask(page_mask if self.bounds is not None else None, self.bounds)
+        if self.bounds is not None:
+            # Rebuilt from the history for this call, so the canvas can keep it as it is.
+            canvas._adopt_selection_mask(page_mask, self.bounds)
+        else:
+            canvas.set_selection_mask(None, None)
         canvas._selection_bounds_full = self.full_bounds
         canvas._selection_mask_full = mask
 
@@ -84,8 +90,14 @@ class CanvasSelectionHistoryService:
         if before is None or after is None:
             return
 
-        before_img = self.selection_snapshot_image(getattr(before, "mask", None))
-        after_img = self.selection_snapshot_image(getattr(after, "mask", None))
+        size = (self._owner._width, self._owner._height)
+        # Read by the patch below and then dropped, so a page-sized mask is not copied.
+        before_img = page_snapshot_image(
+            getattr(before, "mask", None), *size, self.selection_snapshot_image
+        )
+        after_img = page_snapshot_image(
+            getattr(after, "mask", None), *size, self.selection_snapshot_image
+        )
         rect = QRect(0, 0, self._owner._width, self._owner._height)
         metadata: dict[str, Any] = {"command": "selection"}
         if command is not None:

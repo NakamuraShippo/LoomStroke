@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import cached_property
 
 import numpy as np
@@ -14,6 +15,30 @@ from .selection_cage_numpy import cage_maps_numpy
 
 Point = tuple[float, float]
 Bounds = tuple[int, int, int, int]
+
+
+class CageMapping(StrEnum):
+    """How the inside of a cage follows its edges. Values are stored in tool settings.
+
+    Mean value coordinates are smooth but can fold a concave cage over itself; the fold-free
+    map places a mesh of the selection without folds (selection_cage_injective).
+    """
+
+    FOLD_FREE = "Fold-Free"
+    MEAN_VALUE = "Mean Value"
+
+
+DEFAULT_CAGE_MAPPING = CageMapping.FOLD_FREE
+# Listed in the tool options in this order.
+CAGE_MAPPINGS = (CageMapping.FOLD_FREE, CageMapping.MEAN_VALUE)
+
+
+def parse_cage_mapping(value: object) -> CageMapping:
+    """A stored or typed mapping; anything unknown means the default."""
+    for mapping in CAGE_MAPPINGS:
+        if value == mapping.value:
+            return mapping
+    return DEFAULT_CAGE_MAPPING
 
 
 def _cross(a: Point, b: Point, c: Point) -> float:
@@ -39,6 +64,8 @@ class Cage:
     source: tuple[Point, ...]
     destination: tuple[Point, ...]
     source_bounds: Bounds
+    # Cages built in code keep the mean value map; the tool passes its setting.
+    mapping: CageMapping = CageMapping.MEAN_VALUE
 
     @property
     def identity(self) -> bool:
@@ -110,6 +137,19 @@ class PreparedCage:
     def warning(self) -> bool:
         return self._marked_edges != 0
 
+    def gpu_parameters(
+        self,
+    ) -> tuple[
+        NDArray[np.float64],
+        NDArray[np.float64],
+        tuple[float, float],
+        float,
+        NDArray[np.float64] | None,
+    ]:
+        """Source and destination vertices, origin, orientation, and the affine map, if any."""
+        affine = self._affine if self._affine.size != 0 else None
+        return self._source, self._dest, self._origin, self._orientation, affine
+
     @property
     def invalid_segments(self) -> tuple[int, ...]:
         return tuple(i for i in range(32) if self._marked_edges & (1 << i))
@@ -166,4 +206,9 @@ def _affine_and_padding(
 
 
 def prepare_cage(shape: Cage) -> PreparedCage:
+    if shape.mapping == CageMapping.FOLD_FREE:
+        # The injective cage extends PreparedCage, so it imports this module.
+        from .selection_cage_injective import PreparedInjectiveCage  # noqa: PLC0415
+
+        return PreparedInjectiveCage(shape)
     return PreparedCage(shape)

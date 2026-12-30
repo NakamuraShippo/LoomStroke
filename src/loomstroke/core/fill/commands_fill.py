@@ -8,6 +8,7 @@ pipeline, preserving undo/redo semantics.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -60,8 +61,9 @@ class _FloodFillBase(Command):
         color_tolerance: int,
         gap_close_px: int,
         *,
-        connectivity: int = 8,
+        connectivity: int = 4,
         merge_key: str | None = None,
+        anti_alias: bool = False,
     ) -> None:
         super().__init__(merge_key=merge_key)
         self.reference_layer_id = reference_layer_id
@@ -70,7 +72,12 @@ class _FloodFillBase(Command):
         self.fill_rgba = _normalize_rgba(fill_rgba)
         self.color_tolerance = max(0, min(int(color_tolerance), 255))
         self.gap_close_px = max(0, int(gap_close_px))
+        # 4 as Photoshop's paint bucket; the MCP fills pass 8.
         self.connectivity = int(connectivity)
+        # Photoshop's soft edge (`photoshop_edge_coverage`); a CMYK layer keeps the hard one.
+        self.anti_alias = bool(anti_alias)
+        # With anti-aliasing: the coverage 0..255 and the document position of its first pixel.
+        self._coverage: tuple[NDArray[Any], int, int] | None = None
         self._spans: list[tuple[int, int, int]] | None = None
         self._bounds: tuple[int, int, int, int] | None = None
         self._backup_spans: list[_SpanBackup] = []
@@ -94,7 +101,7 @@ class _FloodFillBase(Command):
         )
         return placed.retained_bytes + selection_bytes
 
-    def _ensure_spans(self, canvas: Any) -> bool:  # noqa: PLR0911
+    def _ensure_spans(self, canvas: Any) -> bool:  # noqa: PLR0911, PLR0912
         if self._spans is not None:
             return bool(self._spans)
 
@@ -137,9 +144,16 @@ class _FloodFillBase(Command):
             tolerance=self.color_tolerance,
             gap_close_px=self.gap_close_px,
             connectivity=self.connectivity,
+            anti_alias=self.anti_alias and getattr(layer, "native_cmyk", None) is None,
         )
         if not result.spans or result.bounds is None:
             return False
+        if result.coverage is not None:
+            self._coverage = (
+                result.coverage,
+                result.bounds[0] + offset_x,
+                result.bounds[1] + offset_y,
+            )
 
         spans_canvas = [(y + offset_y, x0 + offset_x, x1 + offset_x) for y, x0, x1 in result.spans]
         bounds = (
@@ -163,12 +177,9 @@ class _FloodFillBase(Command):
     def _apply_to_layer(self, canvas: Any, layer: Any, *, record_backup: bool) -> bool:
         if self._spans is None or self._bounds is None or not _layer_allows_edit(layer):
             return False
-        if getattr(layer, "native_cmyk", None) is not None:
-            from loomstroke.core.native_cmyk.fill_spans import (  # noqa: PLC0415
-                apply_spans,
-            )
-
-            return apply_spans(self, canvas, layer)
+        native_fill = _native_fill(layer)
+        if native_fill is not None:
+            return native_fill(self, canvas, layer)
 
         if uses_placed_pixels(canvas, layer):
             return apply_placed_fill(self, canvas, layer)
@@ -239,12 +250,7 @@ class _FloodFillBase(Command):
             if tx1 < tx0:
                 continue
             segment = target[ty, tx0 : tx1 + 1]
-            mask_alpha = _selection_alpha_for_segment(
-                self._selection_clip,
-                y,
-                tx0 + offset_x,
-                tx1 + offset_x,
-            )
+            mask_alpha = _fill_alpha_for_segment(self, y, tx0 + offset_x, tx1 + offset_x)
             if mask_alpha is not None and (mask_alpha.size == 0 or not np.any(mask_alpha > 0.0)):
                 continue
             if record_backup:
@@ -261,8 +267,11 @@ class _FloodFillBase(Command):
                 effective_premult = src_premult[np.newaxis, :] * mask_alpha[:, np.newaxis]
             out_rgb = effective_premult + dest_rgb * (1.0 - effective_alpha[:, np.newaxis])
             out_alpha = effective_alpha + dest_alpha * (1.0 - effective_alpha)
-            segment[:, :3] = np.clip(out_rgb, 0.0, 255.0).astype(np.uint8, copy=False)
-            segment[:, 3] = np.clip(out_alpha * 255.0, 0.0, 255.0).astype(np.uint8, copy=False)
+            # Rounded, as Photoshop rounds a partly covered pixel (measured 2026-12-14).
+            segment[:, :3] = np.clip(np.rint(out_rgb), 0.0, 255.0).astype(np.uint8, copy=False)
+            segment[:, 3] = np.clip(np.rint(out_alpha * 255.0), 0.0, 255.0).astype(
+                np.uint8, copy=False
+            )
 
     def _apply_spans_nonpremultiplied(
         self,
@@ -288,12 +297,7 @@ class _FloodFillBase(Command):
             if tx1 < tx0:
                 continue
             segment = target[ty, tx0 : tx1 + 1]
-            mask_alpha = _selection_alpha_for_segment(
-                self._selection_clip,
-                y,
-                tx0 + offset_x,
-                tx1 + offset_x,
-            )
+            mask_alpha = _fill_alpha_for_segment(self, y, tx0 + offset_x, tx1 + offset_x)
             if mask_alpha is not None and (mask_alpha.size == 0 or not np.any(mask_alpha > 0.0)):
                 continue
             if record_backup:
@@ -380,9 +384,10 @@ class FloodFillToNewLayerCommand(_FloodFillBase):
         color_tolerance: int,
         gap_close_px: int,
         *,
-        connectivity: int = 8,
+        connectivity: int = 4,
         merge_key: str | None = None,
         layer_name: str | None = None,
+        anti_alias: bool = False,
     ) -> None:
         super().__init__(
             reference_layer_id,
@@ -393,6 +398,7 @@ class FloodFillToNewLayerCommand(_FloodFillBase):
             gap_close_px,
             connectivity=connectivity,
             merge_key=merge_key,
+            anti_alias=anti_alias,
         )
         self._created_layer_id: str | None = None
         self._created_layer_index: int | None = None
@@ -461,6 +467,19 @@ class FloodFillToNewLayerCommand(_FloodFillBase):
         return self._created_layer_id
 
 
+def _native_fill(layer: Any) -> Callable[[Any, Any, Any], bool] | None:
+    """The fill of a layer whose pixels the engine holds (16-bit or CMYK), if it is one."""
+    if getattr(layer, "deep_color", None) is not None:
+        from loomstroke.core.deep_color.fill import apply_spans as deep_spans  # noqa: PLC0415
+
+        return deep_spans
+    if getattr(layer, "native_cmyk", None) is not None:
+        from loomstroke.core.native_cmyk.fill_spans import apply_spans  # noqa: PLC0415
+
+        return apply_spans
+    return None
+
+
 def _normalize_rgba(
     value: tuple[int, int, int, int] | tuple[float, float, float, float],
 ) -> tuple[int, int, int, int]:
@@ -478,7 +497,17 @@ def _normalize_rgba(
     )
 
 
-def _reference_array(layer: Any) -> NDArray[Any] | None:
+def _reference_array(layer: Any) -> NDArray[Any] | None:  # noqa: PLR0911
+    """The layer's pixels as straight RGBA8, red first, as the bucket compares them."""
+    if getattr(layer, "deep_color", None) is not None:
+        from loomstroke.core.deep_color.fill import fill_reference  # noqa: PLC0415
+
+        return fill_reference(layer.deep_color)
+    native = getattr(layer, "native_cmyk", None)
+    if native is not None:
+        from loomstroke.core.native_cmyk.fill_spans import fill_reference as cmyk  # noqa: PLC0415
+
+        return cmyk(native)
     if _is_qimage_layer(layer):
         image = getattr(layer, "image", None)
         if image is None or image.isNull():
@@ -487,9 +516,11 @@ def _reference_array(layer: Any) -> NDArray[Any] | None:
             from PySide6.QtGui import QImage  # noqa: PLC0415
         except Exception:
             return None
-        if image.format() == QImage.Format.Format_ARGB32_Premultiplied:
+        if image.format() != QImage.Format.Format_ARGB32:
             image = image.convertToFormat(QImage.Format.Format_ARGB32)
-        return _qimage_to_numpy_copy(image)
+        pixels = _qimage_to_numpy_copy(image)
+        # ARGB32 lies in memory as blue, green, red, alpha.
+        return None if pixels is None else pixels[:, :, [2, 1, 0, 3]]
     buffer = getattr(layer, "buffer", None)
     if isinstance(buffer, np.ndarray):
         return np.clip(buffer, 0.0, 255.0).astype(np.uint8)
@@ -584,6 +615,34 @@ def _selection_alpha_for_segment(
     dest_x1 = dest_x0 + (x1 - x0 + 1)
     alpha[dest_x0:dest_x1] = clip.mask[canvas_y, x0 : x1 + 1].astype(np.float32) / 255.0
     return alpha
+
+
+def _coverage_for_segment(
+    command: Any, canvas_y: int, canvas_x0: int, canvas_x1: int
+) -> NDArray[Any] | None:
+    """The anti-aliased coverage (uint8) of a run of a row, or None for a hard edge."""
+    coverage = getattr(command, "_coverage", None)
+    if coverage is None:
+        return None
+    values, left, top = coverage
+    part = np.zeros(max(0, canvas_x1 - canvas_x0 + 1), dtype=np.uint8)
+    row = canvas_y - top
+    lo, hi = max(canvas_x0, left), min(canvas_x1, left + values.shape[1] - 1)
+    if 0 <= row < values.shape[0] and hi >= lo:
+        part[lo - canvas_x0 : hi - canvas_x0 + 1] = values[row, lo - left : hi - left + 1]
+    return part
+
+
+def _fill_alpha_for_segment(
+    command: Any, canvas_y: int, canvas_x0: int, canvas_x1: int
+) -> NDArray[Any] | None:
+    """How much of each pixel of a run the fill paints: the selection by the coverage."""
+    alpha = _selection_alpha_for_segment(command._selection_clip, canvas_y, canvas_x0, canvas_x1)
+    coverage = _coverage_for_segment(command, canvas_y, canvas_x0, canvas_x1)
+    if coverage is None:
+        return alpha
+    part = coverage.astype(np.float32) * np.float32(1 / 255)
+    return part if alpha is None else alpha * part
 
 
 def _create_fill_layer(
@@ -741,7 +800,7 @@ class PatternFillCommand(_FloodFillBase):
         *,
         pattern_scale: float = 1.0,
         pattern_offset: tuple[int, int] = (0, 0),
-        connectivity: int = 8,
+        connectivity: int = 4,
         merge_key: str | None = None,
     ) -> None:
         # Pass a dummy fill_rgba — we override the fill logic entirely.
@@ -789,12 +848,9 @@ class PatternFillCommand(_FloodFillBase):
             return False
         if not _layer_allows_edit(layer):
             return False
-        if getattr(layer, "native_cmyk", None) is not None:
-            from loomstroke.core.native_cmyk.fill_spans import (  # noqa: PLC0415
-                apply_spans,
-            )
-
-            return apply_spans(self, canvas, layer)
+        native_fill = _native_fill(layer)
+        if native_fill is not None:
+            return native_fill(self, canvas, layer)
 
         if uses_placed_pixels(canvas, layer):
             return apply_placed_fill(self, canvas, layer, pattern=True)
@@ -825,12 +881,7 @@ class PatternFillCommand(_FloodFillBase):
                 continue
 
             segment = target[ty, tx0 : tx1 + 1]
-            mask_alpha = _selection_alpha_for_segment(
-                self._selection_clip,
-                y,
-                tx0 + offset_x,
-                tx1 + offset_x,
-            )
+            mask_alpha = _fill_alpha_for_segment(self, y, tx0 + offset_x, tx1 + offset_x)
             if mask_alpha is not None and (mask_alpha.size == 0 or not np.any(mask_alpha > 0.0)):
                 continue
             if record_backup:

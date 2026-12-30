@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any
 from PySide6.QtGui import QColor
 
 from loomstroke.core.canvas_service_simple import SimpleCanvasService
+from loomstroke.core.deep_color.edit_guard import replacing_document
 from loomstroke.core.document_snapshot_builder import DocumentSnapshotBuilder
 from loomstroke.host_api import CanvasSpec
 from loomstroke.ui.canvas.render_scene import build_render_scene_snapshot
@@ -180,11 +181,12 @@ class SpreadPageSceneSource:
             DocumentSnapshotBuilder.snapshot_to_simple_layer(snapshot)
             for snapshot in (page.layers or [])
         ]
-        canvas.update_canvas_config(
-            width=int(spec.width),
-            height=int(spec.height),
-            dpi=int(spec.dpi[0]),
-        )
+        with replacing_document(canvas):
+            canvas.update_canvas_config(
+                width=int(spec.width),
+                height=int(spec.height),
+                dpi=int(spec.dpi[0]),
+            )
         background = spec.background_color
         canvas._background = QColor(
             int(background[0]),

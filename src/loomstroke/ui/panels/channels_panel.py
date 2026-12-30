@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import QEvent, QItemSelectionModel, QSize, Qt
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QIcon, QImage, QPixmap, QShowEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -109,6 +109,10 @@ class ChannelsPanel(QWidget):
         self._signature = None
         self.refresh()
 
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
+        super().showEvent(event)
+        self.refresh()
+
     def refresh(self) -> None:
         if not hasattr(self, "rows"):
             return
@@ -124,7 +128,10 @@ class ChannelsPanel(QWidget):
                 return
             layer = service._canvas._get_active_layer()
             alphas = service.alpha_layers()
+            # A hidden panel keeps its rows current but leaves the thumbnails for showEvent.
+            thumbnails = self.isVisible()
             signature = (
+                thumbnails,
                 getattr(layer, "id", None),
                 getattr(layer, "texture_version", 0),
                 service.selected,
@@ -159,7 +166,7 @@ class ChannelsPanel(QWidget):
                     "mask",
                 ):
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
-                preview = service.channel_image(key, max_extent=48)
+                preview = service.channel_image(key, max_extent=48) if thumbnails else QImage()
                 if not preview.isNull():
                     item.setIcon(QIcon(QPixmap.fromImage(preview)))
                 self.rows.addItem(item)

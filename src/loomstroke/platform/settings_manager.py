@@ -27,6 +27,7 @@ from .settings_schema import (
     DEFAULT_COMFYUI_WS,
     DEFAULT_SETTINGS,
     MCP_LIVE_HTTP_SESSION_TOKEN_KEY,
+    MCP_REMOTE_SETTINGS_PREFIX,
     CanvasSettings,
     ConnectionSettings,
     MutableSettingsScope,
@@ -54,6 +55,15 @@ _LOCAL_IMPORT_SETTINGS = PROTECTED_SETTINGS | {
     "connection/ws_url",
     "gptimage2/use_openai_api_key",
 }
+_SECRET_KEY_SUFFIXES = (
+    "secret",
+    "password",
+    "token",
+    "credential",
+    "credentials",
+    "api_key",
+    "apikey",
+)
 _MENU_DEFAULT_PROFILE_KEY = "ui/menus/default_profile"
 _MENU_DEFAULT_PROFILE_VERSION = "view_layer_filter_v1"
 _DIRECT_VECTOR_KEY = "performance/direct_vector_rendering_enabled"
@@ -435,6 +445,14 @@ class SettingsManager(QObject):
 
         if isinstance(raw, str):
             normalized = raw.strip()
+            if normalized[:1] in {"[", "{"}:
+                # set() stores lists and dicts as JSON text; give them back as such.
+                try:
+                    decoded = json.loads(normalized)
+                except json.JSONDecodeError:
+                    decoded = None
+                if isinstance(decoded, (list, dict)):
+                    return cast(SettingsValue, decoded)
             lowered = normalized.lower()
             if lowered in {"true", "1", "yes", "on"}:
                 return True
@@ -861,7 +879,8 @@ class SettingsManager(QObject):
 
     def export_settings(self, file_path: str) -> None:
         """
-        Export settings to a JSON file without the local MCP session token.
+        Export settings to a JSON file without the local MCP session token or
+        the MCP remote access settings.
 
         Args:
             file_path: Path to export file
@@ -869,9 +888,12 @@ class SettingsManager(QObject):
         all_settings: MutableSettingsScope = {}
 
         for key in self.settings.allKeys():
-            if key == MCP_LIVE_HTTP_SESSION_TOKEN_KEY:
+            if key == MCP_LIVE_HTTP_SESSION_TOKEN_KEY or key.startswith(MCP_REMOTE_SETTINGS_PREFIX):
                 continue
-            all_settings[key] = cast(SettingsValue, self.settings.value(key))
+            value = cast(SettingsValue, self.settings.value(key))
+            if _is_secret_setting(key, value):
+                continue
+            all_settings[key] = value
 
         with open(file_path, "w") as f:
             json.dump(all_settings, f, indent=2)
@@ -893,7 +915,12 @@ class SettingsManager(QObject):
         self.settings.begin_batch()
         try:
             for key, value in all_settings.items():
-                if key in _LOCAL_IMPORT_SETTINGS or key.startswith(_LOCAL_IMPORT_PREFIXES):
+                if (
+                    key in _LOCAL_IMPORT_SETTINGS
+                    or key.startswith(_LOCAL_IMPORT_PREFIXES)
+                    or _is_secret_setting(key, value)
+                ):
+                    logger.warning("Skipped importing security-sensitive setting %s", key)
                     continue
                 self.set(key, value)
         finally:
@@ -917,6 +944,20 @@ def get_settings_manager() -> SettingsManager:
     if _settings_manager is None:
         _settings_manager = SettingsManager()
     return _settings_manager
+
+
+def _is_secret_setting(key: str, value: Any) -> bool:
+    """Return True for credential-like settings that must not leave this machine.
+
+    Boolean flags such as ``gptimage2/use_openai_api_key`` are preferences,
+    not secrets, so they are kept.
+    """
+    if isinstance(value, bool) or (
+        isinstance(value, str) and value.strip().lower() in {"true", "false"}
+    ):
+        return False
+    leaf = key.lower().replace("-", "_").rsplit("/", 1)[-1].rsplit(".", 1)[-1]
+    return leaf.endswith(_SECRET_KEY_SUFFIXES)
 
 
 def _redact_setting_value(key: str, value: Any) -> Any:

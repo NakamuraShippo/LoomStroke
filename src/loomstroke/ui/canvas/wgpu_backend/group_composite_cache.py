@@ -152,6 +152,7 @@ def group_composite_key(compositor, layer, scene, region, *, depth=0, mask_uploa
         scene.width,
         scene.height,
         compositor._view.affine if compositor._view is not None else None,
+        getattr(compositor, "_target_format", "rgba8unorm"),
         region,
         values,
     )

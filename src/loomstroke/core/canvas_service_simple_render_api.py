@@ -16,6 +16,7 @@ from PySide6.QtGui import (
     QPixmap,
 )
 
+from loomstroke.core import canvas_engine_blend
 from loomstroke.core.canvas_blend_service import CanvasBlendService
 from loomstroke.core.canvas_invalidation import RenderInvalidation
 from loomstroke.core.canvas_layer_model import _Layer
@@ -348,9 +349,13 @@ class CanvasServiceRenderApiMixin(_CanvasServiceRenderApiBase):
         src: QImage,
         blend_mode: BlendMode,
         opacity: float,
+        origin: tuple[int, int] = (0, 0),
     ) -> None:
-        """Composite *src* onto *dst* in-place using pixel math."""
-        CanvasBlendService.custom_blend(dst, src, blend_mode, opacity)
+        """Composite *src* onto *dst* in-place using pixel math.
+
+        `origin` is the canvas position of the first pixel of *dst* (dissolve only).
+        """
+        canvas_engine_blend.blend(dst, src, blend_mode, opacity, origin)
 
     def attach_canvas_widget(self, widget: Any) -> None:
         """Register the CanvasWidget used for GPU readback.

@@ -108,6 +108,11 @@ class AsyncComfyUIConnection(QObject):
         Returns:
             True if connection successful
         """
+        # Release a previous session's handler and socket before replacing
+        # them, without reporting that teardown as an unexpected drop.
+        self._intentional_disconnect = True
+        await self._release_previous_ws()
+
         # Reset disconnect tracking for a fresh session. Pre-release audit §12-N.
         self._intentional_disconnect = False
         self._unexpected_notified = False
@@ -152,6 +157,17 @@ class AsyncComfyUIConnection(QObject):
             self.status.error = str(e)
             self.error_occurred.emit(error_msg)
             return False
+
+    async def _release_previous_ws(self) -> None:
+        """Cancel the previous message handler and close the previous socket."""
+        previous_task, self._ws_task = self._ws_task, None
+        if previous_task is not None and not previous_task.done():
+            previous_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await previous_task
+        previous_ws, self.ws = self.ws, None
+        if previous_ws is not None and not previous_ws.closed:
+            await previous_ws.close()
 
     async def disconnect(self) -> None:
         """Disconnect from ComfyUI server."""

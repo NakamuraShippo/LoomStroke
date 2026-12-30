@@ -166,6 +166,7 @@ class PreferencesDialog(QDialog):
         parent: QWidget | None = None,
         mcp_endpoint_info_provider: Callable[[], Any] | None = None,
         mcp_session_token_refresh_callback: Callable[[], Any] | None = None,
+        mcp_remote_manager: Any = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
@@ -173,6 +174,7 @@ class PreferencesDialog(QDialog):
         self._shortcut_manager = shortcut_manager
         self._mcp_endpoint_info_provider = mcp_endpoint_info_provider
         self._mcp_session_token_refresh_callback = mcp_session_token_refresh_callback
+        self._mcp_remote_manager = mcp_remote_manager
         self._pages: list[PreferencesPage] = []
         self._page_map: dict[str, int] = {}
         self._translation_binder = TranslationBinder(self._translate_runtime)
@@ -274,6 +276,7 @@ class PreferencesDialog(QDialog):
                 self._settings,
                 endpoint_info_provider=self._mcp_endpoint_info_provider,
                 session_token_refresh_callback=self._mcp_session_token_refresh_callback,
+                remote_manager=self._mcp_remote_manager,
             ),
             "SAM 3.1": lambda: Sam3RuntimePage(self._settings),
             "Shortcuts": lambda: ShortcutsPage(self._settings, self._shortcut_manager),
@@ -855,6 +858,7 @@ class LoomStrokeMcpPage(PreferencesPage):
         *,
         endpoint_info_provider: Callable[[], Any] | None = None,
         session_token_refresh_callback: Callable[[], Any] | None = None,
+        remote_manager: Any = None,
     ) -> None:
         super().__init__(settings)
         self._endpoint_info_provider = endpoint_info_provider
@@ -920,6 +924,10 @@ class LoomStrokeMcpPage(PreferencesPage):
         )
         form.addRow(self.skip_hard_confirmations_check)
         form.addRow(self.security_note)
+        from .mcp_remote_preferences import McpRemoteSection  # noqa: PLC0415
+
+        self.remote_section = McpRemoteSection(self, remote_manager)
+        form.addRow(self.remote_section.group)
 
         self.enable_http_check.toggled.connect(self._sync_enabled_state)
         self._load()
@@ -1015,12 +1023,14 @@ class LoomStrokeMcpPage(PreferencesPage):
         )
         self._sync_enabled_state(self.enable_http_check.isChecked())
         self._hard_confirmation_control.load()
+        self.remote_section.load()
         self._refresh_endpoint_info()
 
     def collect_values(self) -> dict[str, Any]:
         return {
             MCP_LIVE_HTTP_ENABLED_KEY: self.enable_http_check.isChecked(),
             **self._hard_confirmation_control.collect_values(),
+            **self.remote_section.collect_values(),
             MCP_LIVE_HTTP_START_ON_LAUNCH_KEY: self.start_on_launch_check.isChecked(),
             MCP_LIVE_HTTP_PORT_KEY: self.port_spin.value(),
             MCP_LIVE_HTTP_ALLOWED_ORIGINS_KEY: self._parse_origins(
@@ -1141,6 +1151,7 @@ class LoomStrokeMcpPage(PreferencesPage):
     def refresh_translations(self) -> None:
         super().refresh_translations()
         self._refresh_confirmation_policy_items()
+        self.remote_section.retranslate()
 
     def _refresh_confirmation_policy_items(self) -> None:
         self._reset_combo_items(

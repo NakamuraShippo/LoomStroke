@@ -19,7 +19,7 @@ import math
 import shutil
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +53,7 @@ from ..sdk.tool import ContextToolbarSpec
 from .abr_importer import ABRImporter
 from .brush_manager_panel import BrushManagerPanel
 from .brush_store import BrushStore, _now_iso
+from .curve_interpolator import CentripetalCurveInterpolator, place_stamps
 from .pen_brush_settings import _PenBrushSettings
 from .pen_dynamics_properties import PenDynamicsProperties
 from .pen_dynamics_settings import PenDynamicsSettings
@@ -186,6 +187,8 @@ class BasicPenTool:
         # still alive with stroke_id values starting from 0.
         self._session_uuid = uuid.uuid4().hex[:8]
         self._assist = ToolAssistBridge("basic_pen")
+        # Off for the stroke when a ruler or guide constrains it, or EMA smoothing is on.
+        self._curve: CentripetalCurveInterpolator | None = None
         self._recontour = RecontourController(self)
         self._taper: PenTaperSession | None = None
 
@@ -879,6 +882,7 @@ class BasicPenTool:
         self.last_point = None
         self._smoothed_pos = None
         self.distance_accumulator = 0.0
+        self._curve = None
         self._assist.end()
 
     def _emit_media_points(self) -> None:
@@ -1347,7 +1351,7 @@ class BasicPenTool:
 
             return
 
-        step = max(1.0, float(self.settings.size) * float(self.settings.spacing))
+        step = self._media.stamp_step()
 
         # Stamps land at d_i = i*step - accumulator along this segment.
         # Compute the stamp count N upfront and derive each t parametrically,
@@ -1553,11 +1557,34 @@ class BasicPenTool:
 
             return
 
-        self._add_interpolated_points(self.last_point, current_pos, point)
+        if self._curve is not None:
+            self._add_curve_spans(self._curve.push(point))
+        else:
+            self._add_interpolated_points(self.last_point, current_pos, point)
 
         self.painter_path.lineTo(point.pos[0], point.pos[1])
 
         self.last_point = current_pos
+
+    def _release_curve(self, pt: HostStrokePoint) -> None:
+        if self._curve is None:
+            return
+        if pt.pressure <= 0 and self.stroke_points:
+            # Zero release pressure would fade the last span; keep the last pen pressure
+            # as PaintDabSampler does.
+            pt = replace(pt, pressure=self.stroke_points[-1].pressure)
+        self._add_curve_spans(self._curve.push(pt) + self._curve.finish())
+        if not self.stroke_points or not self._positions_near(self.stroke_points[-1].pos, pt.pos):
+            self._add_stroke_point(pt)
+        if self.last_point is not None:
+            self.painter_path.lineTo(pt.pos[0], pt.pos[1])
+
+    def _add_curve_spans(self, spans: list[list[HostStrokePoint]]) -> None:
+        step = self._media.stamp_step()
+        for span in spans:
+            stamps, self.distance_accumulator = place_stamps(span, step, self.distance_accumulator)
+            for stamp in stamps:
+                self._add_stroke_point(stamp)
 
     def on_pointer_down(
         self,
@@ -1654,6 +1681,12 @@ class BasicPenTool:
         self.painter_path = QPainterPath()
 
         self.painter_path.moveTo(start_pos.x(), start_pos.y())
+
+        self._curve = None
+        session = self._assist.session
+        if self.settings.smoothing <= 0 and (session is None or session.constraint is None):
+            self._curve = CentripetalCurveInterpolator()
+            self._curve.begin(pt)
 
         # Begin transaction BEFORE the first point so that
         # host_api.apply_stroke_point (called inside _add_stroke_point) runs
@@ -1762,6 +1795,9 @@ class BasicPenTool:
 
             self.last_point = current_pos
 
+        elif self._curve is not None:
+            self._release_curve(pt)
+
         else:
 
             if self.last_point is not None:
@@ -1792,6 +1828,7 @@ class BasicPenTool:
 
         self.is_stroking = False
         self._assist.end()
+        self._curve = None
 
         self.last_point = None
 

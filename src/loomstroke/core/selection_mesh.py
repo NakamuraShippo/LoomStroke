@@ -13,6 +13,13 @@ from numpy.typing import NDArray
 from .selection_clipboard import SelectionPayload
 from .selection_mesh_maps import MeshMapKernel, prepare_map_kernel, ready_map_kernel
 from .selection_projective import Quad, read_selection_pixels, valid_quad
+from .selection_resample import (
+    high_quality,
+    homography_from_forward,
+    resample_bands,
+    resample_homography,
+)
+from .transform_resample_kernel import ResampleKernel
 
 Mesh = tuple[tuple[float, float], ...]
 
@@ -256,6 +263,7 @@ def warp_mesh_payload(
     mask_mode: str,
     canvas_size: tuple[int, int] | None = None,
     on_large_sample: Callable[[], None] | None = None,
+    kernel: ResampleKernel = ResampleKernel.BILINEAR,
 ) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     """Sample each cell into one image and mask patch in canvas coordinates."""
     if not valid_mesh(mesh):
@@ -263,7 +271,16 @@ def warp_mesh_payload(
     with read_selection_pixels(payload, premultiplied=premultiplied) as (image, mask):
         if image is None or mask is None or image.shape[:2] != mask.shape or 0 in mask.shape:
             return None
-        return _warp_mesh_arrays(image, mask, mesh, mask_mode, canvas_size, on_large_sample)
+        return _warp_mesh_arrays(
+            image,
+            mask,
+            mesh,
+            mask_mode,
+            canvas_size,
+            on_large_sample,
+            kernel=kernel,
+            premultiplied=premultiplied,
+        )
 
 
 def prepare_mesh_sampler() -> None:
@@ -271,13 +288,119 @@ def prepare_mesh_sampler() -> None:
     prepare_map_kernel(_ROW_POOL)
 
 
-def _warp_mesh_arrays(
+def _cell_source(
+    width: int, height: int, row: int, col: int, divisions: int
+) -> NDArray[np.float32]:
+    return np.asarray(
+        (
+            (width * col / divisions, height * row / divisions),
+            (width * (col + 1) / divisions, height * row / divisions),
+            (width * (col + 1) / divisions, height * (row + 1) / divisions),
+            (width * col / divisions, height * (row + 1) / divisions),
+        ),
+        dtype=np.float32,
+    )
+
+
+def mesh_inverse_map(mesh: Mesh, source_size: tuple[int, int]) -> Callable[
+    [tuple[int, int, int, int]],
+    tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.bool_]],
+]:
+    """Source index positions of document pixels, as the bilinear cells sample them.
+
+    A pixel on an edge shared by two cells takes the later cell, which is where the cell
+    sampler writes it last.
+    """
+    width, height = source_size
+    divisions = mesh_divisions(mesh)
+    kernel = ready_map_kernel()
+
+    def inverse_map(
+        bounds: tuple[int, int, int, int],
+    ) -> tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.bool_]]:
+        bx, by, bw, bh = bounds
+        map_x = np.zeros((bh, bw), np.float32)
+        map_y = np.zeros((bh, bw), np.float32)
+        inside = np.zeros((bh, bw), bool)
+        for row in range(divisions):
+            for col in range(divisions):
+                dest = np.asarray(_cell(mesh, row, col, divisions + 1), dtype=np.float32)
+                left = max(bx, math.floor(float(dest[:, 0].min())))
+                top = max(by, math.floor(float(dest[:, 1].min())))
+                right = min(bx + bw, math.ceil(float(dest[:, 0].max())))
+                bottom = min(by + bh, math.ceil(float(dest[:, 1].max())))
+                if right <= left or bottom <= top:
+                    continue
+                source = _cell_source(width, height, row, col, divisions)
+                sx, sy = source[0]
+                sw, sh = source[1, 0] - sx, source[3, 1] - sy
+                x = np.arange(left, right, dtype=np.float32)[None, :] + 0.5
+                y = np.arange(top, bottom, dtype=np.float32)[:, None] + 0.5
+                if kernel is None:
+                    u, v, cell_inside = _inverse_bilinear(dest, x, y)
+                    cell_x, cell_y = sx + u * sw - 0.5, sy + v * sh - 0.5
+                else:
+                    cell_x, cell_y, cell_inside = kernel(dest, x, y, sx, sy, sw, sh)
+                region = np.s_[top - by : bottom - by, left - bx : right - bx]
+                np.copyto(map_x[region], cell_x, where=cell_inside)
+                np.copyto(map_y[region], cell_y, where=cell_inside)
+                inside[region] |= cell_inside
+        return map_x, map_y, inside
+
+    return inverse_map
+
+
+def _resample_mesh(  # noqa: PLR0913 - the source, its mesh and the destination
+    image: NDArray[np.uint8],
+    mask: NDArray[np.uint8],
+    mesh: Mesh,
+    bounds: tuple[int, int, int, int],
+    mask_mode: str,
+    kernel: ResampleKernel,
+    *,
+    premultiplied: bool,
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8]] | None:
+    """Sample the mesh with ``kernel``; None keeps the bilinear cells."""
+    height, width = mask.shape
+    x0, y0, out_width, out_height = bounds
+    if mesh_divisions(mesh) > 1:
+        return resample_bands(
+            image,
+            mask,
+            kernel,
+            bounds,
+            mesh_inverse_map(mesh, (width, height)),
+            premultiplied=premultiplied,
+            mask_mode=mask_mode,
+        )
+    # A single cell keeps the four-corner projective map and the polygon's coverage.
+    dest = np.asarray(_cell(mesh, 0, 0, 2), dtype=np.float32)
+    source = _cell_source(width, height, 0, 0, 1)
+    matrix = cv2.getPerspectiveTransform(source - 0.5, dest - 0.5).astype(np.float64)
+    mapping = homography_from_forward(matrix, (x0, y0), (out_width, out_height))
+    sampled = mapping and resample_homography(
+        image, mask, kernel, mapping, premultiplied=premultiplied, mask_mode=mask_mode
+    )
+    if not sampled:
+        return None
+    color, selection = sampled
+    coverage = np.zeros((out_height, out_width), dtype=np.uint8)
+    cv2.fillConvexPoly(coverage, np.rint(dest - (x0, y0)).astype(np.int32), 255)
+    selection[coverage == 0] = 0
+    color[selection == 0] = 0
+    return color, selection
+
+
+def _warp_mesh_arrays(  # noqa: PLR0913, PLR0915 - the source, its mesh and the sampling
     image: NDArray[np.uint8],
     mask: NDArray[np.uint8],
     mesh: Mesh,
     mask_mode: str,
     canvas_size: tuple[int, int] | None,
     on_large_sample: Callable[[], None] | None,
+    *,
+    kernel: ResampleKernel = ResampleKernel.BILINEAR,
+    premultiplied: bool = True,
 ) -> tuple[NDArray[np.uint8], NDArray[np.uint8], tuple[int, int, int, int]] | None:
     height, width = mask.shape
     points = np.asarray(mesh, dtype=np.float32)
@@ -292,26 +415,22 @@ def _warp_mesh_arrays(
     if out_width < 1 or out_height < 1 or out_width * out_height > 100_000_000:
         return None
     divisions = mesh_divisions(mesh)
-    copied = _copy_regular_grid(
-        image, mask, points, divisions, (x0, y0, out_width, out_height), mask_mode
-    )
+    bounds = (x0, y0, out_width, out_height)
+    copied = _copy_regular_grid(image, mask, points, divisions, bounds, mask_mode)
+    if copied is None and high_quality(kernel):
+        sampled = _resample_mesh(
+            image, mask, mesh, bounds, mask_mode, kernel, premultiplied=premultiplied
+        )
+        copied = None if sampled is None else (*sampled, bounds)
     if copied is not None:
         return copied
     result_image = np.zeros((out_height, out_width, 4), dtype=np.uint8)
     result_mask = np.zeros((out_height, out_width), dtype=np.uint8)
-    kernel = ready_map_kernel()
+    map_kernel = ready_map_kernel()
     used_workers = False
     for row in range(divisions):
         for col in range(divisions):
-            source = np.asarray(
-                (
-                    (width * col / divisions, height * row / divisions),
-                    (width * (col + 1) / divisions, height * row / divisions),
-                    (width * (col + 1) / divisions, height * (row + 1) / divisions),
-                    (width * col / divisions, height * (row + 1) / divisions),
-                ),
-                dtype=np.float32,
-            )
+            source = _cell_source(width, height, row, col, divisions)
             dest = np.asarray(_cell(mesh, row, col, divisions + 1), dtype=np.float32)
             left = max(x0, math.floor(float(dest[:, 0].min())))
             top = max(y0, math.floor(float(dest[:, 1].min())))
@@ -330,7 +449,7 @@ def _warp_mesh_arrays(
                     result_image=result_image,
                     result_mask=result_mask,
                     mask_mode=mask_mode,
-                    kernel=kernel,
+                    kernel=map_kernel,
                 )
                 used_workers |= large_cell
                 continue
@@ -357,6 +476,6 @@ def _warp_mesh_arrays(
             present = sampled_mask > 0
             target_mask[present] = sampled_mask[present]
             target_image[present] = sampled_image[present]
-    if used_workers and kernel is None and on_large_sample is not None:
+    if used_workers and map_kernel is None and on_large_sample is not None:
         on_large_sample()
     return result_image, result_mask, (x0, y0, out_width, out_height)

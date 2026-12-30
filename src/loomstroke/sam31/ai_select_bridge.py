@@ -88,7 +88,7 @@ class Sam31BridgeWorkerClient:
         self._object_registry: dict[str, tuple[str, int]] = {}
         self._point_history: dict[str, tuple[tuple[float, float, int], ...]] = {}
         self._session_tokens: dict[str, str] = {}
-        self._continuity_lock = threading.Lock()
+        self._state_lock = threading.Lock()
         self._continuity_generation = 0
 
     # ── protocol: readiness / lifecycle ────────────────────────────────
@@ -108,7 +108,7 @@ class Sam31BridgeWorkerClient:
     async def close(self) -> None:
         # The worker is shared and owned by Sam31ServerManager; releasing a
         # bridge must never stop it. Only the refine continuity is dropped.
-        with self._continuity_lock:
+        with self._state_lock:
             self._continuity_generation += 1
             self._object_registry.clear()
             self._point_history.clear()
@@ -208,7 +208,7 @@ class Sam31BridgeWorkerClient:
     # ── segment ────────────────────────────────────────────────────────
 
     def _segment_sync(self, request: Sam3SegmentRequest) -> MaskCandidateSet:
-        with self._continuity_lock:
+        with self._state_lock:
             generation = self._continuity_generation
         prompt = request.prompt
         mode, prompt_warnings = validate_prompt(prompt)
@@ -296,7 +296,7 @@ class Sam31BridgeWorkerClient:
     # ── refine ─────────────────────────────────────────────────────────
 
     def _refine_sync(self, request: Sam3RefineRequest) -> MaskCandidateSet:
-        with self._continuity_lock:
+        with self._state_lock:
             generation = self._continuity_generation
             registry_entry = self._object_registry.get(request.base_mask_asset_id)
             base_history = self._point_history.get(request.base_mask_asset_id, ())
@@ -434,7 +434,7 @@ class Sam31BridgeWorkerClient:
         from PIL import Image  # noqa: PLC0415
 
         if generation is None:
-            with self._continuity_lock:
+            with self._state_lock:
                 generation = self._continuity_generation
         entries = list(result.get("objects") or [])
         if primary_object_id is not None:
@@ -488,7 +488,7 @@ class Sam31BridgeWorkerClient:
                 buffer, format="PNG"
             )
             base_id = getattr(request, "base_mask_asset_id", "")
-            with self._continuity_lock:
+            with self._state_lock:
                 previous = (
                     self._point_history.get(base_id, ())
                     if generation == self._continuity_generation
@@ -529,7 +529,7 @@ class Sam31BridgeWorkerClient:
             )
             worker_object_id = entry.get("objectId")
             if worker_object_id is not None:
-                with self._continuity_lock:
+                with self._state_lock:
                     if generation == self._continuity_generation:
                         self._object_registry[asset_id] = (image_path, int(worker_object_id))
                         self._point_history[asset_id] = point_history

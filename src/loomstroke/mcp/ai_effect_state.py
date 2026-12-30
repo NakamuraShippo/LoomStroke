@@ -7,6 +7,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from loomstroke.plugins.ai_effect.gateways.comfyui_param_semantics import (
+    enrich_parameter_records,
+)
+
 from .safety import scrub_secrets
 from .serialization import to_jsonable
 from .types import McpStructuredError, ReasonCode
@@ -292,6 +296,7 @@ def build_ai_effect_layer_state_schema(
     *,
     include_gateway_file: bool = False,
     include_workflow: bool = False,
+    compact: bool = False,
 ) -> dict[str, Any]:
     layer_id = str(_layer_value(layer, "id", "layerId") or "")
     state = _layer_value(layer, "ai_effect", "aiEffect")
@@ -322,7 +327,35 @@ def build_ai_effect_layer_state_schema(
     if not isinstance(slot_refs, Mapping):
         slot_refs = {}
 
-    payload: dict[str, Any] = {
+    parameters, parameter_roles = _parameter_records(
+        manifest,
+        param_values,
+        param_ui_state,
+        gateway_file=gateway_file,
+        compact=compact,
+    )
+    input_slots = _input_slot_records(manifest, slot_refs, compact=compact)
+    outputs = _output_records(manifest, ai_effect.get("output_mode_override"), compact=compact)
+
+    if compact:
+        payload: dict[str, Any] = {
+            "layerId": layer_id,
+            "name": str(_layer_value(layer, "name", "name") or ""),
+            "presetId": str(ai_effect.get("preset_id") or ""),
+            "gatewayId": str(ai_effect.get("gateway_id") or ""),
+            "compact": True,
+            "parameterRoles": parameter_roles,
+            "parameters": parameters,
+            "inputSlots": input_slots,
+            "outputs": outputs,
+            "trigger": str(ai_effect.get("trigger") or "manual"),
+            "outputModeOverride": ai_effect.get("output_mode_override"),
+            "targetServerId": ai_effect.get("target_server_id"),
+            "gateway": _gateway_summary(gateway_file),
+        }
+        return scrub_secrets(payload)
+
+    payload = {
         "layerId": layer_id,
         "name": str(_layer_value(layer, "name", "name") or ""),
         "presetId": str(ai_effect.get("preset_id") or ""),
@@ -333,12 +366,13 @@ def build_ai_effect_layer_state_schema(
             if isinstance(manifest.get("metadata", {}), Mapping)
             else {}
         ),
-        "parameters": _parameter_records(manifest, param_values, param_ui_state),
+        "parameterRoles": parameter_roles,
+        "parameters": parameters,
         "paramValues": copy.deepcopy(dict(param_values)),
         "paramUiState": copy.deepcopy(dict(param_ui_state)),
-        "inputSlots": _input_slot_records(manifest, slot_refs),
+        "inputSlots": input_slots,
         "slotRefs": copy.deepcopy(dict(slot_refs)),
-        "outputs": _output_records(manifest, ai_effect.get("output_mode_override")),
+        "outputs": outputs,
         "trigger": str(ai_effect.get("trigger") or "manual"),
         "keepHistory": bool(ai_effect.get("keep_history", False)),
         "outputModeOverride": ai_effect.get("output_mode_override"),
@@ -358,28 +392,52 @@ def _parameter_records(
     manifest: Mapping[str, Any],
     param_values: Mapping[str, Any],
     param_ui_state: Mapping[str, Any],
-) -> list[dict[str, Any]]:
+    *,
+    gateway_file: Mapping[str, Any] | None = None,
+    compact: bool = False,
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
     raw = manifest.get("parameters", [])
     if not isinstance(raw, list):
-        return []
+        return [], {}
+    enriched, parameter_roles = enrich_parameter_records(raw, gateway_file=gateway_file)
     records: list[dict[str, Any]] = []
-    for entry in raw:
+    for entry in enriched:
         if not isinstance(entry, Mapping):
             continue
         internal_id = entry.get("internal_id")
         if not isinstance(internal_id, str) or not internal_id:
+            continue
+        if compact:
+            record: dict[str, Any] = {
+                "internal_id": internal_id,
+                "display_name": str(entry.get("display_name") or internal_id),
+                "type": str(entry.get("type") or "string"),
+                "value": copy.deepcopy(param_values.get(internal_id)),
+            }
+            if entry.get("role"):
+                record["role"] = entry["role"]
+            if entry.get("required_text"):
+                record["required_text"] = True
+            if isinstance(entry.get("range"), Mapping):
+                record["range"] = copy.deepcopy(dict(entry["range"]))
+            choices = entry.get("choices")
+            if isinstance(choices, list) and choices:
+                record["choiceCount"] = len(choices)
+            records.append(record)
             continue
         record = copy.deepcopy(dict(entry))
         record["value"] = copy.deepcopy(param_values.get(internal_id))
         if internal_id in param_ui_state:
             record["uiState"] = copy.deepcopy(param_ui_state[internal_id])
         records.append(record)
-    return records
+    return records, parameter_roles
 
 
 def _input_slot_records(
     manifest: Mapping[str, Any],
     slot_refs: Mapping[str, Any],
+    *,
+    compact: bool = False,
 ) -> list[dict[str, Any]]:
     raw = manifest.get("input_slots", [])
     records: list[dict[str, Any]] = []
@@ -392,8 +450,16 @@ def _input_slot_records(
             if not isinstance(internal_id, str) or not internal_id:
                 continue
             seen.add(internal_id)
-            record = copy.deepcopy(dict(entry))
-            record["slotRef"] = copy.deepcopy(slot_refs.get(internal_id))
+            if compact:
+                record: dict[str, Any] = {
+                    "internal_id": internal_id,
+                    "display_name": str(entry.get("display_name") or internal_id),
+                    "required": bool(entry.get("required", False)),
+                    "slotRef": copy.deepcopy(slot_refs.get(internal_id)),
+                }
+            else:
+                record = copy.deepcopy(dict(entry))
+                record["slotRef"] = copy.deepcopy(slot_refs.get(internal_id))
             records.append(record)
     for internal_id in sorted(str(key) for key in slot_refs if str(key) not in seen):
         records.append(
@@ -405,13 +471,34 @@ def _input_slot_records(
     return records
 
 
-def _output_records(manifest: Mapping[str, Any], output_override: Any) -> list[dict[str, Any]]:
+def _output_records(
+    manifest: Mapping[str, Any],
+    output_override: Any,
+    *,
+    compact: bool = False,
+) -> list[dict[str, Any]]:
     raw = manifest.get("outputs", [])
     if not isinstance(raw, list):
         return []
     records: list[dict[str, Any]] = []
     for entry in raw:
         if not isinstance(entry, Mapping):
+            continue
+        if compact:
+            effective = (
+                output_override
+                if isinstance(output_override, str) and output_override in _VALID_OUTPUT_OVERRIDES
+                else entry.get("mode", "self")
+            )
+            records.append(
+                {
+                    "internal_id": str(entry.get("internal_id") or ""),
+                    "display_name": str(
+                        entry.get("display_name") or entry.get("internal_id") or ""
+                    ),
+                    "effectiveMode": effective,
+                }
+            )
             continue
         record = copy.deepcopy(dict(entry))
         if isinstance(output_override, str) and output_override in _VALID_OUTPUT_OVERRIDES:

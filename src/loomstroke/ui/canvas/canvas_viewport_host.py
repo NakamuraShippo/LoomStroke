@@ -32,6 +32,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QWidget
 
+from loomstroke.core.selection_state import build_selection_state_snapshot
 from loomstroke.ui._dock_safe import is_valid as _is_qt_object_valid
 
 from .binding_danger_overlay import draw_binding_danger
@@ -657,6 +658,25 @@ class CanvasViewportHost(QWidget):
             return pixmap
         return self.legacy_canvas.get_gpu_composited_pixmap()
 
+    def pick_gpu_composited_color(self, x: int, y: int) -> tuple[bool, QColor | None]:
+        """Pick document pixel (*x*, *y*) of the composited image from a small readback.
+
+        The colour equals ``get_gpu_composited_pixmap().toImage().pixelColor(x, y)``: the
+        tile goes through the same pixmap conversion. Returns ``(False, None)`` when the
+        native surface cannot pick, so the caller reads the whole pixmap as before.
+        """
+
+        if not self.native_surface_active or self._native_presenter is None:
+            return False, None
+        pick = getattr(self._native_presenter, "readback_pick_tile", None)
+        picked = pick(x, y) if callable(pick) else None
+        if picked is None:
+            return False, None
+        image, left, top = picked
+        if image is None or image.isNull():
+            return True, None
+        return True, QPixmap.fromImage(image).toImage().pixelColor(x - left, y - top)
+
     def _get_wgpu_native_pixmap_for_export(self) -> QPixmap | None:
         if not self.native_surface_active or self._native_presenter is None:
             return None
@@ -1158,6 +1178,10 @@ class CanvasViewportHost(QWidget):
         preview = active_selection_layer_preview(canvas)
         snapshot_for_display = getattr(preview, "snapshot_for_native_display", None)
         selection = snapshot_for_display(canvas) if snapshot_for_display is not None else None
+        if selection is None:
+            # One shared snapshot for both scenes: copying the canvas-sized masks for every
+            # frame made each pan, zoom and stroke slower whenever a selection existed.
+            selection = build_selection_state_snapshot(canvas, share_images=True)
         overlay_enabled = bool(getattr(self.legacy_canvas, "_overlay_enabled", False))
         eligible_ids: set[str] = set()
         if overlay_enabled:
@@ -1446,12 +1470,22 @@ class CanvasViewportHost(QWidget):
 
     def _on_legacy_viewport_changed(self, state: dict[str, Any]) -> None:
         self.viewport_changed.emit(state)
-        self._request_native_present()
-        self.update()
+        self._present_or_update()
 
     def _on_composited_changed(self, pixmap: QPixmap) -> None:
         del pixmap
+        self._present_or_update()
+
+    def _present_or_update(self) -> None:
+        """Queue one native present, falling back to ``update`` when none is queued.
+
+        A queued present repaints the overlay right after presenting, so also calling
+        ``update`` presented and drew the overlay (marching ants included) again.
+        """
         self._request_native_present()
+        if self.native_surface_active and self._native_present_pending:
+            QWidget.update(self)
+            return
         self.update()
 
     def _raise_overlapping_top_level_chrome(self) -> None:

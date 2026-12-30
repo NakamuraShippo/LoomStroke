@@ -15,8 +15,10 @@ from loomstroke.host_api import LayerRef
 
 from .comic_panels.membership import prepare_reparent_membership
 from .comic_panels.models import PanelFrameError
+from .deep_color.display import share_shown
 from .events import Events
 from .layer_creation_preparation import prepare_layer
+from .unique_time import unique_time_ns
 
 logger = logging.getLogger(__name__)
 
@@ -674,7 +676,7 @@ class LayerCreationService:
         )
         image.fill(Qt.GlobalColor.transparent)
         layer = self._make_layer(
-            id=f"layer-{len(self._canvas._layers)}-{time.time_ns()}",
+            id=f"layer-{len(self._canvas._layers)}-{unique_time_ns()}",
             name=layer_name,
             visible=True,
             opacity=1.0,
@@ -711,7 +713,7 @@ class LayerCreationService:
         )
         group_name = name or f"Group {default_index}"
         layer = self._make_layer(
-            id=f"group-{len(self._canvas._layers)}-{time.time_ns()}",
+            id=f"group-{len(self._canvas._layers)}-{unique_time_ns()}",
             name=group_name,
             layer_type="group",
             image=None,
@@ -895,6 +897,11 @@ class LayerCreationService:
         native = getattr(layer, "native_cmyk", None)
         if native is not None:
             new_layer.native_cmyk = native.copy()
+        deep = getattr(layer, "deep_color", None)
+        if deep is not None:
+            new_layer.deep_color = deep.copy()
+            if image is not None:
+                share_shown(layer.image, image)
         children = getattr(layer, "children", [])
         if children:
             new_layer.children = [self.copy_layer_for_replace(c) for c in children]

@@ -29,12 +29,11 @@ class NativeCmykPixels:
             raise ValueError("CMYK layer exceeds the decoded layer budget")
         profile = CmykColorTransform.validate_profile(bytes(self.profile))
         # Immutable bytes, rather than only an ndarray writeable flag which a caller can undo.
-        object.__setattr__(
-            self, "inks", np.frombuffer(inks.tobytes(), inks.dtype).reshape(inks.shape)
-        )
-        object.__setattr__(
-            self, "alpha", np.frombuffer(alpha.tobytes(), alpha.dtype).reshape(alpha.shape)
-        )
+        # A view of part of a layer is gathered row by row first: tobytes() on a
+        # non-contiguous array copies one sample at a time, about sixty times slower.
+        for name, values in (("inks", inks), ("alpha", alpha)):
+            owned = np.ascontiguousarray(values).tobytes()
+            object.__setattr__(self, name, np.frombuffer(owned, values.dtype).reshape(values.shape))
         object.__setattr__(self, "profile", profile)
 
     @property

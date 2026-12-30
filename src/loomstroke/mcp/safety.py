@@ -5,7 +5,10 @@ from __future__ import annotations
 import inspect
 import os
 import secrets
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +28,7 @@ CONSENT_SETTING_KEY = "privacy/allow_external_services"
 _EXTERNAL_QUEUE_CONFIRMATION_OPERATIONS = frozenset(
     {
         "loomstroke_generate_panel_images",
+        "loomstroke_generate_with_preset",
         "loomstroke_run_production_recipe",
         "loomstroke_submit_generation",
     }
@@ -240,10 +244,16 @@ def validate_output_path(
             break
 
     if resolved is None or matched_root is None:
+        roots_text = ", ".join(str(root) for root in normalized_roots)
         raise McpStructuredError(
             ReasonCode.PERMISSION_DENIED,
-            "Output path is outside the allowed MCP roots.",
-            details={"path": str(target), "roots": [str(root) for root in normalized_roots]},
+            f"Output path is outside the allowed MCP roots. Allowed roots: {roots_text} "
+            "(or pass a relative path under an allowed root).",
+            details={
+                "path": str(target),
+                "roots": [str(root) for root in normalized_roots],
+                "allowedRoots": [str(root) for root in normalized_roots],
+            },
         )
 
     if allowed_suffixes is not None:
@@ -263,10 +273,15 @@ def validate_output_path(
         )
 
     if not _is_relative_to(resolved.parent.resolve(strict=False), matched_root):
+        roots_text = ", ".join(str(root) for root in normalized_roots)
         raise McpStructuredError(
             ReasonCode.PERMISSION_DENIED,
-            "Output parent is outside the allowed MCP root.",
-            details={"path": str(resolved)},
+            f"Output parent is outside the allowed MCP root. Allowed roots: {roots_text}.",
+            details={
+                "path": str(resolved),
+                "roots": [str(root) for root in normalized_roots],
+                "allowedRoots": [str(root) for root in normalized_roots],
+            },
         )
     return resolved
 
@@ -304,10 +319,16 @@ def validate_input_path(
             break
 
     if resolved is None:
+        roots_text = ", ".join(str(root) for root in normalized_roots)
         raise McpStructuredError(
             ReasonCode.PERMISSION_DENIED,
-            "Input path is outside the allowed MCP roots.",
-            details={"path": str(source), "roots": [str(root) for root in normalized_roots]},
+            f"Input path is outside the allowed MCP roots. Allowed roots: {roots_text} "
+            "(or pass a relative path under an allowed root).",
+            details={
+                "path": str(source),
+                "roots": [str(root) for root in normalized_roots],
+                "allowedRoots": [str(root) for root in normalized_roots],
+            },
         )
 
     if allowed_suffixes is not None:
@@ -368,6 +389,39 @@ def validate_session_token(provided: str | None, expected: str) -> None:
         )
 
 
+@dataclass(frozen=True)
+class SafetyOverride:
+    """Per-call replacement for the caller-dependent parts of ``McpSafetyPolicy``.
+
+    A remote transport installs one for the duration of a request so that its
+    roots and confirmation rules apply instead of the local ones. Tasks started
+    inside the request inherit it, because asyncio copies the current context.
+    """
+
+    roots: tuple[Path, ...]
+    requires_confirmation: Callable[[str], bool]
+    confirmation_callback: ConfirmationCallback | None
+    skip_hard_confirmations: bool = False
+
+
+_SAFETY_OVERRIDE: ContextVar[SafetyOverride | None] = ContextVar(
+    "loomstroke_mcp_safety_override", default=None
+)
+
+
+@contextmanager
+def safety_override(override: SafetyOverride) -> Iterator[None]:
+    token = _SAFETY_OVERRIDE.set(override)
+    try:
+        yield
+    finally:
+        _SAFETY_OVERRIDE.reset(token)
+
+
+def current_safety_override() -> SafetyOverride | None:
+    return _SAFETY_OVERRIDE.get()
+
+
 class McpSafetyPolicy:
     """Runtime policy for confirmation, roots, privacy, and local HTTP security."""
 
@@ -394,6 +448,24 @@ class McpSafetyPolicy:
         self.session_token = session_token or make_session_token()
 
     @property
+    def roots(self) -> Any:
+        override = _SAFETY_OVERRIDE.get()
+        return self._roots if override is None else override.roots
+
+    @roots.setter
+    def roots(self, value: Any) -> None:
+        self._roots = value
+
+    @property
+    def confirmation_callback(self) -> ConfirmationCallback | None:
+        override = _SAFETY_OVERRIDE.get()
+        return self._confirmation_callback if override is None else override.confirmation_callback
+
+    @confirmation_callback.setter
+    def confirmation_callback(self, value: ConfirmationCallback | None) -> None:
+        self._confirmation_callback = value
+
+    @property
     def external_services_allowed(self) -> bool:
         return external_services_allowed(self.settings)
 
@@ -403,9 +475,15 @@ class McpSafetyPolicy:
 
     @property
     def hard_confirmations_skipped(self) -> bool:
+        override = _SAFETY_OVERRIDE.get()
+        if override is not None:
+            return override.skip_hard_confirmations
         return hard_confirmations_skipped(self.settings)
 
     def requires_confirmation(self, operation: str) -> bool:
+        override = _SAFETY_OVERRIDE.get()
+        if override is not None:
+            return override.requires_confirmation(operation)
         return requires_confirmation_for_operation(self.settings, operation)
 
     async def require_confirmation(self, operation: str, details: Mapping[str, Any]) -> None:

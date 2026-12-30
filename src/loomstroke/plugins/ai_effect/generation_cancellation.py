@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 
 from .gateway_protocol import JobHandle
@@ -35,6 +36,10 @@ async def _cancel_acquired_job(handle: JobHandle, *, timeout_s: float | None = N
         stop.add_done_callback(_observe_timed_out_stop)
         stop.cancel()
         logger.warning("AI Effect job stop request timed out")
+        # Let the hung stop request receive its cancellation once; do not
+        # wait for it to finish (it may ignore the cancellation).
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.sleep(0)
         return
     _report_stop_failure(stop)
 

@@ -8,23 +8,26 @@ import numpy as np
 from numpy.typing import NDArray
 from PySide6.QtCore import QRect
 
+from loomstroke.core.deep_color.edit_guard import refused
 from loomstroke.core.fill.flood_fill import (
-    _apply_gap_close,
     _bounds_from_spans,
+    _close_gaps,
+    _photoshop_similar_pixels,
     _scanline_fill,
 )
+from loomstroke.core.stroke_coverage import stroke_state
 
 from .affine import placement
 from .buffer import NativeCmykBuffer
 from .color_transform import CmykColorTransform
 from .convert_command import ConvertNativeCmykCommand
 from .edit_history import commit_native_raster_command
-from .fill_spans import pattern_source_paint
+from .fill_spans import fill_reference, pattern_source_paint
+from .ink_stroke import NativeInkStroke
 from .patch_command import NativeCmykPatchCommand
 from .pixel_operations import NativeCmykPixelOperations
 from .pixels import NativeCmykPixels
-from .stroke_coverage import NativeCmykStrokeCoverage
-from .tool_space import is_placed, local_paint, selection_local
+from .tool_space import is_placed, selection_local
 
 
 class CanvasNativeCmykService:
@@ -41,6 +44,8 @@ class CanvasNativeCmykService:
         return None
 
     def convert(self, profile: bytes, *, source_profile: bytes | None = None) -> bool:
+        if refused(self.canvas, "Convert to CMYK"):
+            return False
         filter_pen = getattr(self.canvas, "_filter_pen_service", None)
         if filter_pen is not None:
             filter_pen.finalize()
@@ -70,6 +75,8 @@ class CanvasNativeCmykService:
         self._foreground = tuple(int(value) for value in np.rint(values * 65535 / 100))
 
     def convert_document(self, pages, profile, *, bits=8, source_profile=None):
+        if refused(self.canvas, "Convert to CMYK"):
+            return False
         from .document_convert_command import (  # noqa: PLC0415
             DocumentCmykConvertCommand,
         )
@@ -129,22 +136,39 @@ class CanvasNativeCmykService:
             return False
         if getattr(command.brush, "color_mixing", 0.0) != 0:
             return False
-        base = np.asarray(self.color(command.brush.color, layer), dtype=np.uint32)
-        command._native_ink_color = tuple(int(value) for value in base)
+        command._native_ink_color = self.color(command.brush.color, layer)
         command._native_plates = tuple(self.selected)
-        rendered = NativeCmykStrokeCoverage.render(self.canvas, command, layer, erase=erase)
-        if rendered is None:
-            return False
-        bounds, coverage, strength = rendered
-        color = ((base * strength[:, :, None] + 127) // 255).astype(layer.native_cmyk.inks.dtype)
-        return self._commit(layer, bounds, color, coverage, erase=erase, label="CMYK Stroke")
+        key = (
+            "native_cmyk",
+            layer.native_cmyk,
+            command._native_ink_color,
+            command._native_plates,
+            layer.alpha_lock,
+            erase,
+            NativeInkStroke.opacity(command, erase),
+        )
+        stroke = stroke_state(
+            self.canvas,
+            key,
+            lambda: NativeInkStroke(retain=self.canvas._in_transaction or is_placed(layer)),
+        )
+        try:
+            rendered = stroke.render(self.canvas, command, layer, erase=erase)
+            if rendered is None:
+                return False
+            return self._commit_local(
+                layer, *rendered, erase=erase, label="CMYK Stroke", stroke=stroke, command=command
+            )
+        except Exception:
+            self.canvas._stroke_coverage = None
+            raise
 
     def fill(self, command) -> bool:
         layer = self._target()
         if (
             layer is None
             or command.reference_layer_id not in (None, layer.id)
-            or command.connectivity != 8
+            or command.connectivity not in (4, 8)
         ):
             return False
         native = layer.native_cmyk
@@ -158,18 +182,12 @@ class CanvasNativeCmykService:
         height, width = native.alpha.shape
         if not (0 <= x < width and 0 <= y < height):
             return False
-        scale = 257 if native.inks.dtype == np.uint16 else 1
-        tolerance = command.color_tolerance * scale
-        difference = np.max(
-            np.abs(native.inks.astype(np.int32) - native.inks[y, x].astype(np.int32)), axis=2
-        )
-        alpha_difference = np.abs(native.alpha.astype(np.int32) - int(native.alpha[y, x]))
-        similar = (difference <= tolerance) & (alpha_difference <= tolerance)
-        if native.alpha[y, x] == 0:
-            similar = alpha_difference <= tolerance
+        # Photoshop compares a colour made from the inks alone, not that of the profile.
+        reference = fill_reference(native)
+        similar = _photoshop_similar_pixels(reference, reference[y, x], command.color_tolerance)
         if command.gap_close_px:
-            similar = _apply_gap_close(similar, command.gap_close_px)
-        spans = _scanline_fill(similar, x, y)
+            similar = _close_gaps(similar, command.gap_close_px)
+        spans = _scanline_fill(similar, x, y, command.connectivity)
         rect = _bounds_from_spans(spans)
         if rect is None:
             return False
@@ -289,10 +307,6 @@ class CanvasNativeCmykService:
             np.uint8
         )
 
-    def _commit(self, layer, bounds, color, coverage, *, erase=False, label):
-        rect, color, coverage = local_paint(layer, bounds, color, coverage)
-        return self._commit_local(layer, rect, color, coverage, erase=erase, label=label)
-
     def _commit_local(
         self,
         layer: Any,
@@ -303,17 +317,27 @@ class CanvasNativeCmykService:
         erase: bool = False,
         label: str,
         guard_history: bool = False,
+        stroke: NativeInkStroke | None = None,
+        command: Any = None,
     ) -> bool:
         if not np.any(coverage):
             return False
         rect = bounds.x(), bounds.y(), bounds.width(), bounds.height()
         before = layer.native_cmyk.region(rect)
-        after = NativeCmykPixelOperations.paint(
-            before, color, coverage, self.selected, erase=erase, alpha_lock=layer.alpha_lock
-        )
+        if stroke is None:
+            after = NativeCmykPixelOperations.paint(
+                before, color, coverage, self.selected, erase=erase, alpha_lock=layer.alpha_lock
+            )
+        else:
+            after = stroke.apply(
+                command, bounds, before, color, coverage, erase=erase, alpha_lock=layer.alpha_lock
+            )
         if np.array_equal(before.inks, after.inks) and np.array_equal(before.alpha, after.alpha):
             return False
-        return self._submit(layer, rect, before, after, label, guard_history=guard_history)
+        committed = self._submit(layer, rect, before, after, label, guard_history=guard_history)
+        if stroke is not None and not committed:
+            self.canvas._stroke_coverage = None
+        return committed
 
     def _submit(
         self,

@@ -398,11 +398,15 @@ class MainWindowPrintExportAction:
         if profile is None:
             return self._registry.srgb().profile_id
         try:
-            return self._registry.register(bytes(profile.data)).profile_id
+            info = self._registry.register(bytes(profile.data))
         except ValueError:
+            info = None
+        if info is None or info.colorspace != "RGB":
             # spec 11 §14: never fall back to sRGB silently for a tagged document.
+            # The rendered page pixels are RGB, so only an RGB profile describes them.
             self._warn("The document profile is not a usable ICC profile.")
             return None
+        return info.profile_id
 
     @staticmethod
     def _page_metadata_by_id(pages: Any, snapshot: Any, page_ids: Any) -> dict[str, Any]:

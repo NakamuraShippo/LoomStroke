@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 from PySide6.QtCore import QRect
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QImage
 
 from loomstroke.core.commands import EraseCommand, StampBrushCommand
 from loomstroke.core.japanese_text.linked_story import _locked
@@ -102,6 +102,27 @@ class CanvasStrokeTargetService:
     @staticmethod
     def stamp_points(cmd: StampBrushCommand) -> list[Any]:
         return list(getattr(cmd, "points", []))
+
+    def stamp_bounds(self, points: list[Any], brush: Any) -> QRect | None:
+        """Return the stamp bounds clipped to the selection, without any mask conversion."""
+        bounds = self.compute_stamp_bounds(points, brush)
+        if bounds is None:
+            return None
+        selection_mask, selection_bounds = self._owner._selection_clip_state()
+        if selection_mask is not None and selection_bounds is not None:
+            bounds = bounds.intersected(selection_bounds)
+            if bounds.isEmpty():
+                return None
+        return bounds
+
+    def selection_alpha_for_rect(
+        self, rect: QRect
+    ) -> tuple[NDArray[np.float32] | None, tuple[int, int]]:
+        """Return the selection alpha of ``rect`` only, with the canvas origin of the array."""
+        selection_mask, _ = self._owner._selection_clip_state()
+        if selection_mask is None:
+            return None, (0, 0)
+        return selection_alpha_in_rect(selection_mask, rect)
 
     def stamp_bounds_and_selection_alpha(
         self,
@@ -214,3 +235,29 @@ class CanvasStrokeTargetService:
         if clamped.isEmpty():
             return None
         return clamped
+
+
+def selection_alpha_in_rect(
+    mask: QImage, rect: QRect
+) -> tuple[NDArray[np.float32], tuple[int, int]]:
+    """Convert only ``rect`` of a selection mask to ``float32 / 255.0``.
+
+    Returns the alpha and the canvas position of its first element. Slicing the
+    result at ``[y - oy, x - ox]`` gives the same values as the full-canvas
+    ``mask.astype(np.float32) / 255.0`` at ``[y, x]``, without copying or
+    converting the rest of the mask.
+    """
+    image = mask
+    if image.format() != QImage.Format.Format_Alpha8:
+        image = image.convertToFormat(QImage.Format.Format_Alpha8)
+    area = rect.intersected(QRect(0, 0, image.width(), image.height()))
+    if area.isEmpty():
+        height, width = max(0, rect.height()), max(0, rect.width())
+        return np.zeros((height, width), dtype=np.float32), (rect.x(), rect.y())
+    stride = image.bytesPerLine()
+    buffer = memoryview(image.constBits())
+    rows = np.frombuffer(buffer, dtype=np.uint8, count=stride * image.height()).reshape(
+        image.height(), stride
+    )
+    region = rows[area.top() : area.bottom() + 1, area.left() : area.right() + 1]
+    return region.astype(np.float32) / 255.0, (area.x(), area.y())

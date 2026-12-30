@@ -79,6 +79,13 @@ class PsdDocumentReader:
         if self._pixels > self.MAX_PIXELS:
             raise ValueError("PSD decoded layers exceed the import budget")
 
+    def _consume_mask_pixels(self, source) -> None:
+        """Charge the stored mask size before ``topil()`` decodes it."""
+        width, height = max(0, int(source.width)), max(0, int(source.height))
+        if width * height > self.MAX_PIXELS:
+            raise ValueError("PSD layer mask exceeds the import limit")
+        self._consume_pixels(width, height)
+
     def _node(self, layer, path: Path, depth: int) -> PsdLayerNode:
         self._count += 1
         if depth > self.MAX_DEPTH or self._count > self.MAX_LAYERS:
@@ -113,6 +120,7 @@ class PsdDocumentReader:
         if layer.has_mask():
             source = layer.mask
             self._consume_pixels(self._width, self._height)
+            self._consume_mask_pixels(source)
             mask, enabled = _raster_mask(source, (self._width, self._height), (0, 0))
         return PsdLayerNode(
             **values,
@@ -176,6 +184,7 @@ class PsdDocumentReader:
             smart_object, rgba = self._smart_objects.read(layer, path, rgba)
         mask_data, mask_enabled = None, True
         if layer.has_mask() and not has_special:
+            self._consume_mask_pixels(layer.mask)
             mask_data, mask_enabled = _raster_mask(layer.mask, image.size, (layer.left, layer.top))
         return PsdLayerNode(
             **values,
@@ -197,6 +206,9 @@ class PsdDocumentReader:
 def _raster_mask(source, size, origin):
     mask = Image.new("L", size, source.background_color)
     pixels = source.topil()
-    if pixels is not None:
-        mask.paste(pixels, (source.left - origin[0], source.top - origin[1]))
+    if pixels is None:
+        if source.background_color >= 255:
+            return None, True  # An empty, fully revealing mask has no effect.
+        return np.asarray(mask).copy(), not source.disabled
+    mask.paste(pixels, (source.left - origin[0], source.top - origin[1]))
     return np.asarray(mask).copy(), not source.disabled

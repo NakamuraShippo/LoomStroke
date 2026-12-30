@@ -19,7 +19,8 @@
 /.update-backups/
 __pycache__/
 *.py[cod]
-!/src/loomstroke/core/paint_media/_loomstroke_paint.*.pyd
+!/src/loomstroke/core/paint_media/_loomstroke_paint.pyd
+!/src/loomstroke/engine/_loomstroke_engine.pyd
 *.nbc
 *.nbi
 *.egg-info/
@@ -38,6 +39,7 @@ __pycache__/
 /tests/
 /benchmarks/
 /scripts/
+/native/
 /tools/
 /src/tools/
 /artifacts/

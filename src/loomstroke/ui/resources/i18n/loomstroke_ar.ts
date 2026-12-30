@@ -1461,6 +1461,10 @@
 </context>
     <context>
         <name>BasicFillBucket</name>
+    <message>
+        <source>Anti-alias</source>
+        <translation>تنعيم الحواف</translation>
+    </message>
         <message>
             <source>Fill Mode</source>
             <translation>وضع التعبئة</translation>
@@ -1575,6 +1579,18 @@
 </context>
     <context>
         <name>BasicEraser</name>
+    <message>
+        <source>Flow</source>
+        <translation>التدفق</translation>
+    </message>
+    <message>
+        <source>Round</source>
+        <translation>مُنَحَّر</translation>
+    </message>
+    <message>
+        <source>Brush Tip</source>
+        <translation>نهاية الفرشاة</translation>
+    </message>
         <message>
             <source>Stays clean</source>
             <translation>تبقى نظيفة</translation>
@@ -3409,6 +3425,26 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>Flip V</source>
         <translation>قلب عمودي</translation>
+    </message>
+    <message>
+        <source>Interpolation</source>
+        <translation>الإدخال التدريجي</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>تعيين القفص</translation>
+    </message>
+    <message>
+        <source>Fold-Free</source>
+        <translation>بلا طيّ</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>إحداثيات القيمة المتوسطة</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>لا يمكن للتعيين بلا طيّ الوصول إلى شكل هذا القفص. خفّف تشويه القفص، أو اضبط تعيين القفص على إحداثيات القيمة المتوسطة.</translation>
     </message>
     <message>
         <source>Invert</source>
@@ -7199,6 +7235,14 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
 <context>
     <name>NativeCmyk</name>
     <message>
+        <source>Bits per channel:</source>
+        <translation>البتات لكل قناة:</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>لا يمكن تحويل مستندات 16 بت إلى CMYK بعد.</translation>
+    </message>
+    <message>
         <source>Convert all pages to editable CMYK with a CMYK ICC profile.</source>
         <translation>حوّل جميع الصفحات إلى CMYK قابل للتحرير باستخدام ملف تعريف ICC بنظام CMYK.</translation>
     </message>
@@ -7307,6 +7351,82 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 بت</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 بت</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>هذه العملية غير متاحة بعد في المستندات ذات 16 بت.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>يمكن عرض صورة 32 بت وتصديرها فقط، ولا يمكن تحريرها.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>لا يمكن حفظ صورة 32 بت كمشروع LoomStroke. استخدم التصدير بدلاً من ذلك.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>صور 32 بت (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>التعريض</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>إعادة إلى 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>يغيّر سطوع عرض الصورة فقط، بوحدات الوقفة. الصورة نفسها لا تتغير.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>لا يمكن تغيير التعريض لأن العرض عبر GPU غير مستخدم.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>قيم 32 بت (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>قيم 32 بت (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>قيم 32 بت (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>كما تظهر، 16 بت (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>كما تظهر، 8 بت (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>يحتفظ بجميع القيم، بما فيها ما يتجاوز 1.0. لا يُطبَّق التعريض.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>يحتفظ بالقيم التي تتجاوز 1.0 بدقة أقل وبدون شفافية. لا يُطبَّق التعريض.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>يكتب الصورة كما تظهر الآن، بتعريض {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>صورة OpenEXR (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>صورة Radiance HDR (*.hdr)</translation>
     </message>
     <message>
         <source>CMYK / 8 bit</source>
@@ -11664,6 +11784,18 @@ Please check that all image paths in your workflow are valid.
 <context>
     <name>DocumentModeDialog</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>التحويل إلى CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>التحويل بين 8 بت و16 بت</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>جدول الأوضاع والتقدير (لا يتغير المستند)</translation>
+    </message>
+    <message>
         <source>Bits</source>
         <translation>بتات</translation>
     </message>
@@ -15107,6 +15239,192 @@ After refreshing the token, any agents registered to this LoomStroke MCP server 
         <source>Skip additional confirmation dialogs</source>
         <translation>تجاهل النوافذ التأكيدية الإضافية</translation>
     </message>
+    <message>
+        <source>Access</source>
+        <translation>الصلاحيات</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>إضافة اتصال بعيد</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>استعراض…</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>معرّف العميل</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>تم تسجيل العميل</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>سر العميل</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>العملاء المتصلون</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>عنوان URL للموصل</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>تحرير</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>تفعيل الوصول البعيد (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>أدخل هذه القيم في إعدادات OAuth الخاصة بالعميل. يظهر السر الآن فقط، ولا يحتفظ LoomStroke إلا بقيمة التجزئة له.</translation>
+    </message>
+    <message>
+        <source>External services</source>
+        <translation>خدمات خارجية</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>آخر استخدام</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>السماح للعملاء بتسجيل أنفسهم</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>المنفذ المحلي</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>المنفذ المحلي على 127.0.0.1 الذي يعيد النفق التوجيه إليه.</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>الاسم</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>الاسم المعروض في قائمة العملاء:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>مطلوب عندما لا يحتوي العميل على حقول لمعرّف العميل والسر. لا يزال كل اتصال يحتاج إلى رمز الاقتران وموافقتك.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>لا توجد استدعاءات بعد.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>لم تتم الموافقة بعد</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>غير متاح</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>غير نشط</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>رمز الاقتران: {code}
+أدخله في صفحة الاتصال خلال {minutes}:{seconds}. يعمل الرمز مرة واحدة فقط.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>عنوان URL العام</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>تحديث</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>تسجيل عميل</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>تسجيل عميل…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>الوصول البعيد (متقدم)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>بحسب النفق الذي تستخدمه (مثل Tailscale Funnel)، يمكن الوصول إلى الوصول البعيد من الإنترنت. أوقفه وأوقف النفق عندما لا تستخدمه.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>سجل الاستدعاءات البعيدة</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>جذور الملفات البعيدة</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>إزالة</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>إزالة العميل</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>هل تريد إزالة {name}؟ سينتهي اتصاله الآن، ويجب توصيله مرة أخرى برمز اقتران جديد.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>قيد التشغيل</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>اختيار جذر الملفات البعيد</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>مجلدات مفصولة بفاصلة منقوطة يمكن للعملاء البعيدين القراءة منها والكتابة فيها. الفراغ يعني عدم الوصول إلى الملفات. منفصلة عن جذور الملفات المحلية.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>عرض سجل الاستدعاءات</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>الحالة</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>متوقف: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>عنوان HTTPS الذي ينشره النفق. يتصل العملاء البعيدون بهذا العنوان متبوعًا بـ /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>انتهت صلاحية رمز الاقتران.</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>عرض</translation>
+    </message>
 </context>
 <context>
     <name>MagicWand</name>
@@ -16056,6 +16374,10 @@ Operation: {operation}
 </context>
 <context>
     <name>NativeCmykConversionControls</name>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>البتات لكل قناة:</translation>
+    </message>
     <message>
         <source>Convert Document to CMYK</source>
         <translation>تحويل المستند إلى CMYK</translation>
@@ -21924,6 +22246,94 @@ Do you want to save them?</source>
 <context>
     <name>__shared__</name>
     <message>
+        <source>Convert to CMYK</source>
+        <translation>التحويل إلى CMYK</translation>
+    </message>
+    <message>
+        <source>8-bit / 16-bit Conversion</source>
+        <translation>التحويل بين 8 بت و16 بت</translation>
+    </message>
+    <message>
+        <source>Mode Table and Estimate (the document is not changed)</source>
+        <translation>جدول الأوضاع والتقدير (لا يتغير المستند)</translation>
+    </message>
+    <message>
+        <source>Bits per channel:</source>
+        <translation>البتات لكل قناة:</translation>
+    </message>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>تحويل جميع الصفحات بين 8 و16 بت لكل قناة.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>تحويل المستند إلى 16 بت</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>تحويل المستند إلى 8 بت</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>لا يمكن تحويل مستندات CMYK إلى 16 بت.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>تعذر تحويل المستند.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>جارٍ تحضير التحويل...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>لا يمكن أن تكون هذه الطبقات 16 بت بعد:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>و{count} أخرى</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>تم التحويل إلى 16 بت. التراجع يعيد 8 بت.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>تم التحويل إلى 8 بت. التراجع يعيد 16 بت.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>إنها طبقة CMYK.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>لها قناع طبقة.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>لها مرشح أو تأثير.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>يمكن أن تكون الطبقات النقطية والمجموعات فقط 16 بت.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>تم نقلها أو تحويلها.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>ليست بحجم الصفحة.</translation>
+    </message>
+    <message>
+        <source>16-bit documents cannot be converted to CMYK yet.</source>
+        <translation>لا يمكن تحويل مستندات 16 بت إلى CMYK بعد.</translation>
+    </message>
+    <message>
         <source>16-bit CMYK output requires the document ICC profile.</source>
         <translation>يتطلب إخراج CMYK بعمق 16 بت ملف تعريف ICC الخاص بالمستند.</translation>
     </message>
@@ -24568,6 +24978,10 @@ Select a file to recover.</source>
     <message>
         <source>Cache entries per layer</source>
         <translation>مداخل التخزين لكل طبقة</translation>
+    </message>
+    <message>
+        <source>Cage Mapping</source>
+        <translation>تعيين القفص</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -27902,6 +28316,10 @@ Select a file to recover.</source>
         <translation>خطوط تركيز</translation>
     </message>
     <message>
+        <source>Fold-Free</source>
+        <translation>بلا طيّ</translation>
+    </message>
+    <message>
         <source>Folder:</source>
         <translation>الدليل:</translation>
     </message>
@@ -29840,6 +30258,10 @@ Failed to initialise the GPU compositor. Please update your graphics driver and 
     <message>
         <source>Maximum expansion</source>
         <translation>التوسع الأقصى</translation>
+    </message>
+    <message>
+        <source>Mean Value</source>
+        <translation>إحداثيات القيمة المتوسطة</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -31958,6 +32380,82 @@ Type: {type}</source>
     <message>
         <source>RGB / 8 bit</source>
         <translation>RGB / 8 بت</translation>
+    </message>
+    <message>
+        <source>RGB / 16 bit</source>
+        <translation>RGB / 16 بت</translation>
+    </message>
+    <message>
+        <source>This operation is not available in 16-bit documents yet.</source>
+        <translation>هذه العملية غير متاحة بعد في المستندات ذات 16 بت.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image can only be viewed and exported. It cannot be edited.</source>
+        <translation>يمكن عرض صورة 32 بت وتصديرها فقط، ولا يمكن تحريرها.</translation>
+    </message>
+    <message>
+        <source>A 32-bit image cannot be saved as a LoomStroke project. Export it instead.</source>
+        <translation>لا يمكن حفظ صورة 32 بت كمشروع LoomStroke. استخدم التصدير بدلاً من ذلك.</translation>
+    </message>
+    <message>
+        <source>32-bit Images (*.exr *.hdr *.tif *.tiff)</source>
+        <translation>صور 32 بت (*.exr *.hdr *.tif *.tiff)</translation>
+    </message>
+    <message>
+        <source>Exposure</source>
+        <translation>التعريض</translation>
+    </message>
+    <message>
+        <source>Reset to 0</source>
+        <translation>إعادة إلى 0</translation>
+    </message>
+    <message>
+        <source>Changes only how bright the image is shown, in stops. The image itself stays the same.</source>
+        <translation>يغيّر سطوع عرض الصورة فقط، بوحدات الوقفة. الصورة نفسها لا تتغير.</translation>
+    </message>
+    <message>
+        <source>The exposure cannot be changed because the GPU display is not in use.</source>
+        <translation>لا يمكن تغيير التعريض لأن العرض عبر GPU غير مستخدم.</translation>
+    </message>
+    <message>
+        <source>32-bit values (OpenEXR)</source>
+        <translation>قيم 32 بت (OpenEXR)</translation>
+    </message>
+    <message>
+        <source>32-bit values (TIFF)</source>
+        <translation>قيم 32 بت (TIFF)</translation>
+    </message>
+    <message>
+        <source>32-bit values (Radiance HDR)</source>
+        <translation>قيم 32 بت (Radiance HDR)</translation>
+    </message>
+    <message>
+        <source>As shown, 16-bit (PNG)</source>
+        <translation>كما تظهر، 16 بت (PNG)</translation>
+    </message>
+    <message>
+        <source>As shown, 8-bit (PNG)</source>
+        <translation>كما تظهر، 8 بت (PNG)</translation>
+    </message>
+    <message>
+        <source>Keeps every value, also those above 1.0. The exposure is not applied.</source>
+        <translation>يحتفظ بجميع القيم، بما فيها ما يتجاوز 1.0. لا يُطبَّق التعريض.</translation>
+    </message>
+    <message>
+        <source>Keeps values above 1.0 less precisely, without transparency. The exposure is not applied.</source>
+        <translation>يحتفظ بالقيم التي تتجاوز 1.0 بدقة أقل وبدون شفافية. لا يُطبَّق التعريض.</translation>
+    </message>
+    <message>
+        <source>Writes the image as it looks now, at an exposure of {exposure} EV.</source>
+        <translation>يكتب الصورة كما تظهر الآن، بتعريض {exposure} EV.</translation>
+    </message>
+    <message>
+        <source>OpenEXR Image (*.exr)</source>
+        <translation>صورة OpenEXR (*.exr)</translation>
+    </message>
+    <message>
+        <source>Radiance HDR Image (*.hdr)</source>
+        <translation>صورة Radiance HDR (*.hdr)</translation>
     </message>
     <message>
         <source>Radial</source>
@@ -35096,6 +35594,10 @@ Do you want to save them?</source>
     <message>
         <source>The filter stroke failed. Previously committed pixels were preserved.</source>
         <translation>فشل ضربة المرشح. تم الحفاظ على البكسل المُرَكَّب سابقًا.</translation>
+    </message>
+    <message>
+        <source>The fold-free map cannot reach this cage. Ease the cage, or set Cage Mapping to Mean Value.</source>
+        <translation>لا يمكن للتعيين بلا طيّ الوصول إلى شكل هذا القفص. خفّف تشويه القفص، أو اضبط تعيين القفص على إحداثيات القيمة المتوسطة.</translation>
     </message>
     <message>
         <source>The font database is unavailable.</source>
@@ -38344,6 +38846,190 @@ Click to show as panel</source>
         <source>Replace Smart Object Contents</source>
         <translation>استبدال محتويات الكائن الذكي</translation>
     </message>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>أدخل عميل بعيد رمز الاقتران ويطلب الاتصال بـ LoomStroke.
+
+العميل: {name}
+العودة إلى: {host}</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>الصلاحيات</translation>
+    </message>
+    <message>
+        <source>Add remote connection</source>
+        <translation>إضافة اتصال بعيد</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>سماح</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>هل تسمح باتصال MCP البعيد؟</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>السماح للعميل بما يلي:</translation>
+    </message>
+    <message>
+        <source>Client ID</source>
+        <translation>معرّف العميل</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>تم تسجيل العميل</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>سر العميل</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>العملاء المتصلون</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>عنوان URL للموصل</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>رفض</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>تحرير المستند المفتوح</translation>
+    </message>
+    <message>
+        <source>Enable remote access (OAuth)</source>
+        <translation>تفعيل الوصول البعيد (OAuth)</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>أدخل هذه القيم في إعدادات OAuth الخاصة بالعميل. يظهر السر الآن فقط، ولا يحتفظ LoomStroke إلا بقيمة التجزئة له.</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>آخر استخدام</translation>
+    </message>
+    <message>
+        <source>Let clients register themselves</source>
+        <translation>السماح للعملاء بتسجيل أنفسهم</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>المنفذ المحلي</translation>
+    </message>
+    <message>
+        <source>Local port on 127.0.0.1 that the tunnel forwards to.</source>
+        <translation>المنفذ المحلي على 127.0.0.1 الذي يعيد النفق التوجيه إليه.</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>الاسم المعروض في قائمة العملاء:</translation>
+    </message>
+    <message>
+        <source>Needed when the client has no fields for a client ID and secret. Every connection still needs the pairing code and your approval.</source>
+        <translation>مطلوب عندما لا يحتوي العميل على حقول لمعرّف العميل والسر. لا يزال كل اتصال يحتاج إلى رمز الاقتران وموافقتك.</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>لا توجد استدعاءات بعد.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>لم تتم الموافقة بعد</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>غير متاح</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>رمز الاقتران: {code}
+أدخله في صفحة الاتصال خلال {minutes}:{seconds}. يعمل الرمز مرة واحدة فقط.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>عنوان URL العام</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>تسجيل عميل</translation>
+    </message>
+    <message>
+        <source>Register client…</source>
+        <translation>تسجيل عميل…</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>الوصول البعيد (متقدم)</translation>
+    </message>
+    <message>
+        <source>Remote access can be reached from the internet, depending on your tunnel (for example Tailscale Funnel). Turn it off and stop the tunnel when you do not use it.</source>
+        <translation>بحسب النفق الذي تستخدمه (مثل Tailscale Funnel)، يمكن الوصول إلى الوصول البعيد من الإنترنت. أوقفه وأوقف النفق عندما لا تستخدمه.</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>سجل الاستدعاءات البعيدة</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>تستخدم الاستدعاءات البعيدة جذور الملفات البعيدة، وتسأل دائمًا قبل استخدام الخدمات الخارجية. يمكنك إزالة العميل لاحقًا من التفضيلات.</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>جذور الملفات البعيدة</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>إزالة العميل</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>هل تريد إزالة {name}؟ سينتهي اتصاله الآن، ويجب توصيله مرة أخرى برمز اقتران جديد.</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>اختيار جذر الملفات البعيد</translation>
+    </message>
+    <message>
+        <source>Semicolon-separated folders remote clients may read and write. Empty means no file access. Separate from the local file roots.</source>
+        <translation>مجلدات مفصولة بفاصلة منقوطة يمكن للعملاء البعيدين القراءة منها والكتابة فيها. الفراغ يعني عدم الوصول إلى الملفات. منفصلة عن جذور الملفات المحلية.</translation>
+    </message>
+    <message>
+        <source>Show call log</source>
+        <translation>عرض سجل الاستدعاءات</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>متوقف: {error}</translation>
+    </message>
+    <message>
+        <source>The HTTPS address your tunnel publishes. Remote clients connect to this address followed by /mcp.</source>
+        <translation>عنوان HTTPS الذي ينشره النفق. يتصل العملاء البعيدون بهذا العنوان متبوعًا بـ /mcp.</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>انتهت صلاحية رمز الاقتران.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>سجّل هذا العميل نفسه عبر الإنترنت. اسمح له فقط إذا كنت قد بدأت هذا الاتصال بنفسك للتو.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>استخدام الخدمات الخارجية (ComfyUI، LLM) وتغيير اتصالاتها</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>عرض المستندات والطبقات والإعدادات</translation>
+    </message>
 </context>
 <context>
     <name>app_ai_effect_generation_commit</name>
@@ -40569,6 +41255,261 @@ Click to show as panel</source>
     <message>
         <source>Remove</source>
         <translation>إزالة</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteConsentDialog</name>
+    <message>
+        <source>A remote client entered the pairing code and asks to connect to LoomStroke.
+
+Client: {name}
+Returns to: {host}</source>
+        <translation>أدخل عميل بعيد رمز الاقتران ويطلب الاتصال بـ LoomStroke.
+
+العميل: {name}
+العودة إلى: {host}</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>سماح</translation>
+    </message>
+    <message>
+        <source>Allow remote MCP connection?</source>
+        <translation>هل تسمح باتصال MCP البعيد؟</translation>
+    </message>
+    <message>
+        <source>Allow the client to:</source>
+        <translation>السماح للعميل بما يلي:</translation>
+    </message>
+    <message>
+        <source>Deny</source>
+        <translation>رفض</translation>
+    </message>
+    <message>
+        <source>Edit the open document</source>
+        <translation>تحرير المستند المفتوح</translation>
+    </message>
+    <message>
+        <source>Remote calls use the remote file roots and always ask before external services are used. You can remove the client later in Preferences.</source>
+        <translation>تستخدم الاستدعاءات البعيدة جذور الملفات البعيدة، وتسأل دائمًا قبل استخدام الخدمات الخارجية. يمكنك إزالة العميل لاحقًا من التفضيلات.</translation>
+    </message>
+    <message>
+        <source>This client registered itself over the internet. Allow it only if you just started this connection yourself.</source>
+        <translation>سجّل هذا العميل نفسه عبر الإنترنت. اسمح له فقط إذا كنت قد بدأت هذا الاتصال بنفسك للتو.</translation>
+    </message>
+    <message>
+        <source>Use external services (ComfyUI, LLM) and change their connections</source>
+        <translation>استخدام الخدمات الخارجية (ComfyUI، LLM) وتغيير اتصالاتها</translation>
+    </message>
+    <message>
+        <source>View documents, layers, and settings</source>
+        <translation>عرض المستندات والطبقات والإعدادات</translation>
+    </message>
+</context>
+<context>
+    <name>McpRemoteSection</name>
+    <message>
+        <source>Access</source>
+        <translation>الصلاحيات</translation>
+    </message>
+    <message>
+        <source>Connected clients</source>
+        <translation>العملاء المتصلون</translation>
+    </message>
+    <message>
+        <source>Connector URL</source>
+        <translation>عنوان URL للموصل</translation>
+    </message>
+    <message>
+        <source>Last used</source>
+        <translation>آخر استخدام</translation>
+    </message>
+    <message>
+        <source>Local port</source>
+        <translation>المنفذ المحلي</translation>
+    </message>
+    <message>
+        <source>LoomStroke MCP</source>
+        <translation>LoomStroke MCP</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>الاسم</translation>
+    </message>
+    <message>
+        <source>Name shown in the client list:</source>
+        <translation>الاسم المعروض في قائمة العملاء:</translation>
+    </message>
+    <message>
+        <source>No calls yet.</source>
+        <translation>لا توجد استدعاءات بعد.</translation>
+    </message>
+    <message>
+        <source>Not approved yet</source>
+        <translation>لم تتم الموافقة بعد</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>غير متاح</translation>
+    </message>
+    <message>
+        <source>Not running</source>
+        <translation>غير نشط</translation>
+    </message>
+    <message>
+        <source>Pairing code: {code}
+Enter it on the connection page within {minutes}:{seconds}. The code works once.</source>
+        <translation>رمز الاقتران: {code}
+أدخله في صفحة الاتصال خلال {minutes}:{seconds}. يعمل الرمز مرة واحدة فقط.</translation>
+    </message>
+    <message>
+        <source>Public URL</source>
+        <translation>عنوان URL العام</translation>
+    </message>
+    <message>
+        <source>Register client</source>
+        <translation>تسجيل عميل</translation>
+    </message>
+    <message>
+        <source>Remote access (advanced)</source>
+        <translation>الوصول البعيد (متقدم)</translation>
+    </message>
+    <message>
+        <source>Remote call log</source>
+        <translation>سجل الاستدعاءات البعيدة</translation>
+    </message>
+    <message>
+        <source>Remote file roots</source>
+        <translation>جذور الملفات البعيدة</translation>
+    </message>
+    <message>
+        <source>Remove client</source>
+        <translation>إزالة العميل</translation>
+    </message>
+    <message>
+        <source>Remove {name}? Its connection ends now, and it must be connected again with a new pairing code.</source>
+        <translation>هل تريد إزالة {name}؟ سينتهي اتصاله الآن، ويجب توصيله مرة أخرى برمز اقتران جديد.</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>قيد التشغيل</translation>
+    </message>
+    <message>
+        <source>Select Remote File Root</source>
+        <translation>اختيار جذر الملفات البعيد</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>الحالة</translation>
+    </message>
+    <message>
+        <source>Stopped: {error}</source>
+        <translation>متوقف: {error}</translation>
+    </message>
+    <message>
+        <source>The pairing code has expired.</source>
+        <translation>انتهت صلاحية رمز الاقتران.</translation>
+    </message>
+</context>
+<context>
+    <name>_ClientSecretDialog</name>
+    <message>
+        <source>Client ID</source>
+        <translation>معرّف العميل</translation>
+    </message>
+    <message>
+        <source>Client registered</source>
+        <translation>تم تسجيل العميل</translation>
+    </message>
+    <message>
+        <source>Client secret</source>
+        <translation>سر العميل</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>Enter these in the client's OAuth settings. The secret is shown only now; LoomStroke keeps only a hash of it.</source>
+        <translation>أدخل هذه القيم في إعدادات OAuth الخاصة بالعميل. يظهر السر الآن فقط، ولا يحتفظ LoomStroke إلا بقيمة التجزئة له.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversion</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>تحويل جميع الصفحات بين 8 و16 بت لكل قناة.</translation>
+    </message>
+    <message>
+        <source>Convert Document to 16-bit</source>
+        <translation>تحويل المستند إلى 16 بت</translation>
+    </message>
+    <message>
+        <source>Convert Document to 8-bit</source>
+        <translation>تحويل المستند إلى 8 بت</translation>
+    </message>
+    <message>
+        <source>CMYK documents cannot be converted to 16-bit.</source>
+        <translation>لا يمكن تحويل مستندات CMYK إلى 16 بت.</translation>
+    </message>
+    <message>
+        <source>The document could not be converted.</source>
+        <translation>تعذر تحويل المستند.</translation>
+    </message>
+    <message>
+        <source>Preparing the conversion...</source>
+        <translation>جارٍ تحضير التحويل...</translation>
+    </message>
+    <message>
+        <source>These layers cannot be 16-bit yet:</source>
+        <translation>لا يمكن أن تكون هذه الطبقات 16 بت بعد:</translation>
+    </message>
+    <message>
+        <source>{layer}: {reason}</source>
+        <translation>{layer}: {reason}</translation>
+    </message>
+    <message>
+        <source>and {count} more</source>
+        <translation>و{count} أخرى</translation>
+    </message>
+    <message>
+        <source>Converted to 16-bit. Undo restores 8-bit.</source>
+        <translation>تم التحويل إلى 16 بت. التراجع يعيد 8 بت.</translation>
+    </message>
+    <message>
+        <source>Converted to 8-bit. Undo restores 16-bit.</source>
+        <translation>تم التحويل إلى 8 بت. التراجع يعيد 16 بت.</translation>
+    </message>
+    <message>
+        <source>It is a CMYK layer.</source>
+        <translation>إنها طبقة CMYK.</translation>
+    </message>
+    <message>
+        <source>It has a layer mask.</source>
+        <translation>لها قناع طبقة.</translation>
+    </message>
+    <message>
+        <source>It has a filter or an effect.</source>
+        <translation>لها مرشح أو تأثير.</translation>
+    </message>
+    <message>
+        <source>Only raster layers and groups can be 16-bit.</source>
+        <translation>يمكن أن تكون الطبقات النقطية والمجموعات فقط 16 بت.</translation>
+    </message>
+    <message>
+        <source>It is moved or transformed.</source>
+        <translation>تم نقلها أو تحويلها.</translation>
+    </message>
+    <message>
+        <source>It is not the size of the page.</source>
+        <translation>ليست بحجم الصفحة.</translation>
+    </message>
+</context>
+<context>
+    <name>DeepColorConversionControls</name>
+    <message>
+        <source>Convert all pages between 8 and 16 bits per channel.</source>
+        <translation>تحويل جميع الصفحات بين 8 و16 بت لكل قناة.</translation>
     </message>
 </context>
 </TS>

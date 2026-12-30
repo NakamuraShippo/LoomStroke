@@ -57,8 +57,13 @@ class PrintPageConverter:
     ) -> None:
         if output not in self.OUTPUTS:
             raise ValueError(f"unsupported print output: {output}")
-        if registry.profile_bytes(source_profile_id) is None:
+        source_info = registry.info(source_profile_id)
+        if source_info is None or registry.profile_bytes(source_profile_id) is None:
             raise ValueError(f"unknown source profile: {source_profile_id}")
+        if source_info.colorspace != "RGB":
+            raise ValueError(
+                f"source profile {source_info.name!r} is {source_info.colorspace}, not RGB"
+            )
         self._registry = registry
         self._output = output
         self._source_profile_id = source_profile_id

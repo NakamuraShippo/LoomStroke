@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     class _CanvasServiceCommandApiBase(CanvasServiceAccessorsMixin):
         _command_dispatcher: Any
         _in_transaction: bool
+        _stroke_coverage: tuple[tuple, Any] | None
         _txn_preimage_capture: Any
 
 else:
@@ -68,6 +69,12 @@ class CanvasServiceCommandApiMixin(_CanvasServiceCommandApiBase):
     def submit(self, cmd: Command, *, merge_key: str | None = None) -> bool:
         """Submit a command through the command dispatcher boundary."""
 
+        # Taper and recontour capture commands wrap the live stroke.
+        if not isinstance(
+            getattr(cmd, "stroke", cmd), (PaintCommand, StampBrushCommand, EraseCommand)
+        ):
+            # An intervening edit can change the backdrop within the history group.
+            self._stroke_coverage = None
         success = cast(bool, self._command_dispatcher.submit(cmd, merge_key=merge_key))
         if success:
             notify_document_capture_committed(cmd)

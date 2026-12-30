@@ -40,6 +40,7 @@ from loomstroke.core.export_naming import (
     render_export_names,
     validate_template,
 )
+from loomstroke.io import atomic_export_writer
 from loomstroke.io.layer_io import DocumentMetadata, DocumentSnapshot, LayerIO, LayerSnapshot
 from loomstroke.platform.async_task_owner import cancel_tasks_for_shutdown
 from loomstroke.ui.canvas.page_scene_snapshot import array_to_qimage as _shared_array_to_qimage
@@ -337,6 +338,7 @@ class LoomStrokeMcpService:
                     "loomstroke_submit_generation"
                 ),
                 "rootsRequiredForFileWrites": True,
+                "allowedRoots": [str(root) for root in self.safety.roots],
                 "credentialReadOnDemandOnly": True,
                 "localHttpDefaultDisabled": True,
                 "localHttpBindHost": "127.0.0.1",
@@ -1288,11 +1290,11 @@ class LoomStrokeMcpService:
 
     # ------------------------------------------------------------------
     # Scene snapshots and render preview
-    def get_scene_snapshot(self, *, raw: bool = False) -> Any:
+    def get_scene_snapshot(self, *, raw: bool = False, compact: bool = False) -> Any:
         scene = self._current_scene_snapshot()
         if raw:
             return scene
-        return serialize_scene_snapshot(scene)
+        return serialize_scene_snapshot(scene, compact=compact)
 
     def get_ai_effect_layer_state(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         layer_id = self._required_str(arguments, "layerId")
@@ -1302,11 +1304,13 @@ class LoomStrokeMcpService:
         include_workflow = bool(
             arguments.get("includeWorkflow", arguments.get("include_workflow", False))
         )
+        compact = bool(arguments.get("compact", False))
         layer = self._find_ai_effect_render_layer(layer_id)
         return build_ai_effect_layer_state_schema(
             layer,
             include_gateway_file=include_gateway_file or include_workflow,
             include_workflow=include_workflow,
+            compact=compact,
         )
 
     async def wait_layer_ready(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
@@ -3569,11 +3573,13 @@ class LoomStrokeMcpService:
 
     async def get_ai_effect_preset_detail(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
         preset_id = self._required_str(arguments, "presetId")
+        compact = bool(arguments.get("compact", False))
         presets = await pct.collect_ai_effect_presets(self)
         detail = pct.build_ai_effect_preset_detail(
             presets,
             preset_id,
             external_services_allowed=self.safety.external_services_allowed,
+            compact=compact,
         )
         if detail is None:
             raise self._not_found("preset", preset_id)
@@ -5737,14 +5743,12 @@ def _json_payload_size(payload: Any) -> int:
 
 
 def _write_bytes_atomically(target: Path, payload: bytes) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
+    # The shared writer uses a unique temporary, fsyncs it and refuses links;
+    # a fixed "<name>.tmp" could collide with a concurrent export.
     try:
-        tmp.write_bytes(payload)
-        tmp.replace(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        atomic_export_writer.write_atomically(target, lambda path: path.write_bytes(payload))
     except Exception as exc:
-        with contextlib.suppress(FileNotFoundError):
-            tmp.unlink()
         raise McpStructuredError(
             ReasonCode.BACKEND_FAILED,
             "Comic package export failed.",

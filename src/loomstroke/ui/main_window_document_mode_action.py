@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 from PySide6.QtGui import QImage
 
+from loomstroke.core.deep_color.edit_guard import view_only_refused
 from loomstroke.core.print_modes import DocumentColorMode
 
 from .dialogs.document_mode_dialog import DocumentModeDialog
@@ -42,6 +43,10 @@ class MainWindowDocumentModeAction:
                     sha256(profile).hexdigest(),
                     compositing_policy="native_cmyk",
                 )
+        if canvas is not None and hasattr(canvas, "_flatten_layers"):
+            for layer in canvas._flatten_layers():
+                if getattr(layer, "deep_color", None) is not None:
+                    return DocumentColorMode(layer.deep_color.mode_id)
         return DocumentColorMode.default()
 
     def canvas_size(self) -> tuple[int, int]:
@@ -85,6 +90,8 @@ class MainWindowDocumentModeAction:
             return ""
 
     def run(self) -> bool:
+        if view_only_refused(getattr(self.host(), "canvas", None), "Document Mode"):
+            return False
         dialog = self._dialog_factory(
             current_mode=self.current_mode(),
             canvas_size=self.canvas_size(),

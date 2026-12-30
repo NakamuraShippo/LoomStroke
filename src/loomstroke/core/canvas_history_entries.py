@@ -14,6 +14,7 @@ from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage
 
 from loomstroke.core.commands import BlendMode, Command
+from loomstroke.core.history_tile_payload import TiledImagePayload, tiled_payloads
 from loomstroke.core.selection_backing_history import BackingExpansion
 
 
@@ -30,8 +31,12 @@ def _compress_qimage(img: QImage) -> tuple[bytes, int, int, QImage.Format]:
     return (zlib.compress(raw, 0), w, h, fmt)
 
 
-def _decompress_qimage(data: bytes, w: int, h: int, fmt: QImage.Format) -> QImage:
-    """Reconstruct a QImage from compressed data."""
+def _decompress_qimage(
+    data: bytes | TiledImagePayload, w: int, h: int, fmt: QImage.Format
+) -> QImage:
+    """Reconstruct a QImage from compressed data or shared tiles."""
+    if isinstance(data, TiledImagePayload):
+        return data.to_qimage(fmt)
     raw = zlib.decompress(data)
     img = QImage(raw, w, h, fmt).copy()  # .copy() detaches from raw buffer
     return img
@@ -39,12 +44,16 @@ def _decompress_qimage(data: bytes, w: int, h: int, fmt: QImage.Format) -> QImag
 
 @dataclass(slots=True)
 class _HistoryPatch:
-    """Captured region for undo/redo operations (zlib-compressed)."""
+    """Captured region for undo/redo operations.
+
+    A small region is zlib-compressed; a large one is kept as shared
+    immutable tiles (``history_tile_payload``).
+    """
 
     layer_id: str
     rect: QRect
-    _before_data: bytes
-    _after_data: bytes
+    _before_data: bytes | TiledImagePayload
+    _after_data: bytes | TiledImagePayload
     _img_w: int
     _img_h: int
     _img_fmt: QImage.Format
@@ -60,6 +69,18 @@ class _HistoryPatch:
         after: QImage,
         metadata: dict[str, Any] | None = None,
     ) -> _HistoryPatch:
+        tiled = tiled_payloads(layer_id, rect, before, after)
+        if tiled is not None:
+            return cls(
+                layer_id=layer_id,
+                rect=rect,
+                _before_data=tiled[0],
+                _after_data=tiled[1],
+                _img_w=before.width(),
+                _img_h=before.height(),
+                _img_fmt=before.format(),
+                metadata=metadata or {},
+            )
         b_data, w, h, fmt = _compress_qimage(before)
         a_data, _, _, _ = _compress_qimage(after)
         return cls(
@@ -104,6 +125,8 @@ class _ResizeSnapshot:
     # Runtime-only metadata for editable layer geometry (e.g. panel trees).
     layer_metadata: dict[str, Any] = field(default_factory=dict)
     native_layers: dict[str, Any] = field(default_factory=dict)
+    # layer_id -> DeepColorPixels of each 16-bit layer (restored as they are, every time).
+    deep_layers: dict[str, Any] = field(default_factory=dict)
     layer_masks: list[tuple[str, bytes, int, int, QImage.Format]] = field(default_factory=list)
     effect_masks: list[tuple[str, bytes, int, int, QImage.Format]] = field(default_factory=list)
     layer_transforms: dict[str, Any] = field(default_factory=dict)

@@ -82,5 +82,9 @@ def edge_ownership_masks(page_size, points, owners, *, corner_radius):
         bottom = min(top + 64, height)
         labels = ownership_labels(width, top, bottom, points, owners, corner_radius)
         for index, row in enumerate(rows):
-            row[top:bottom, :width] = (labels == index).astype(np.uint8) * 255
+            # Compare into the mask's own bytes and negate them (1 becomes 255): an
+            # intermediate array for each step costs several times the labels themselves.
+            owned = row[top:bottom, :width]
+            np.equal(labels, index, out=owned.view(np.bool_))
+            np.negative(owned.view(np.int8), out=owned.view(np.int8))
     return masks

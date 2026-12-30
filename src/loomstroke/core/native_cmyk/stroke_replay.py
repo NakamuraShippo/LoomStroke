@@ -3,13 +3,11 @@
 from types import SimpleNamespace
 from typing import Any
 
-import numpy as np
 from PySide6.QtCore import QRect
 
-from .pixel_operations import NativeCmykPixelOperations
-from .stroke_coverage import NativeCmykStrokeCoverage
+from .ink_stroke import NativeInkStroke
 from .stroke_image import NativeStrokeImage
-from .tool_space import is_placed, local_paint
+from .tool_space import is_placed
 
 
 def render_native_stroke(
@@ -26,22 +24,18 @@ def render_native_stroke(
     layer = (
         actual_layer
         if placed
-        else SimpleNamespace(image=image, offset_x=region.x(), offset_y=region.y())
+        else SimpleNamespace(
+            image=image, native_cmyk=image, offset_x=region.x(), offset_y=region.y()
+        )
     )
+    stroke = NativeInkStroke()
     for command in commands:
-        rendered = NativeCmykStrokeCoverage.render(canvas, command, layer, tips=tips)
+        rendered = stroke.render(canvas, command, layer, tips=tips)
         if rendered is None:
             continue
-        bounds, coverage, strength = rendered
-        sample = getattr(command, "_native_ink_color", None)
-        if sample is None:
-            raise ValueError("Native stroke ink sample was not captured")
-        values = np.asarray(sample, np.uint32)
-        color = ((values * strength[:, :, None] + 127) // 255).astype(image.inks.dtype)
+        local, color, coverage = rendered
         if placed:
-            bounds, color, coverage = local_paint(actual_layer, bounds, color, coverage)
-            bounds = bounds.translated(actual_layer.offset_x, actual_layer.offset_y)
-        local = bounds.translated(-region.topLeft())
+            local = local.translated(layer.offset_x - region.x(), layer.offset_y - region.y())
         overlap = local.intersected(QRect(0, 0, image.width(), image.height()))
         if overlap.isEmpty():
             continue
@@ -51,13 +45,7 @@ def render_native_stroke(
             color = color[dy : dy + overlap.height(), dx : dx + overlap.width()]
             local = overlap
         before = image.copy(local).snapshot()
-        after = NativeCmykPixelOperations.paint(
-            before,
-            color,
-            coverage,
-            getattr(command, "_native_plates", (0, 1, 2, 3)),
-            alpha_lock=alpha_lock,
-        )
+        after = stroke.apply(command, local, before, color, coverage, alpha_lock=alpha_lock)
         image.paste(
             NativeStrokeImage(after.inks.copy(), after.alpha.copy(), after.profile),
             local.x(),

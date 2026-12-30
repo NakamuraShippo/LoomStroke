@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from loomstroke.core.deep_color.edit_guard import refused
+
 from .clear_layer_content_command import ClearLayerContentCommand
 
 logger = logging.getLogger("loomstroke.core.canvas_service_simple")
@@ -34,7 +36,7 @@ class CanvasLayerContentMutationService:
             # indexing here would write pixels into the group instead.
             target_layer = self._owner._get_active_layer()
 
-        if not target_layer:
+        if not target_layer or refused(self._owner, "Clear Layer"):
             return
         if target_layer.locked or target_layer.alpha_lock:
             logger.info("Layer %s is locked; clear skipped", target_layer.name)

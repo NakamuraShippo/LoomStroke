@@ -14,6 +14,7 @@ class PenContact:
         # Optional tip coverage on the brush grid (soft edge, imported tip image).
         self.shape = None
         self.rotates = False
+        self._tilt = self._tilt_distance = None
 
     def set_shape(self, shape, *, rotates=False):
         self.shape = np.ascontiguousarray(shape, dtype=np.float32)
@@ -43,6 +44,17 @@ class PenContact:
         if upright:
             mask = np.full(self.x.shape, weight, dtype=np.float32)
         else:
+            radius = self.pad * (0.42 + 0.58 * math.sqrt(pressure))
+            mask = np.clip(radius + 0.65 - self._distance(tilt_x, tilt_y), 0, 1) * weight
+        if self.shape is not None:
+            mask = mask * self._shape_at(angle)
+        self.mask = mask
+        self.last = key
+
+    def _distance(self, tilt_x, tilt_y):
+        """Distance of every pixel from the centre of the contact patch, in its metric."""
+        tilt = tilt_x, tilt_y
+        if self._tilt != tilt:
             # Qt reports the tilt in degrees in each axis plane. The projected shaft
             # defines the long axis of an elliptical contact patch on the paper.
             tx = math.tan(math.radians(max(-85.0, min(85.0, tilt_x))))
@@ -51,15 +63,12 @@ class PenContact:
             ux, uy = (tx / slope, ty / slope) if slope else (1.0, 0.0)
             sine = slope / math.hypot(1.0, slope)
             aspect = 1.0 - 0.54 * sine
-            radius = self.pad * (0.42 + 0.58 * math.sqrt(pressure))
             along = self.x * ux + self.y * uy
             across = (self.y * ux - self.x * uy) / aspect
-            distance = np.hypot(along, across)
-            mask = np.clip(radius + 0.65 - distance, 0, 1) * weight
-        if self.shape is not None:
-            mask = mask * self._shape_at(angle)
-        self.mask = mask
-        self.last = key
+            # Pressure changes with every dab of a pen; the patch keeps its shape until
+            # the pen tilts, so its distances are kept for the next dab.
+            self._tilt, self._tilt_distance = tilt, np.hypot(along, across)
+        return self._tilt_distance
 
     def apply(self, footprint):
         return footprint if self.mask is None else footprint * self.mask

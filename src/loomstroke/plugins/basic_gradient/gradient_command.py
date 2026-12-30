@@ -56,12 +56,14 @@ def _render_gradient(
     stops: GradientStops | None = None,
     *,
     pixel_transform: Affine2D | None = None,
+    dither_steps: float = 255.0,
 ) -> np.ndarray:
     """Render a gradient into an HxWx4 float32 RGBA array (0-255 range).
 
     If *stops* is provided, it defines intermediate color stops between
     *color_a* (pos=0) and *color_b* (pos=1).  Each entry is
     ``(position, (r, g, b, a))`` with values in the 0-255 range.
+    The dither moves each pixel by up to half of one of *dither_steps* steps.
     """
     xx, yy = _gradient_coordinates(width, height, pixel_transform)
 
@@ -82,7 +84,7 @@ def _render_gradient(
 
     if dither:
         noise = np.random.default_rng(42).uniform(-0.5, 0.5, t.shape).astype(np.float32)
-        t = np.clip(t + noise / 255.0, 0.0, 1.0)
+        t = np.clip(t + noise / np.float32(dither_steps), 0.0, 1.0)
 
     # Build full stop list (always includes endpoints)
     all_stops: list[tuple[float, np.ndarray]] = [
@@ -151,6 +153,8 @@ class GradientCommand(Command):
         self._dither = dither
         self._stops = stops
         self._backup: np.ndarray | None = None
+        # A deep colour layer: the tiles the gradient changed (`deep_color.gradient`).
+        self._native_patch: Any | None = None
         self._document_capture_lease: DocumentCaptureLease | None = None
         self._gradient_preview_owner: Any | None = None
         self._gradient_preview_aborted = False
@@ -198,10 +202,10 @@ class GradientCommand(Command):
         layer = self._target_layer(canvas)
         if layer is None or not _layer_allows_edit(layer):
             return False
-
-        target = _get_target_array(layer)
+        deep = getattr(layer, "deep_color", None) is not None
+        target = None if deep else _get_target_array(layer)
         if target is None:
-            return False
+            return deep and self._apply_deep(canvas, layer)
 
         height, width = target.shape[:2]
         mapping = _layer_transform(layer).to_affine()
@@ -281,8 +285,8 @@ class GradientCommand(Command):
                 return False
             self._executed = False
             return True
-        if not self._executed or self._backup is None:
-            return False
+        if self._native_patch is not None or not self._executed or self._backup is None:
+            return self._native_patch is not None and self._revert_deep(canvas)
         layer = self._target_layer(canvas)
         if layer is None:
             return False
@@ -303,6 +307,34 @@ class GradientCommand(Command):
         self._executed = False
         self._on_document_capture_committed()
         return True
+
+    def _apply_deep(self, canvas: Any, layer: Any) -> bool:
+        patch = self._native_patch
+        if patch is None:
+            from ...core.deep_color.gradient import apply_gradient  # noqa: PLC0415
+
+            return apply_gradient(self, canvas, layer)
+        # Redo puts back the tiles drawn the first time, whatever the selection is now.
+        if not patch.apply(canvas):
+            return False
+        self._dirty_region = patch.dirty_region
+        self._executed = True
+        return True
+
+    def _revert_deep(self, canvas: Any) -> bool:
+        patch = self._native_patch
+        if not self._executed or patch is None or not patch.revert(canvas):
+            return False
+        self._dirty_region = patch.dirty_region
+        self._executed = False
+        self._on_document_capture_committed()
+        return True
+
+    @property
+    def retained_bytes(self) -> int | None:
+        if self._native_patch is not None:
+            return int(self._native_patch.retained_bytes)
+        return None
 
 
 def _get_target_array(layer: Any) -> np.ndarray | None:

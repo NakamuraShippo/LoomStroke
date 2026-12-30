@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import copy
 import logging
-import time
 from collections.abc import Callable, Mapping
 from typing import Any
+
+from .unique_time import unique_time_ns
 
 logger = logging.getLogger("loomstroke.core.canvas_service_simple")
 
@@ -20,7 +21,7 @@ class CanvasAIEffectStateService:
         *,
         layer_type: type[Any],
         events: Any,
-        time_ns: Callable[[], int] = time.time_ns,
+        time_ns: Callable[[], int] = unique_time_ns,
     ) -> None:
         self._canvas = canvas
         self._layer_type = layer_type

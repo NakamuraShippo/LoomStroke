@@ -23,11 +23,14 @@ from .assets_3d.scene import Scene3DDocument
 from .canvas import Canvas as LegacyCanvas
 from .canvas_service_simple import SimpleCanvasService, _Layer
 from .commands import BlendMode
+from .deep_color.buffer import DeepColorBuffer
+from .deep_color.display import display_image
 from .document_capture_guard import assert_document_capture_ready
 from .layer import Layer
 from .layer_transform_metadata import capture_layer_transform_metadata, read_layer_transform
 from .mask_coverage import alpha8_snapshot_rgba
 from .native_cmyk.buffer import NativeCmykBuffer
+from .qimage_straight_rgba import straight_rgba
 
 logger = logging.getLogger(__name__)
 
@@ -183,6 +186,11 @@ class DocumentSnapshotBuilder:
                 if getattr(layer, "native_cmyk", None) is not None
                 else None
             ),
+            deep_color=(
+                layer.deep_color.snapshot()
+                if getattr(layer, "deep_color", None) is not None
+                else None
+            ),
         )
 
     @classmethod
@@ -239,6 +247,10 @@ class DocumentSnapshotBuilder:
         layer.offset_x = int(snapshot.position[0])
         if snapshot.native_cmyk is not None:
             layer.native_cmyk = NativeCmykBuffer(snapshot.native_cmyk)
+        if snapshot.deep_color is not None:
+            layer.deep_color = DeepColorBuffer(snapshot.deep_color)
+            # The stored 8-bit picture is only a copy: show what the pixels say.
+            layer.image = display_image(snapshot.deep_color)
         layer.offset_y = int(snapshot.position[1])
         snapshot_metadata = getattr(snapshot, "metadata", None)
         layer.metadata = dict(snapshot_metadata) if snapshot_metadata else None
@@ -370,19 +382,7 @@ class DocumentSnapshotBuilder:
 
     @classmethod
     def qimage_to_array(cls, image: QImage) -> NDArray[np.uint8]:
-        converted = image.convertToFormat(QImage.Format.Format_RGBA8888)
-        byte_length = converted.bytesPerLine() * converted.height()
-        buffer = converted.bits()
-        if hasattr(buffer, "setsize"):
-            buffer.setsize(byte_length)
-            data_view = buffer
-        else:
-            data_view = buffer if isinstance(buffer, memoryview) else memoryview(buffer)
-        arr = np.frombuffer(data_view, dtype=np.uint8, count=byte_length).reshape(
-            converted.height(), converted.bytesPerLine()
-        )
-        arr = arr[:, : converted.width() * 4]
-        return arr.reshape(converted.height(), converted.width(), 4).copy()
+        return straight_rgba(image)
 
     @classmethod
     def array_to_qimage_native_size(cls, data: NDArray[np.uint8]) -> QImage:

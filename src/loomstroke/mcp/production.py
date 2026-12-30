@@ -22,6 +22,9 @@ from typing import Any
 from PySide6.QtGui import QImage
 
 from loomstroke.platform.user_dirs import default_user_root
+from loomstroke.plugins.ai_effect.gateways.comfyui_param_semantics import (
+    enrich_parameter_records,
+)
 
 from .generation_capabilities import generation_submitter_capabilities
 from .production_record_io import read_checked_records
@@ -653,12 +656,14 @@ def build_ai_effect_preset_detail(
     preset_id: str,
     *,
     external_services_allowed: bool | None = None,
+    compact: bool = False,
 ) -> dict[str, Any] | None:
     for preset in presets:
         if _preset_id(preset) == preset_id:
             return _preset_detail(
                 preset,
                 external_services_allowed=external_services_allowed,
+                compact=compact,
             )
     return None
 
@@ -1061,19 +1066,52 @@ def _preset_detail(
     preset: Any,
     *,
     external_services_allowed: bool | None = None,
+    compact: bool = False,
 ) -> dict[str, Any]:
     manifest = _manifest(preset)
     metadata = _mapping(manifest.get("metadata"))
     gateway_id = _gateway_id(preset, manifest)
     gateway_file = _gateway_file(preset, gateway_id)
-    parameters = list(_manifest_list(manifest, "parameters"))
-    if gateway_id == "gptimage2" and not parameters:
-        parameters = _gptimage2_parameters()
+    raw_parameters = list(_manifest_list(manifest, "parameters"))
+    if gateway_id == "gptimage2" and not raw_parameters:
+        raw_parameters = _gptimage2_parameters()
+    parameters, parameter_roles = enrich_parameter_records(
+        raw_parameters,
+        gateway_file=gateway_file,
+    )
     input_slots = list(_manifest_list(manifest, "input_slots"))
     outputs = list(_manifest_list(manifest, "outputs"))
     name = str(_value(preset, "name") or metadata.get("name") or _preset_id(preset))
     category = str(_value(preset, "category") or metadata.get("category") or "")
     gateway_summary = _gateway_summary(gateway_id, gateway_file)
+    if compact:
+        compact_params = [_compact_preset_parameter(item) for item in parameters]
+        return {
+            "schemaVersion": "pct.ai_effect_preset_detail.v1",
+            "presetId": _preset_id(preset),
+            "name": name,
+            "category": category,
+            "gatewayId": gateway_id,
+            "source": str(_value(preset, "source") or ""),
+            "compact": True,
+            "parameterRoles": parameter_roles,
+            "parameterSummary": _parameter_summary(parameters),
+            "inputSlotSummary": _slot_summary(input_slots),
+            "outputSummary": _output_summary(outputs),
+            "parameters": scrub_for_pct(compact_params),
+            "inputSlots": scrub_for_pct(input_slots),
+            "outputs": scrub_for_pct(outputs),
+            "gateway": gateway_summary,
+            "runtimeReadiness": _preset_runtime_readiness(
+                gateway_id,
+                gateway_summary,
+                external_services_allowed=external_services_allowed,
+            ),
+            "credentialPolicy": {
+                "credentialValuesIncluded": False,
+                "credentialReadPerformed": False,
+            },
+        }
     return {
         "schemaVersion": "pct.ai_effect_preset_detail.v1",
         "presetId": _preset_id(preset),
@@ -1081,6 +1119,7 @@ def _preset_detail(
         "category": category,
         "gatewayId": gateway_id,
         "source": str(_value(preset, "source") or ""),
+        "parameterRoles": parameter_roles,
         "parameterSummary": _parameter_summary(parameters),
         "inputSlotSummary": _slot_summary(input_slots),
         "outputSummary": _output_summary(outputs),
@@ -1102,6 +1141,29 @@ def _preset_detail(
             "credentialReadPerformed": False,
         },
     }
+
+
+def _compact_preset_parameter(item: Mapping[str, Any]) -> dict[str, Any]:
+    internal_id = _parameter_id(item)
+    record: dict[str, Any] = {
+        "internal_id": internal_id,
+        "display_name": str(item.get("display_name") or item.get("displayName") or internal_id),
+        "type": _parameter_kind(item),
+    }
+    if item.get("role"):
+        record["role"] = item["role"]
+    if bool(item.get("required_text") or item.get("requiredText")):
+        record["required_text"] = True
+    default = _parameter_default(item)
+    if default is not None:
+        record["default"] = default
+    range_ = _mapping(item.get("range"))
+    if range_:
+        record["range"] = range_
+    choices = _parameter_choices(item)
+    if choices:
+        record["choiceCount"] = len(choices)
+    return record
 
 
 def _gateway_summary(gateway_id: str, gateway_file: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -1319,6 +1381,9 @@ def _schema_for_parameter(item: Mapping[str, Any]) -> dict[str, Any]:
     display_name = item.get("display_name") or item.get("displayName")
     if display_name:
         schema["title"] = str(display_name)
+    role = item.get("role")
+    if isinstance(role, str) and role:
+        schema["description"] = f"Semantic role: {role}"
     choices = _parameter_choices(item)
     if choices:
         schema["type"] = "string"
@@ -1387,10 +1452,19 @@ def _parameter_default(item: Mapping[str, Any]) -> Any:
 
 
 def _is_prompt_like_param(param_id: str, item: Mapping[str, Any]) -> bool:
+    role = str(item.get("role") or "").strip().lower()
+    if role == "positive_prompt":
+        return True
+    if role == "negative_prompt":
+        return False
     lowered = param_id.lower()
+    if "negative" in lowered:
+        return False
     if "prompt" in lowered or "description" in lowered:
         return True
     display_name = str(item.get("display_name") or item.get("displayName") or "").lower()
+    if "negative" in display_name:
+        return False
     return "prompt" in display_name or "description" in display_name
 
 

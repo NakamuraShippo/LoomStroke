@@ -37,6 +37,7 @@ from ..io.atomic_export_writer import write_atomically
 from ..io.lstroke_paths import document_save_path
 from ..io.raster_export import export_raster
 from .canvas.guide_canvas_bridge import guide_canvas
+from .deep_color_refusal_notice import refuse_view_only_save
 from .dialogs.export_pages_dialog import ExportPagesContext, ExportPagesDialog
 from .export_pages_runner import run_export_pages
 from .interrupted_save_workflow import offer_interrupted_save_archives
@@ -204,7 +205,11 @@ class MainWindowDocumentWorkflowCoordinator:
                 "All Files (*.*)"
             ).replace("*.psd)", "*.psd *.psb)")
             + ";;"
-            + self._window._ts("CLIP STUDIO PAINT (*.clip)"),
+            + self._window._ts("CLIP STUDIO PAINT (*.clip)")
+            + ";;"
+            + translate_with_fallback(
+                "NewDocumentColor", "32-bit Images (*.exr *.hdr *.tif *.tiff)"
+            ),
         )
         if path and self._window._open_path(path):
             self._window._last_file_dir = str(Path(path).parent)
@@ -267,7 +272,7 @@ class MainWindowDocumentWorkflowCoordinator:
             return bool(self._window._open_psd_as_document(resolved))
         elif suffix == "clip":
             return open_image_document(self, resolved, layered=True)
-        elif suffix in {"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"}:
+        elif suffix in {"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp", "exr", "hdr"}:
             return bool(self._window._open_image_as_document(resolved))
         if emit_event:
             self._window._event_bus.emit("file.open", {"path": str(resolved)})
@@ -648,6 +653,13 @@ class MainWindowDocumentWorkflowCoordinator:
 
     def select_manual_save_target(self, *, save_as: bool = False) -> Path | None:
         if getattr(self, "_offering_interrupted_saves", False):
+            return None
+        if refuse_view_only_save(
+            self._window,
+            lambda text: self._message_box().information(
+                self._window, self._window._ts("Save Project"), text
+            ),
+        ):
             return None
         scope = self._replacement_guard.capture_state()
         recovery = self._recovery_save

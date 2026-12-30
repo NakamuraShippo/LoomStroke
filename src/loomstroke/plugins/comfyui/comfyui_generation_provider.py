@@ -6,6 +6,7 @@ re-generating from saved snapshots, and restoring parameters to the panel.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
@@ -34,6 +35,7 @@ class ComfyUIGenerationProvider:
         self._service = service
         self._panel: ComfyUIMainPanel | None = None
         self._panel_tasks = AsyncTaskOwner()
+        self._background_tasks: set[asyncio.Task[Any]] = set()
         if panel is not None:
             self.set_panel(panel)
 
@@ -61,6 +63,12 @@ class ComfyUIGenerationProvider:
         if isinstance(panel, QObject):
             panel.destroyed.connect(self._panel_tasks.cancel_owned_tasks)
         self._panel = panel
+
+    def cancel_background_tasks(self) -> None:
+        """Cancel restore tasks that are still updating the panel."""
+        for task in tuple(self._background_tasks):
+            task.cancel()
+        self._panel_tasks.cancel_owned_tasks()
 
     # ------------------------------------------------------------------
     # build_record
@@ -207,7 +215,9 @@ class ComfyUIGenerationProvider:
                     logger.exception("Failed to update node tabs during restore")
 
             try:
-                self._panel_tasks.create_owned_task(_apply(), consume_exceptions=True)
+                task = self._panel_tasks.create_owned_task(_apply(), consume_exceptions=True)
+                self._background_tasks.add(task)
+                task.add_done_callback(self._background_tasks.discard)
             except RuntimeError:
                 logger.warning("No event loop for restore_to_panel")
 

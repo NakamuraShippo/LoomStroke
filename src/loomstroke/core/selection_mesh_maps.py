@@ -1,11 +1,9 @@
-"""Prepare a fused float32 coordinate sampler for large mesh cells off the UI thread."""
+"""Fused float32 coordinate sampler for large mesh cells, with its Python reference."""
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
-from concurrent.futures import Executor, Future
-from threading import Lock
+from concurrent.futures import Executor
 
 import numpy as np
 from numpy.typing import NDArray
@@ -15,8 +13,6 @@ _Maps = tuple[_Floats, _Floats, NDArray[np.bool_]]
 MeshMapKernel = Callable[
     [_Floats, _Floats, _Floats, np.float32, np.float32, np.float32, np.float32], _Maps
 ]
-_preparation: Future[MeshMapKernel | None] | None = None
-_lock = Lock()
 
 
 def _cell_maps(
@@ -32,6 +28,8 @@ def _cell_maps(
 
     Keep float32 operation order, including the direct root for reflected or
     near-singular geometry. OpenCV still applies both original sampling filters.
+    This is the reference of the native kernel in native/loomstroke-core, which must
+    return the same bits.
     """
     a = dest[0]
     b, c = dest[1] - a, dest[3] - a
@@ -55,7 +53,8 @@ def _cell_maps(
                 v = numerator / determinant
             else:
                 linear = qx * d[1] - qy * d[0] - determinant
-                if abs(quadratic) < 1e-8:
+                # A double comparison, as in _inverse_bilinear: float32(1e-8) < 1e-8.
+                if abs(float(quadratic)) < 1e-8:
                     u = -constant / linear if abs(linear) > np.float32(1e-8) else np.float32(-1)
                 else:
                     discriminant = linear * linear - (np.float32(4) * quadratic) * constant
@@ -80,32 +79,41 @@ def _cell_maps(
     return map_x, map_y, inside
 
 
-def _prepare_kernel() -> MeshMapKernel | None:
-    try:
-        from numba import config, njit  # noqa: PLC0415
+def _native_kernel() -> MeshMapKernel | None:
+    """Wrap the packaged kernel, or return None when this Python has no usable extension."""
+    from .paint_media.native import native_kernel  # noqa: PLC0415 - imports the stroke engines
 
-        if config.DISABLE_JIT:
-            return None
-        kernel = njit(cache=True, nogil=True, fastmath=False, error_model="numpy")(_cell_maps)
-        # Compile the same C-contiguous float32 signature passed by the row workers.
-        quad = np.array(((0, 0), (1, 0), (1, 1), (0, 1)), dtype=np.float32)
-        centers = np.full((1, 1), 0.5, dtype=np.float32)
-        kernel(quad, centers, centers, np.float32(0), np.float32(0), np.float32(1), np.float32(1))
-        return kernel
-    except Exception:
-        logging.getLogger(__name__).debug("Mesh acceleration unavailable", exc_info=True)
+    cell_maps = native_kernel("mesh_cell_maps")
+    if cell_maps is None:
         return None
+
+    def kernel(
+        dest: _Floats,
+        x: _Floats,
+        y: _Floats,
+        source_x: np.float32,
+        source_y: np.float32,
+        width: np.float32,
+        height: np.float32,
+    ) -> _Maps:
+        maps: _Maps | None = None
+        if all(
+            isinstance(array, np.ndarray) and array.dtype == np.float32 and array.ndim == 2
+            for array in (dest, x, y)
+        ):
+            maps = cell_maps(dest, x, y, source_x, source_y, width, height)
+        # The extension declines buffers it cannot read in place.
+        if maps is None:
+            return _cell_maps(dest, x, y, source_x, source_y, width, height)
+        return maps
+
+    return kernel
 
 
 def prepare_map_kernel(pool: Executor) -> None:
-    """Start compilation once when the preview controller reports an idle interval."""
-    global _preparation  # noqa: PLW0603 - one compiler job per process
-    with _lock:
-        if _preparation is None:
-            _preparation = pool.submit(_prepare_kernel)
+    """Accept the idle-interval request of existing callers; the packaged kernel needs no work."""
 
 
 def ready_map_kernel() -> MeshMapKernel | None:
-    """Read the ready kernel without blocking the current frame."""
-    preparation = _preparation
-    return preparation.result() if preparation is not None and preparation.done() else None
+    """Return the native sampler at once, or None so that the caller samples with NumPy."""
+    return _native_kernel()

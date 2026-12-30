@@ -118,6 +118,9 @@ class DocumentCmykConvertCommand:
 
     def _convert(self, snapshot):
         NativeCmykCapabilities.validate_snapshot(snapshot)
+        if getattr(snapshot, "deep_color", None) is not None:
+            # The image is the 8-bit display copy; the 16-bit pixels would stay beside CMYK.
+            raise ValueError("16-bit documents cannot be converted to CMYK")
         if snapshot.native_cmyk is not None:
             raise ValueError("The document is already CMYK")
         result = copy(snapshot)
