@@ -1,4 +1,4 @@
-> **最終照合: 2026-12-31**
+> **最終照合: 2027-01-01**
 
 # 公開用ソースの対象範囲
 
@@ -7,6 +7,15 @@
 利用者向け文書も開発側の現行ファイルを基に収録し、公開用README・導入手順・除外ルール・第三者告知を適用しています。
 開発リポジトリのGit履歴・ブランチ・タグ・remote設定を引き継ぎません。
 LoomStroke本体の `LICENSE` と `LICENSE_JA` は開発側から内容を変更せず収録しています。
+
+## GitHub Releases 更新（2027-01-01 v0.3.0.9.135）
+
+配布コミット `5c7cd2a` から [v0.3.0.9.135](https://github.com/NakamuraShippo/LoomStroke/releases/tag/v0.3.0.9.135) をPre-releaseとして公開した。
+[GitHub Actions](https://github.com/NakamuraShippo/LoomStroke/actions/runs/52992125174) は成功し、4言語のREADMEが新版ZIPを指すことを確認した（README更新コミット `149d321`）。
+公開ZIPは2,926ファイル、56,484,164バイト、SHA-256は
+`15f06d4932c03d882523835bb582f3e2a95f235e63943593f1eb7839a9724ce0`。
+実際に取得したZIPは、事前に新規導入と起動を確認した候補ZIPとハッシュが一致した。全ファイルのCRC、添付チェックサム、Release Notesも照合した。
+公開 `main` からの `update.bat` による更新と、実アプリでの手操作は未実施。
 
 ## GitHub Releases 更新（2026-12-06 v0.3.0.9.103）
 
@@ -389,7 +398,7 @@ build backendが生成したパッケージMETADATAのVersionも`0.3.0.3`で一�
 - ロゴ `img/`、第三者告知 `LICENSES/`、`THIRD_PARTY_LICENSES`
 - 利用者向け文書 `docs/user/`
 - `pyproject.toml`、`requirements.txt`
-- 更新履歴 `CHANGELOG.md`（2026-10-21のv0.3から開始、現在v0.3.0.9.103）
+- 更新履歴 `CHANGELOG.md`（2026-10-21のv0.3から開始、現在v0.3.0.9.135）
 - `main.py`、`install.bat`、`install_python.ps1`、`boot_LoomStroke.bat`、`run.sh`
 - AI無し専用入口 `boot_LoomStroke_noAI.bat`、ZIP更新用 `update.bat` / `update.ps1`
 
